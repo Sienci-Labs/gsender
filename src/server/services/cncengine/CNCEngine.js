@@ -262,8 +262,14 @@ class CNCEngine {
                         });
                     }
 
+                    // A client joining an already-open port gets serialport:open
+                    // to itself only, and before addConnection replays state:
+                    // the client clears machine state on serialport:open, so
+                    // this order keeps the replay from being thrown away.
+                    if (refresh) {
+                        socket.emit('serialport:open', this.connection.getOpenPayload());
+                    }
                     controller.addConnection(socket);
-
 
                     // Load file to controller if it exists
                     if (this.hasFileLoaded()) {
@@ -273,7 +279,7 @@ class CNCEngine {
                         log.debug('No file in CNCEngine to load to sender');
                     }
 
-                    this.connection.addController(controller);
+                    this.connection.addController(controller, { announce: !refresh });
 
                     controller.open(port, baudrate, refresh, (err = null) => {
                         if (err) {

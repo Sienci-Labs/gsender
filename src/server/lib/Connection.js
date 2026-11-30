@@ -292,15 +292,25 @@ class Connection extends EventEmitter {
         this.callback(err);
     }
 
-    addController = (controller) => {
-        this.controller = controller;
-
-        this.emit('serialport:open', {
+    getOpenPayload() {
+        return {
             port: this.options.port,
             baudrate: this.options.baudrate,
             controllerType: this.controllerType,
             inuse: true,
-        });
+        };
+    }
+
+    // `announce` broadcasts serialport:open to every client. Only do that when
+    // the port actually opened. A client joining an already-open port must not
+    // re-announce it: every other window treats serialport:open as "port just
+    // opened, discard state" and would blank its machine status.
+    addController = (controller, { announce = true } = {}) => {
+        this.controller = controller;
+
+        if (announce) {
+            this.emit('serialport:open', this.getOpenPayload());
+        }
     };
 
     write(data, context = { source: WRITE_SOURCE_CLIENT }) {

@@ -83,11 +83,15 @@ function Connection(props: ConnectionProps) {
     const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const connectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const isHoveringRef = useRef(false);
+    // Auto-connect runs at most once per app session. The server re-emits
+    // `startup` on every socket (re)connect, which must not reopen the port.
+    const hasAutoConnectedRef = useRef(false);
 
     useEffect(() => {
-        controller.addListener('serialport:close', () => {
+        const onSerialPortClose = () => {
             onControllerDisconnect();
-        });
+        };
+        controller.addListener('serialport:close', onSerialPortClose);
 
         const preferredFirmware = store.get(
             'widgets.connection.controller.type',
@@ -97,9 +101,25 @@ function Connection(props: ConnectionProps) {
 
         refreshPorts();
 
-        setTimeout(() => attemptAutoConnect(), 500);
+        // Gate auto-connect on the backend socket being up, not a timer: the
+        // socket is only created after an async signin in App.tsx, and an
+        // open issued before then is silently dropped by controller.openPort.
+        const onStartup = () => {
+            if (hasAutoConnectedRef.current) {
+                return;
+            }
+            hasAutoConnectedRef.current = true;
+            attemptAutoConnect();
+        };
+        controller.addListener('startup', onStartup);
+        // Remount after startup already fired (StrictMode, /remote route).
+        if (controller.socket?.connected) {
+            onStartup();
+        }
 
         return () => {
+            controller.removeListener('serialport:close', onSerialPortClose);
+            controller.removeListener('startup', onStartup);
             if (closeTimeoutRef.current) {
                 clearTimeout(closeTimeoutRef.current);
             }
@@ -118,6 +138,14 @@ function Connection(props: ConnectionProps) {
             console.error('Connect called with empty port');
         }
 
+        // No backend socket yet: openPort would no-op and leave the UI stuck
+        // on "Connecting..." with no callback ever arriving.
+        if (!controller.socket) {
+            console.error('Connect called before backend socket exists');
+            setConnectionState(ConnectionState.ERROR);
+            return;
+        }
+
         const network = type === ConnectionType.ETHERNET;
         const baud = Number(store.get('widgets.connection.baudrate'));
         const defaultFirmware = store.get('workspace.defaultFirmware', GRBL);
@@ -133,17 +161,19 @@ function Connection(props: ConnectionProps) {
         setIsDropdownOpen(false);
 
         // Safety net: if the backend callback never fires (e.g. silent hang),
-        // reset the UI to ERROR after 15 seconds for network connections.
+        // reset the UI to ERROR. USB waits past the server's 15s pendingOpen
+        // timeout so a slow-but-healthy open still reports its own result.
         if (connectTimeoutRef.current) {
             clearTimeout(connectTimeoutRef.current);
             connectTimeoutRef.current = null;
         }
-        if (type === ConnectionType.ETHERNET) {
-            connectTimeoutRef.current = setTimeout(() => {
+        connectTimeoutRef.current = setTimeout(
+            () => {
                 connectTimeoutRef.current = null;
                 setConnectionState(ConnectionState.ERROR);
-            }, 6000);
-        }
+            },
+            type === ConnectionType.ETHERNET ? 6000 : 20000,
+        );
 
         // Attempt connect with callback
         controller.openPort(
