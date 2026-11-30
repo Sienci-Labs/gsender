@@ -25,6 +25,7 @@ import { EventEmitter } from 'events';
 import { SerialPort } from 'serialport';
 import { ReadlineParser } from '@serialport/parser-readline';
 import net from 'net';
+import { trace, traceEvent, markPortOpen } from './serialTrace';
 
 // Validation
 
@@ -69,15 +70,19 @@ class SerialConnection extends EventEmitter {
 
     eventListener = {
         data: (data) => {
+            trace('<', this.settings.path, data);
             this.emit('data', data);
         },
         open: () => {
             this.emit('open');
         },
         close: (err) => {
+            traceEvent(this.settings.path, `port close event${err ? ` (err: ${err.message || err})` : ''}`);
+            markPortOpen(this.settings.path, false);
             this.emit('close', err);
         },
         error: (err) => {
+            traceEvent(this.settings.path, `port error: ${err && (err.message || err)}`);
             if (!this.connected) {
                 // Pre-connection error (ECONNREFUSED, EHOSTUNREACH, ENETUNREACH, etc.)
                 this.port && this.port.destroy();
@@ -243,7 +248,16 @@ class SerialConnection extends EventEmitter {
                 autoOpen: false,
             });
             this.addPortListeners();
-            this.port.open(callback);
+            traceEvent(path, `opening serial port baud=${baudRate}`);
+            this.port.open((err) => {
+                if (err) {
+                    traceEvent(path, `open failed: ${err.message || err}`);
+                } else {
+                    markPortOpen(path, true);
+                    traceEvent(path, 'open ok');
+                }
+                callback(err);
+            });
         }
     }
 
@@ -267,6 +281,8 @@ class SerialConnection extends EventEmitter {
             return;
         }
 
+        traceEvent(this.settings.path, 'close requested (graceful)');
+        markPortOpen(this.settings.path, false);
         this.port.removeListener('open', this.eventListener.open);
         this.port.removeListener('close', this.eventListener.close);
         this.port.removeListener('error', this.eventListener.error);
@@ -291,6 +307,7 @@ class SerialConnection extends EventEmitter {
         }
 
         data = this.writeFilter(data, context);
+        trace('>', this.settings.path, data);
         this.port.write(Buffer.from(data));
     }
 
@@ -302,6 +319,7 @@ class SerialConnection extends EventEmitter {
             return;
         }
 
+        trace('>', this.settings.path, data);
         this.port.write(data);
     }
 

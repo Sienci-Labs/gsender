@@ -54,6 +54,10 @@ import {
 	Y_AXIS_COMMANDS,
 } from "../constants";
 import GrblHalRunner from "./GrblHalRunner";
+import GrblHalDescriptionCache, {
+	buildCacheKey,
+	isIdentityLine,
+} from "./GrblHalDescriptionCache";
 import {
 	GRBLHAL,
 	GRBLHAL_REALTIME_COMMANDS,
@@ -204,6 +208,24 @@ class GrblHalController {
 	};
 
 	alarmActive = false; // state to keep track of whether we have queried for the alarm code
+
+	// Identity lines from the latest $I reply ([VER:], [OPT:], [BOARD:], [PLUGIN:] ...),
+	// used to key the description cache. Captured raw because the parsed info
+	// map keeps only the last [PLUGIN:] line.
+	firmwareIdentityLines = [];
+
+	// See GrblHalDescriptionCache.js for why $ES/$ESH must not be sent on every connect.
+	descriptionCache = new GrblHalDescriptionCache();
+
+	// Per-command reply timeout while fetching descriptions (ms)
+	descriptionCommandTimeout = 8000;
+
+	// In-flight initController() run, if any
+	startupSequencePromise = null;
+
+	// lodash debounce/throttle wrappers that must be cancelled in destroy(),
+	// otherwise their trailing call runs against a nulled runner and throws.
+	deferredCallbacks = [];
 
 	// 0x87 sends spent trying to learn the current alarm's code. Kept out of
 	// actionMask for the same reason as the axs* fields (see clearActionValues).
@@ -1186,6 +1208,14 @@ class GrblHalController {
 			}
 		});
 
+		this.runner.on("raw", ({ raw }) => {
+			if (raw.startsWith("[VER:")) {
+				this.firmwareIdentityLines = [raw];
+			} else if (isIdentityLine(raw)) {
+				this.firmwareIdentityLines.push(raw);
+			}
+		});
+
 		this.runner.on("info", (res) => {
 			this.emit("serialport:read", res.raw);
 			this.emit("grblHal:info", res);
@@ -1227,8 +1257,12 @@ class GrblHalController {
 		});
 
 		const emitDescriptions = _.debounce(() => {
+			if (!this.runner) {
+				return;
+			}
 			this.emit("settings:description", this.runner.settings.descriptions);
 		}, 150);
+		this.deferredCallbacks.push(emitDescriptions);
 		this.runner.on("description", emitDescriptions);
 
 		this.runner.on("alarmDetail", (payload) => {
@@ -1236,8 +1270,12 @@ class GrblHalController {
 		});
 
 		const emitGroups = _.debounce(() => {
+			if (!this.runner) {
+				return;
+			}
 			this.emit("settings:group", this.runner.settings.groups);
 		}, 150);
+		this.deferredCallbacks.push(emitGroups);
 		this.runner.on("groupDetail", emitGroups);
 
 		this.runner.on("sdcard", (payload) => {
@@ -1311,6 +1349,9 @@ class GrblHalController {
 		};
 
 		const queryParserState = _.throttle(() => {
+			if (!this.runner) {
+				return; // trailing call after destroy()
+			}
 			// Check the ready flag
 			// if parser state enabled, we dont need to query the parser state
 			if (!this.ready || this.parserStateEnabled) {
@@ -1357,6 +1398,7 @@ class GrblHalController {
 				); // $G equivalent
 			}
 		}, 500);
+		this.deferredCallbacks.push(queryParserState);
 
 		this.queryTimer = setInterval(() => {
 			if (this.isClose()) {
@@ -1554,29 +1596,135 @@ class GrblHalController {
 		});
 	}
 
-	async initController(semver) {
-		// Send \x87 as a raw realtime byte
-		// Moved this into connect again - don't need to send twice
-		/*if (this.connection) {
-            this.connection.write(Buffer.from([0x87]));
-        }*/
+	// Write a line and resolve with "ok" | "error" | "timeout" | "closed" once the
+	// firmware answers it. Only for the connect-time startup sequence, where no
+	// job or feeder traffic is competing for oks.
+	sendAndWait(command, timeoutMs = 5000) {
+		return new Promise((resolve) => {
+			if (!this.runner || !this.isOpen()) {
+				resolve("closed");
+				return;
+			}
+			const runner = this.runner;
+			let timer = null;
+			const finish = (result) => {
+				clearTimeout(timer);
+				runner.removeListener("ok", onOk);
+				runner.removeListener("error", onError);
+				resolve(result);
+			};
+			const onOk = () => finish("ok");
+			const onError = () => finish("error");
+			runner.on("ok", onOk);
+			runner.on("error", onError);
+			timer = setTimeout(() => finish("timeout"), timeoutMs);
+			this.connection.write(`${command}\n`);
+		});
+	}
 
+	applyCachedDescriptions({ descriptions, groups, alarms, errors }) {
+		this.runner.settings = {
+			...this.runner.settings,
+			descriptions: { ...descriptions },
+			groups: { ...groups },
+			alarms: { ...alarms },
+			errors: { ...errors },
+		};
+		this.emit("settings:description", this.runner.settings.descriptions);
+		this.emit("settings:group", this.runner.settings.groups);
+		this.emit("settings:alarms", this.runner.settings.alarms);
+	}
+
+	// $ES/$ESH/$EG/$EA/$EE: served from the description cache when the firmware
+	// identity and setting set match, otherwise fetched one at a time and cached
+	// only if every dump completed (a dropped dump loses its terminating ok).
+	async loadDescriptions(settingsResult) {
+		const settingIds = Object.keys(this.runner.settings.settings || {}).map(
+			(name) => name.replace(/^\$/, ""),
+		);
+		const key =
+			settingsResult === "ok"
+				? buildCacheKey(this.firmwareIdentityLines, settingIds)
+				: null;
+
+		const cached = this.descriptionCache.get(key);
+		if (cached) {
+			log.info(
+				`Setting descriptions served from cache (${Object.keys(cached.descriptions).length} settings) - skipping $ES/$ESH/$EG/$EA/$EE`,
+			);
+			this.applyCachedDescriptions(cached);
+			return;
+		}
+
+		log.info(
+			`Fetching setting descriptions (${key ? "cache miss" : "no cache key"})`,
+		);
+		const results = {};
+		for (const command of ["$ES", "$ESH", "$EG", "$EA", "$EE"]) {
+			// eslint-disable-next-line no-await-in-loop
+			results[command] = await this.sendAndWait(
+				command,
+				this.descriptionCommandTimeout,
+			);
+			if (results[command] === "closed") {
+				return;
+			}
+		}
+
+		const complete = Object.values(results).every((r) => r === "ok");
+		if (key && complete && this.runner) {
+			const { descriptions, groups, alarms, errors } = this.runner.settings;
+			this.descriptionCache.set(key, { descriptions, groups, alarms, errors });
+			log.info("Setting descriptions cached");
+		} else {
+			log.warn(
+				`Not caching setting descriptions: ${JSON.stringify(results)}${key ? "" : " (no cache key)"}`,
+			);
+		}
+	}
+
+	// One startup sequence at a time: sendAndWait matches replies by "next ok",
+	// so two overlapping runs (e.g. a second client's open() refresh landing
+	// during the first connect) would answer each other's commands and could
+	// cache a truncated dump.
+	initController(semver) {
+		if (this.startupSequencePromise) {
+			log.debug("Startup sequence already running - not starting another");
+			return this.startupSequencePromise;
+		}
+		this.startupSequencePromise = this.runStartupSequence(semver).finally(
+			() => {
+				this.startupSequencePromise = null;
+			},
+		);
+		return this.startupSequencePromise;
+	}
+
+	async runStartupSequence(semver) {
 		await delay(500);
+		if (!this.runner || !this.isOpen()) {
+			return;
+		}
 		const hasSD = _.get(this.state, "status.sdCard", null);
 
-		// Startup command sequence. Each step runs in order if enabled.
-		// To add future startup behaviour, append a new step object.
+		log.info("Running startup sequence step: settings");
+		const settingsResult = await this.sendAndWait("$$", 5000);
+		if (settingsResult === "closed") {
+			return;
+		}
+
+		await this.loadDescriptions(settingsResult);
+		if (!this.runner || !this.isOpen()) {
+			return;
+		}
+
+		// Remaining startup steps are small replies; written as before.
 		// Shape: { name: string, enabled: boolean, commands: string[], onRun?: () => void }
 		const startupSequence = [
 			{
-				name: "settings",
+				name: "parameters",
 				enabled: true,
-				commands: ["$$"],
-			},
-			{
-				name: "extendedInfo",
-				enabled: true,
-				commands: ["$ES", "$ESH", "$EG", "$EA", "$EE", "$#"],
+				commands: ["$#"],
 			},
 			{
 				name: "sdCard",
@@ -1803,6 +1951,9 @@ class GrblHalController {
 	}
 
 	destroy() {
+		this.deferredCallbacks.forEach((fn) => fn.cancel());
+		this.deferredCallbacks = [];
+
 		if (this.queryTimer) {
 			clearInterval(this.queryTimer);
 			this.queryTimer = null;
