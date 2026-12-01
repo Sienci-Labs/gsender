@@ -4,10 +4,14 @@ description: Shared setup steps for gSender Electron builds.
 runs:
   using: composite
   steps:
-    - name: Setup Node.js 24.x
+    # Everything below is pinned so a release build is reproducible: Node,
+    # Yarn, node-gyp, and both lockfiles (installed with --frozen-lockfile).
+    # Versions match what built v1.6.4. Before this, every build resolved
+    # whatever was newest that day.
+    - name: Setup Node.js 24.21.0
       uses: actions/setup-node@v3
       with:
-        node-version: '24.x'
+        node-version: '24.21.0'
 
     - name: Log environment variables
       shell: bash
@@ -25,20 +29,20 @@ runs:
     - name: Install Yarn and node-gyp
       shell: bash
       run: |
-        npm install -g yarn
-        yarn global add node-gyp
+        npm install -g yarn@1.22.22
+        yarn global add node-gyp@13.0.2
 
     - name: Install dependencies and lint
       shell: bash
       run: |
-        yarn install
+        yarn install --frozen-lockfile
         yarn lint
 
     - name: Sync package and install src deps
       shell: bash
       run: |
         npm run package-sync
-        yarn --cwd src install --production --ignore-scripts --non-interactive
+        yarn --cwd src install --production --ignore-scripts --non-interactive --frozen-lockfile
 
     - name: Prebuild (tag)
       if: github.ref_type == 'tag'
