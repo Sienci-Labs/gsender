@@ -112,6 +112,29 @@ describe('FirmwareDetector', () => {
         expect(count(board, (w) => typeof w === 'string' && w.includes('$'))).toBe(0);
     });
 
+    it('ignores replies a previous session left buffered, and does not replay them', () => {
+        const { board, results } = run({ kind: 'grblhal' });
+        // flushed by the board as soon as the port reopens
+        board.say('ok');
+        board.say('error:8');
+        board.say('ok');
+        jest.advanceTimersByTime(1000);
+
+        expect(results).toHaveLength(1);
+        expect(results[0]).toMatchObject({ type: GRBLHAL, method: '0x87' });
+        expect(results[0].lines).toEqual([IDLE_FW]);
+    });
+
+    it('detects a |FW:grblHAL report with leftover bytes glued in front', () => {
+        const { detector, results } = run({ kind: 'silent' });
+        jest.advanceTimersByTime(LISTEN_SERIAL + 1); // first 0x87 sent
+        detector.onLine(`$10=511|stale partial${IDLE_FW}\r`);
+
+        expect(results).toHaveLength(1);
+        expect(results[0]).toMatchObject({ type: GRBLHAL, method: '0x87' });
+        expect(results[0].lines).toEqual([IDLE_FW]);
+    });
+
     it('identifies grblHAL from its banner without probing', () => {
         const { board, results } = run({ kind: 'grblhal', bannerAt: 100, banner: HAL_BANNER });
         jest.advanceTimersByTime(1000);

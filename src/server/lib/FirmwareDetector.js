@@ -36,6 +36,13 @@ const CMD_STATUS_REPORT = '?';
 const CMD_SOFT_RESET = '\x18';
 
 const STATUS_RE = /^<[^>]*>$/;
+// A status report at the end of a line, possibly with leftover bytes glued in
+// front (the tail of output the board buffered for a previous session).
+const TRAILING_STATUS_RE = /<[^<>]*>$/;
+// Command replies. Any that arrive during detection answer commands sent by a
+// previous session, so they are not replayed into the new controller, where
+// the startup sequence would take them as replies to its own $I / $$.
+const REPLY_RE = /^(ok|error:.*)$/i;
 const FW_GRBLHAL_RE = /\|FW:grblHAL\b/i;
 // "GrblHAL 1.1f ['$' or '$HELP' for help]" - only printed at compatibility level 0
 const GRBLHAL_BANNER_RE = /^GrblHAL\s+\d/i;
@@ -169,8 +176,17 @@ class FirmwareDetector extends EventEmitter {
         if (this.done) {
             return;
         }
-        const line = String(rawLine).trim();
+        let line = String(rawLine).trim();
         if (!line) {
+            return;
+        }
+        if (!STATUS_RE.test(line)) {
+            const status = line.match(TRAILING_STATUS_RE);
+            if (status) {
+                line = status[0];
+            }
+        }
+        if (REPLY_RE.test(line)) {
             return;
         }
         if (this.lines.length < MAX_BUFFERED_LINES) {

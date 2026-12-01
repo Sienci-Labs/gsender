@@ -37,16 +37,19 @@ const stubSerial = (connection, { open = true } = {}) => {
 
 const makeConnection = (options = {}) => {
     const engine = { io: null };
+    const acks = [];
     const connection = new Connection(
         engine,
         '/dev/fake',
         { baudrate: 115200, defaultFirmware: GRBL_TYPE, ...options },
-        () => {}
+        (err = null) => acks.push(err)
     );
     const serial = stubSerial(connection);
     const found = [];
     connection.on('firmwareFound', (type) => found.push(type));
-    return { connection, serial, found };
+    const closes = [];
+    connection.on('serialport:close', (payload) => closes.push(payload));
+    return { connection, serial, found, acks, closes };
 };
 
 const data = (connection, line) => connection.connectionEventListener.data(`${line}\r\n`);
@@ -121,6 +124,40 @@ describe('Connection firmware detection', () => {
         expect(serial.writes).toHaveLength(written);
         expect(found).toEqual([]);
         expect(connection.detector).toBeNull();
+    });
+
+    it('fails the open, once, and closes when the port goes away mid-detection', () => {
+        const { connection, serial, acks, closes } = makeConnection();
+        connection.startFirmwareDetection();
+        jest.advanceTimersByTime(400);
+
+        serial.isOpen = false; // went away without a 'close' event
+        jest.advanceTimersByTime(GIVE_UP);
+
+        expect(acks).toHaveLength(1);
+        expect(acks[0]).toBeInstanceOf(Error);
+        expect(acks[0].message).toMatch(/closed during firmware detection/);
+        expect(closes).toHaveLength(1);
+        expect(connection.connection).toBeNull();
+    });
+
+    it('acks a close during detection as an error, not a success', () => {
+        const { connection, acks } = makeConnection();
+        connection.startFirmwareDetection();
+        jest.advanceTimersByTime(400);
+
+        connection.connectionEventListener.close(); // port 'close' with no error
+
+        expect(acks).toHaveLength(1);
+        expect(acks[0]).toBeInstanceOf(Error);
+    });
+
+    it('answers the opener only once', () => {
+        const { connection, acks } = makeConnection();
+        connection.callback(null);
+        connection.close(new Error('later'));
+
+        expect(acks).toEqual([null]);
     });
 
     it('stops detection on destroy', () => {

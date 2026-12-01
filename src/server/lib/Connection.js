@@ -85,7 +85,19 @@ class Connection extends EventEmitter {
             ethernetPort,
             network,
         };
-        this.callback = callback;
+        // The opener's socket ack. One-shot: it is answered either by the
+        // controller being created (firmwareFound) or by an error, and a later
+        // close() must not re-answer it.
+        let answered = false;
+        this.callback = (...args) => {
+            if (answered) {
+                return;
+            }
+            answered = true;
+            if (typeof callback === 'function') {
+                callback(...args);
+            }
+        };
         this.engine = engine;
 
         this.connection = new SerialConnection({
@@ -196,11 +208,19 @@ class Connection extends EventEmitter {
             }
             this.emit('firmwareFound', result.type, this.options, this.callback);
         });
-        // Port went away mid-detection; the detector has stopped itself.
+        // Port went away mid-detection without a 'close' event; the detector
+        // has stopped itself. Fail the open instead of leaving the client
+        // waiting on an ack that will never come, and tear the connection
+        // down so the next open starts fresh rather than joining a
+        // half-open port with no controller.
         detector.on('closed', () => {
-            if (this.detector === detector) {
-                this.detector = null;
+            if (this.detector !== detector) {
+                return;
             }
+            this.detector = null;
+            const err = new Error(`Serial port "${this.options.port}" closed during firmware detection`);
+            log.warn(err.message);
+            this.close(err);
         });
         this.detector = detector;
         detector.start();
@@ -305,6 +325,13 @@ class Connection extends EventEmitter {
                 port: port,
                 inuse: false,
             });
+        }
+
+        // Closed before a controller existed (during firmware detection): the
+        // opener has not been answered yet, and must get an error rather than
+        // a success ack for a port that is already gone.
+        if (!err && !this.controller) {
+            err = new Error(`Serial port "${port}" closed before the controller was ready`);
         }
 
         if (this.isClose()) {

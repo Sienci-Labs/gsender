@@ -547,6 +547,22 @@ class CNCEngine {
                     return;
                 }
 
+                // A port that is open but has no controller and no detection
+                // running is left over from an open that never completed.
+                // Joining it would go down the refresh path with no firmware
+                // type, so discard it and open fresh.
+                if (
+                    this.connection &&
+                    this.connection.isOpen() &&
+                    !this.connection.controller &&
+                    !this.connection.detector
+                ) {
+                    log.warn(`Discarding half-open connection on "${this.connection.options.port}" (no controller)`);
+                    const stale = this.connection;
+                    stale.close(new Error('Discarded half-open connection'));
+                    this.connection = null;
+                }
+
                 // Remove old listeners from the existing connection before potentially replacing it
                 if (this.connection) {
                     removeConnectionListeners();
@@ -561,9 +577,18 @@ class CNCEngine {
                     // Safety net in case neither firmwareFound nor an error ever
                     // arrives; firmware detection gives up (fallback) after
                     // about 5.5s, well inside this.
+                    const opening = this.connection;
                     this.pendingOpen.timer = setTimeout(() => {
-                        log.warn(`Open on "${port}" did not complete; releasing queued clients`);
-                        this.settlePendingOpen(new Error(`Timed out opening "${port}"`));
+                        const err = new Error(`Timed out opening "${port}"`);
+                        log.warn(`Open on "${port}" did not complete; closing it and failing the open`);
+                        // Closing answers the opener's ack with the error (via
+                        // Connection.callback) and, through serialport:close,
+                        // clears this.connection and the queued clients, so
+                        // the next attempt starts fresh.
+                        if (this.connection === opening && opening) {
+                            opening.close(err);
+                        }
+                        this.settlePendingOpen(err);
                     }, 10000);
                 } else {
                     // Genuinely open connection — refresh for additional client joining
