@@ -581,7 +581,24 @@ export function* initialize(): Generator<any, void, any> {
 
     controller.addListener(
         'serialport:openController',
-        (controllerType: FIRMWARE_TYPES_T) => {
+        (
+            controllerType: FIRMWARE_TYPES_T,
+            detection?: {
+                type: FIRMWARE_TYPES_T;
+                method: string;
+                verified: boolean;
+            } | null,
+        ) => {
+            // The board never identified itself (silent through the 0x87/?
+            // probes and one soft reset), so this controller type is the
+            // user's fallback setting, not a detection.
+            if (detection && detection.verified === false) {
+                toast.info(
+                    `Controller did not identify its firmware - using fallback firmware: ${controllerType}`,
+                    { position: 'bottom-right' },
+                );
+            }
+
             const machineProfile: MachineProfile = store.get(
                 'workspace.machineProfile',
             );

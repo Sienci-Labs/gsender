@@ -192,7 +192,7 @@ export const SettingsMenu: SettingsMenuSection[] = [
                         type: 'select',
                         key: 'workspace.defaultFirmware',
                         description:
-                            'The firmware gSender will resort to using if automatic detection fails.',
+                            'gSender detects Grbl and grblHAL automatically. This firmware is only used if the controller never identifies itself on connect.',
                         options: [GRBL, GRBLHAL],
                     },
                     {

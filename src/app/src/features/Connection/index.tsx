@@ -161,8 +161,10 @@ function Connection(props: ConnectionProps) {
         setIsDropdownOpen(false);
 
         // Safety net: if the backend callback never fires (e.g. silent hang),
-        // reset the UI to ERROR. USB waits past the server's 15s pendingOpen
-        // timeout so a slow-but-healthy open still reports its own result.
+        // reset the UI to ERROR. The server acks once firmware detection has
+        // finished (at most ~5.5s, then the fallback firmware is used); USB
+        // waits past the server's 10s pendingOpen timeout so a slow-but-healthy
+        // open still reports its own result.
         if (connectTimeoutRef.current) {
             clearTimeout(connectTimeoutRef.current);
             connectTimeoutRef.current = null;
@@ -172,7 +174,7 @@ function Connection(props: ConnectionProps) {
                 connectTimeoutRef.current = null;
                 setConnectionState(ConnectionState.ERROR);
             },
-            type === ConnectionType.ETHERNET ? 6000 : 20000,
+            type === ConnectionType.ETHERNET ? 8000 : 12000,
         );
 
         // Attempt connect with callback

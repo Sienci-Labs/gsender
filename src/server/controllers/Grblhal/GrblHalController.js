@@ -223,6 +223,10 @@ class GrblHalController {
 	// In-flight initController() run, if any
 	startupSequencePromise = null;
 
+	// The startup sequence is waiting for a machine state that accepts $
+	// commands (see canRunStartupCommands).
+	initPending = false;
+
 	// lodash debounce/throttle wrappers that must be cancelled in destroy(),
 	// otherwise their trailing call runs against a nulled runner and throws.
 	deferredCallbacks = [];
@@ -850,11 +854,19 @@ class GrblHalController {
 				this.ready = true;
 			}
 
+			// Connected mid-job / in Hold, Door or a locking alarm: the startup
+			// sequence was deferred until $ commands are accepted.
+			if (this.initPending && this.canRunStartupCommands()) {
+				this.requestInit();
+			}
+
 			// Make sure we also have axs parsed. This only ever *starts* a probe -
 			// resolveAxsProbe() decides what to do once the $I reply has landed.
 			if (
 				!this.runner.hasAXS() &&
 				!this.axsProbePending &&
+				!this.initPending &&
+				!this.startupSequencePromise &&
 				this.axsSupport === AXS_UNKNOWN &&
 				this.axsQueryCount < AXS_QUERY_MAX_RETRIES &&
 				res.activeState === GRBL_HAL_ACTIVE_STATE_IDLE &&
@@ -1221,7 +1233,7 @@ class GrblHalController {
 			this.emit("grblHal:info", res);
 		});
 
-		this.runner.on("startup", (res, semver) => {
+		this.runner.on("startup", (res) => {
 			this.emit("serialport:read", res.raw);
 
 			// The startup message always prints upon startup, after a reset, or at program end.
@@ -1233,13 +1245,13 @@ class GrblHalController {
 
 			// Rewind any files in the sender
 			this.workflow.stop();
+		});
 
-			// Only initialize when we have a firmware version (triggered by $I / [VER:] response).
-			// The bare startup greeting fires without semver and should not trigger startup commands.
-			if (!this.initialized && semver !== undefined) {
-				this.initialized = true;
-				this.initController(semver);
-			}
+		// [VER:] from a $I reply. Not a reset, so unlike the banner it must not
+		// clear action values or stop the workflow. The startup sequence is
+		// started from open(), once firmware detection is done.
+		this.runner.on("version", (res) => {
+			this.emit("serialport:read", res.raw);
 		});
 
 		this.toolChanger = new ToolChanger({
@@ -1360,6 +1372,12 @@ class GrblHalController {
 
 			// Do not send any commands while we are transferring a file or else bad things happen
 			if (this.ymodemTransferInProgress) {
+				return;
+			}
+
+			// $G answers with an ok, and the startup sequence matches its
+			// replies by "next ok" - an interleaved $G would shift them.
+			if (this.startupSequencePromise) {
 				return;
 			}
 
@@ -1692,6 +1710,7 @@ class GrblHalController {
 			log.debug("Startup sequence already running - not starting another");
 			return this.startupSequencePromise;
 		}
+		this.initPending = false;
 		this.startupSequencePromise = this.runStartupSequence(semver).finally(
 			() => {
 				this.startupSequencePromise = null;
@@ -1700,12 +1719,54 @@ class GrblHalController {
 		return this.startupSequencePromise;
 	}
 
+	// grblHAL answers only realtime commands in Run/Jog/Hold/Door/Tool/Home and
+	// in the locking alarms (1 hard limit, 2 soft limit, 10 e-stop), so the
+	// startup sequence waits for a state that accepts $ commands.
+	canRunStartupCommands() {
+		const status = _.get(this.runner, "state.status", {});
+		const activeState = status.activeState;
+		if (
+			activeState === GRBL_HAL_ACTIVE_STATE_IDLE ||
+			activeState === GRBL_HAL_ACTIVE_STATE_CHECK
+		) {
+			return true;
+		}
+		if (activeState === GRBL_HAL_ACTIVE_STATE_ALARM) {
+			const code = Number(status.alarmCode || status.subState);
+			return ![1, 2, 10].includes(code);
+		}
+		return false;
+	}
+
+	// Start the startup sequence now if the machine state allows it, otherwise
+	// once a status report says it does.
+	requestInit() {
+		this.initialized = true;
+		if (!this.canRunStartupCommands()) {
+			if (!this.initPending) {
+				log.info(
+					`Deferring startup sequence until $ commands are accepted (state: ${_.get(this.runner, "state.status.activeState") || "unknown"})`,
+				);
+			}
+			this.initPending = true;
+			return null;
+		}
+		return this.initController();
+	}
+
 	async runStartupSequence(semver) {
-		await delay(500);
 		if (!this.runner || !this.isOpen()) {
 			return;
 		}
 		const hasSD = _.get(this.state, "status.sdCard", null);
+
+		// Version and identity lines (description cache key, [AXS:]).
+		log.info("Running startup sequence step: build info");
+		const infoResult = await this.sendAndWait("$I", 3000);
+		if (infoResult === "closed" || !this.runner || !this.isOpen()) {
+			return;
+		}
+		semver = _.get(this.runner, "settings.version.semver") || semver;
 
 		log.info("Running startup sequence step: settings");
 		const settingsResult = await this.sendAndWait("$$", 5000);
@@ -2020,7 +2081,10 @@ class GrblHalController {
 		this.connection.restoreListeners();
 	}
 
-	open(port, baudrate, refresh = false, callback = noop) {
+	// detection: Connection's firmware detection result ({ lines, lastStatus,
+	// ... }) for a fresh open, so lines read before this controller existed
+	// are not lost.
+	open(port, baudrate, refresh = false, callback = noop, detection = null) {
 		if (!refresh) {
 			this.connection.on("data", this.connectionEventListener.data);
 			this.connection.on("close", this.connectionEventListener.close);
@@ -2029,10 +2093,12 @@ class GrblHalController {
 
 		callback(); // register controller
 
-		// Nothing else here matters if connecting to existing instantiated controller
+		// Nothing else here matters if connecting to existing instantiated controller.
+		// The startup sequence still re-runs so the joining client receives
+		// spindles etc. (it clears them on serialport:openController); the
+		// description cache keeps that from re-dumping $ES/$ESH.
 		if (refresh) {
-			this.initialized = true;
-			this.initController(this.runner.settings?.version?.semver);
+			this.requestInit();
 			return;
 		}
 
@@ -2045,15 +2111,21 @@ class GrblHalController {
 		this.resetAxsProbe();
 		this.alarmCompleteReportAttempts = 0;
 
-		// Send $I to query firmware version; the startup event handler will take it from here.
-		// Also send 0x87 before $I as a raw realtime byte — this bypasses Hold state restrictions
-		// and triggers a status response that sets this.ready and populates activeState in the UI.
-		setTimeout(() => {
-			if (this.connection) {
-				this.connection.write(Buffer.from([0x87]));
-				this.write("$I\n");
-			}
-		}, 500);
+		// Replay what detection already read (banner, status report). Mark init
+		// pending first so a replayed Idle report doesn't start an [AXS:] $I
+		// probe ahead of the startup sequence's own $I.
+		this.initialized = false;
+		this.initPending = true;
+		const lines = (detection && detection.lines) || [];
+		lines.forEach((line) => this.runner.parse(line));
+
+		// No status yet (e.g. identified by banner alone): ask for a complete
+		// one. Realtime, so it is answered in any state.
+		if (!_.get(this.runner, "state.status.activeState")) {
+			this.connection.writeImmediate(Buffer.from([0x87]));
+		}
+
+		this.requestInit();
 	}
 
 	close(callback, currentLineRunning) {
@@ -2071,6 +2143,7 @@ class GrblHalController {
 
 		// Clear initialized flag
 		this.initialized = false;
+		this.initPending = false;
 
 		// Stop and reset any in-flight [AXS:] probe
 		this.resetAxsProbe();
