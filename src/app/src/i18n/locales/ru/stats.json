@@ -84,7 +84,8 @@
       "finished": "Finished",
       "stopped": "Stopped"
     },
-    "empty": "No Jobs recorded. Get carving!"
+    "empty": "No Jobs recorded. Get carving!",
+    "unknownPort": "Unknown Port"
   },
   "maintenance": {
     "title": "Maintenance",

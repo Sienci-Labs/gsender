@@ -24,7 +24,9 @@ export function ToolTimeline({
     progress,
     onToggle,
     isCollapsed = false,
+    mode = 'tools',
 }: ToolTimelineProps) {
+    const isQueue = mode === 'queue';
     const activeTool = tools[activeToolIndex];
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -33,7 +35,7 @@ export function ToolTimeline({
     const [mappings, setMappings] = useState<ToolMapping>(new Map());
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedTool, setSelectedTool] = useState<number>(
-        tools[0].toolNumber,
+        tools[0]?.toolNumber,
     );
 
     // Tool Table
@@ -51,7 +53,8 @@ export function ToolTimeline({
         (state: RootState) => state.controller.workflow.state,
     );
     const atcAvailable = get(settings, 'info.NEWOPT.ATC', '0') === '1';
-    const allowManualBadge = isConnected && atcAvailable;
+    // Job queue entries are files, not tools: no tool table badges or remapping
+    const allowManualBadge = !isQueue && isConnected && atcAvailable;
     const remapDisabled = workflowState !== WORKFLOW_STATE_IDLE;
     const { rackSize, toolTableSize, hasToolTable } = getRackConfig(settings);
     useEffect(() => {
@@ -131,11 +134,17 @@ export function ToolTimeline({
                                         backgroundColor: activeTool.color,
                                     }}
                                 />
-                                <span className="text-sm font-semibold text-gray-900 dark:text-content-primary">
-                                    T
-                                    {mappings.get(activeTool.toolNumber) ??
-                                        activeTool.toolNumber}
-                                </span>
+                                {isQueue ? (
+                                    <span className="max-w-[16rem] truncate text-sm font-semibold text-gray-900 dark:text-content-primary">
+                                        {activeTool.index}. {activeTool.label}
+                                    </span>
+                                ) : (
+                                    <span className="text-sm font-semibold text-gray-900 dark:text-content-primary">
+                                        T
+                                        {mappings.get(activeTool.toolNumber) ??
+                                            activeTool.toolNumber}
+                                    </span>
+                                )}
                             </>
                         )}
                     </div>
@@ -162,13 +171,15 @@ export function ToolTimeline({
                             ref={scrollContainerRef}
                             className="max-h-[18.5rem] overflow-y-auto overflow-x-hidden scroll-smooth no-scrollbar px-2 py-1"
                         >
-                            <ToolRemapDialog
-                                open={dialogOpen}
-                                onOpenChange={setDialogOpen}
-                                originalTool={selectedTool}
-                                allTools={toolTable}
-                                onConfirm={handleConfirmRemap}
-                            />
+                            {!isQueue && (
+                                <ToolRemapDialog
+                                    open={dialogOpen}
+                                    onOpenChange={setDialogOpen}
+                                    originalTool={selectedTool}
+                                    allTools={toolTable}
+                                    onConfirm={handleConfirmRemap}
+                                />
+                            )}
                             {tools.map((tool, index) => {
                                 const isRemapped = mappings.has(
                                     tool.toolNumber,
@@ -228,10 +239,16 @@ export function ToolTimeline({
                                             isOutOfRange={isOutOfRange}
                                             probeState={probeState}
                                             showProbeStatus={
-                                                hasToolTable && atcAvailable
+                                                !isQueue &&
+                                                hasToolTable &&
+                                                atcAvailable
                                             }
                                             canRemap={allowManualBadge}
                                             remapDisabled={remapDisabled}
+                                            mode={mode}
+                                            nicknamePlacement={
+                                                isQueue ? 'below' : 'inline'
+                                            }
                                         />
                                     </div>
                                 );

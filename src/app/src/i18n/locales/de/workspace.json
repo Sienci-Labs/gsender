@@ -634,7 +634,7 @@
     "placeholderAlt": "Platzhalterbild: Hund Louis",
     "rendering": "Wird gerendert",
     "softLimitsWarning": "Warnung: Fräsbahn verlässt die Software-Endlagen!",
-    "softLimitsAxisExceeded": "",
+    "softLimitsAxisExceeded": "{{axis}}{{direction}} exceeds limit by {{distance}} {{units}}",
     "cycleStart": "Zyklusstart",
     "unlockMachine": "Maschine entsperren",
     "disableLiteMode": "Leichtmodus deaktivieren",
@@ -671,5 +671,32 @@
   },
   "macroBar": {
     "dragToReorder": "Zum Neuanordnen ziehen"
+  },
+  "jobQueue": {
+    "open": "Job Queue",
+    "reorder": "Drag to reorder {{name}}",
+    "noBitInfo": "No bit info in file",
+    "lineCount_one": "{{count}} line",
+    "lineCount_other": "{{count}} lines",
+    "remove": "Remove {{name}}",
+    "errors": {
+      "noGcode": "No g-code files found",
+      "tooMany": "A job queue can hold at most {{max}} files",
+      "tooLarge": "These files are too large to queue together",
+      "readFailed": "Couldn't read the selected files",
+      "uploadFailed": "Couldn't load the job queue"
+    },
+    "loaded_one": "Job queue loaded with {{count}} file",
+    "loaded_other": "Job queue loaded with {{count}} files",
+    "title": "Job Queue",
+    "description": "Add g-code files or a zip of toolpaths and drag them into the order they should run. Before each file you'll be asked to check the bit, re-zero Z and confirm XY zero.",
+    "empty": "Drop g-code files or a .zip here, or use Add Files",
+    "notIdle": "The queue can only be loaded while no job is running.",
+    "summary_one": "{{count}} file · {{lines}} lines",
+    "summary_other": "{{count}} files · {{lines}} lines",
+    "reading": "Reading…",
+    "addFiles": "Add Files",
+    "clear": "Clear",
+    "load": "Load Queue"
   }
 }

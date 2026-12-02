@@ -86,6 +86,12 @@ import { determineFixedSensorInstructions } from 'app/lib/toolChangeUtils';
 import store from 'app/store';
 import { store as reduxStore } from 'app/store/redux';
 import type { WizardInstructions } from 'app/wizards/definitions';
+import { clearJobQueue } from 'app/store/redux/slices/jobQueue.slice';
+import {
+    adaptForJobQueue,
+    getQueueComment,
+    getQueueToolLabel,
+} from 'app/wizards/jobQueueChange';
 import manualToolChange from 'app/wizards/manualToolchange';
 import semiautoToolChange from 'app/wizards/semiautoToolchange';
 import {
@@ -978,6 +984,37 @@ export function* initialize(): Generator<null, void, unknown> {
                     return;
                 }
 
+                // Job queue file boundary: same wizard, reworded for the next
+                // file, with an XY zero check instead of the return move
+                if (context.queue) {
+                    const { entries } = reduxStore.getState().jobQueue;
+                    const index =
+                        Number(_get(context, 'queue.index', 0)) ||
+                        (count as number);
+                    const entry = entries[index - 1] ?? {
+                        // Manifest lost (e.g. the page reloaded mid-queue):
+                        // the marker comment still names the file
+                        name: comment || `#${index}`,
+                        bitLabel: '',
+                        toolNumber: null,
+                    };
+                    const info = {
+                        entry,
+                        index,
+                        total: Math.max(entries.length, index),
+                    };
+                    instructions = adaptForJobQueue(instructions, info);
+                    title = i18n.t('wizards:jobQueue.title', {
+                        index: info.index,
+                        total: info.total,
+                    });
+                    payload.comment = getQueueComment(info);
+                    payload.context = {
+                        ...context,
+                        queueLabel: getQueueToolLabel(info),
+                    };
+                }
+
                 if (instructions.onStart) {
                     const onStart = instructions.onStart();
                     controller.command('wizard:start', onStart);
@@ -1033,6 +1070,12 @@ export function* initialize(): Generator<null, void, unknown> {
     controller.addListener(
         'file:load',
         (content: string, size: number, name: string, visualizer: string) => {
+            // A job queue only applies to the stitched program it was built
+            // for; any other file replaces it
+            const { jobQueue } = reduxStore.getState();
+            if (jobQueue.active && jobQueue.fileName !== name) {
+                reduxStore.dispatch(clearJobQueue());
+            }
             parseGCode(content, size, name, visualizer, {
                 skipIfUnchanged: true,
             });
@@ -1042,6 +1085,7 @@ export function* initialize(): Generator<null, void, unknown> {
     controller.addListener('gcode:unload', () => {
         clearEstimateDataCache();
         reduxStore.dispatch(unloadFileInfo());
+        reduxStore.dispatch(clearJobQueue());
     });
 
     controller.addListener(
@@ -1101,6 +1145,7 @@ export function* initialize(): Generator<null, void, unknown> {
     pubsub.subscribe('gcode:unload', () => {
         clearEstimateDataCache();
         reduxStore.dispatch(unloadFileInfo());
+        reduxStore.dispatch(clearJobQueue());
     });
 
     // TODO: uncomment when worker types are defined

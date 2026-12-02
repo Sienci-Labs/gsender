@@ -154,6 +154,10 @@ const in2mm = (val: number = 0): number => val * 25.4;
 // noop
 const noop = (): void => {};
 
+// Synthetic tool numbers for job queue files, far above any real tool so a
+// queued file's colour never collides with a tool change inside the file.
+const JOB_QUEUE_TOOL_OFFSET = 100000;
+
 // The whitespace String.prototype.trim() strips. A line is one of the server
 // Sender's lines when it isn't all whitespace (it filters on `trim()`).
 export const isTrimWhitespace = (code: number): boolean =>
@@ -1071,6 +1075,21 @@ class GCodeVirtualizer extends EventEmitter {
 
         const letter = letters[start];
         const rawCode = values[start];
+
+        // Job queue file boundary (`%job_queue_change <n> ;comment`): treat it
+        // as a tool change so each queued file gets its own toolpath colour.
+        // The queued files' own tool changes are commented out by the stitcher.
+        if (letter === '%') {
+            const match = /^job_queue_change\s+(\d+)/.exec(rawCode);
+            if (match) {
+                this.vmState.toolchange.push(this.totalLines);
+                this.setModal({
+                    tool: JOB_QUEUE_TOOL_OFFSET + Number(match[1]),
+                });
+            }
+            return;
+        }
+
         const code = normalizeCommandCode(rawCode);
         let cmd = '';
         let args: Record<string, any> | string = this.argsScratch;

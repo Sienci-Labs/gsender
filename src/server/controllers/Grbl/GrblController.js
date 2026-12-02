@@ -96,6 +96,16 @@ const WAIT = "%wait";
 const PREHOOK_COMPLETE = "%pre_complete";
 const POSTHOOK_COMPLETE = "%toolchange_complete";
 const PAUSE_START = "%pause_start";
+// Placed before each file of a stitched job queue program (see the client's
+// features/JobQueue/utils/queue.ts). Format: `%job_queue_change <index> ;<comment>`
+const JOB_QUEUE_CHANGE = "%job_queue_change";
+// Job queue boundaries always need the re-zero wizard; options that don't open
+// one fall back to the standard re-zero flow.
+const JOB_QUEUE_WIZARD_OPTIONS = [
+	"Standard Re-zero",
+	"Flexible Re-zero",
+	"Fixed Tool Sensor",
+];
 
 const log = logger("controller:Grbl");
 
@@ -473,6 +483,11 @@ class GrblController {
 				const { sent, received } = this.sender.state;
 
 				if (line[0] === "%") {
+					// Job queue boundary: pause and open the queue wizard
+					if (line.startsWith(JOB_QUEUE_CHANGE)) {
+						return this.handleJobQueueChange(line, sent, commentString);
+					}
+
 					// %wait
 					if (line === WAIT) {
 						log.debug(
@@ -2319,6 +2334,54 @@ class GrblController {
 		}
 		this.runner.setUnits(units);
 		this.emit("controller:state", GRBL, this.runner.state);
+	}
+
+	/**
+	 * Pauses at a job queue file boundary and opens the tool change wizard in
+	 * queue mode, mirroring the M6 wizard flow. The wizard resumes the program
+	 * with %toolchange_complete like any other tool change.
+	 */
+	handleJobQueueChange(line, sent, commentString = "") {
+		const currentState = _.get(this.state, "status.activeState", "");
+		if (currentState === "Check") {
+			return "(job queue)";
+		}
+
+		const rest = line.slice(JOB_QUEUE_CHANGE.length).split(";")[0];
+		const index = Number.parseInt(rest.trim(), 10) || 0;
+		const { toolChangeOption } = this.toolChangeContext;
+		const option = JOB_QUEUE_WIZARD_OPTIONS.includes(toolChangeOption)
+			? toolChangeOption
+			: JOB_QUEUE_WIZARD_OPTIONS[0];
+
+		log.debug(
+			`Job queue change: index=${index}, line=${sent + 1}, sent=${sent}, received=${this.sender.state.received}`,
+		);
+
+		this.workflow.pause({ data: "M6", comment: commentString });
+		const count = this.sender.incrementToolChanges();
+
+		this.toolChanger.addInterval(() => {
+			log.debug(
+				`Opening job queue wizard: index=${index}, sent=${this.sender.state.sent}, received=${this.sender.state.received}`,
+			);
+			// A step callback from the previous wizard must not fire inside this one
+			this.feederCB = null;
+			this.emit(
+				"gcode:toolChange",
+				{
+					line: sent + 1,
+					count,
+					block: line,
+					tool: null,
+					option,
+					queue: { index },
+				},
+				commentString,
+			);
+		});
+
+		return "(job queue)";
 	}
 
 	/* Runs specified code segment on M6 command before alerting the UI as to what's happened */

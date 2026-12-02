@@ -33,6 +33,11 @@ import React from 'react';
 const getToolLabel = (
     toolchangeContext: Record<string, unknown> | null,
 ): string | null => {
+    // Job queue wizards label the banner themselves (tool number or file x/N)
+    if (typeof toolchangeContext?.queueLabel === 'string') {
+        return toolchangeContext.queueLabel;
+    }
+
     const backendTool = (toolchangeContext?.tool ??
         (toolchangeContext?.modal as Record<string, unknown>)?.tool) as unknown;
 
