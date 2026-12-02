@@ -46,18 +46,42 @@ const parseArgs = (argv) => {
         const a = argv[i];
         const next = () => argv[++i];
         switch (a) {
-            case '--port': opts.port = next(); break;
-            case '--baud': opts.baud = Number(next()); break;
-            case '--cycles': opts.cycles = Number(next()); break;
-            case '--close': opts.close = next(); break;
-            case '--burst': opts.burst = next(); break;
-            case '--poll': opts.poll = next(); break;
-            case '--quit-after': opts.quitAfter = Number(next()); break;
-            case '--gap': opts.gap = Number(next()); break;
-            case '--drain': opts.drain = Number(next()); break;
-            case '--verbose': opts.verbose = true; break;
-            case '--child': opts.child = true; break;
-            case '--cycle': opts.cycle = Number(next()); break;
+            case '--port':
+                opts.port = next();
+                break;
+            case '--baud':
+                opts.baud = Number(next());
+                break;
+            case '--cycles':
+                opts.cycles = Number(next());
+                break;
+            case '--close':
+                opts.close = next();
+                break;
+            case '--burst':
+                opts.burst = next();
+                break;
+            case '--poll':
+                opts.poll = next();
+                break;
+            case '--quit-after':
+                opts.quitAfter = Number(next());
+                break;
+            case '--gap':
+                opts.gap = Number(next());
+                break;
+            case '--drain':
+                opts.drain = Number(next());
+                break;
+            case '--verbose':
+                opts.verbose = true;
+                break;
+            case '--child':
+                opts.child = true;
+                break;
+            case '--cycle':
+                opts.cycle = Number(next());
+                break;
             default:
                 console.error(`Unknown option ${a}`);
                 process.exit(1);
@@ -67,27 +91,43 @@ const parseArgs = (argv) => {
         console.error('--port is required');
         process.exit(1);
     }
-    if (!['abrupt', 'graceful'].includes(opts.close)
-        || !['full', 'throttled', 'throttled-all', 'none'].includes(opts.burst)
-        || !['on', 'off'].includes(opts.poll)) {
+    if (
+        !['abrupt', 'graceful'].includes(opts.close) ||
+        !['full', 'throttled', 'throttled-all', 'none'].includes(opts.burst) ||
+        !['on', 'off'].includes(opts.poll)
+    ) {
         console.error('Invalid --close/--burst/--poll value');
         process.exit(1);
     }
     return opts;
 };
 
-const toArgs = (o) => [
-    '--port', o.port, '--baud', o.baud, '--close', o.close, '--burst', o.burst,
-    '--poll', o.poll, '--quit-after', o.quitAfter, '--drain', o.drain,
-    ...(o.verbose ? ['--verbose'] : []),
-].map(String);
+const toArgs = (o) =>
+    [
+        '--port',
+        o.port,
+        '--baud',
+        o.baud,
+        '--close',
+        o.close,
+        '--burst',
+        o.burst,
+        '--poll',
+        o.poll,
+        '--quit-after',
+        o.quitAfter,
+        '--drain',
+        o.drain,
+        ...(o.verbose ? ['--verbose'] : []),
+    ].map(String);
 
 const escape = (data) => {
     const buf = Buffer.isBuffer(data) ? data : Buffer.from(String(data));
     let s = '';
     for (const b of buf) {
         if (b === 0x0a) s += '\\n';
-        else if (b < 0x20 || b >= 0x7f) s += `<${b.toString(16).toUpperCase().padStart(2, '0')}>`;
+        else if (b < 0x20 || b >= 0x7f)
+            s += `<${b.toString(16).toUpperCase().padStart(2, '0')}>`;
         else s += String.fromCharCode(b);
     }
     return s;
@@ -116,7 +156,10 @@ const runChild = (opts) => {
     };
     const timers = new Set();
     const later = (fn, ms) => {
-        const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
+        const t = setTimeout(() => {
+            timers.delete(t);
+            fn();
+        }, ms);
         timers.add(t);
         return t;
     };
@@ -126,12 +169,19 @@ const runChild = (opts) => {
         return t;
     };
     const stopAll = () => {
-        for (const t of timers) { clearTimeout(t); clearInterval(t); }
+        for (const t of timers) {
+            clearTimeout(t);
+            clearInterval(t);
+        }
         timers.clear();
     };
 
     let writable = true;
-    const port = new SerialPort({ path: opts.port, baudRate: opts.baud, autoOpen: false });
+    const port = new SerialPort({
+        path: opts.port,
+        baudRate: opts.baud,
+        autoOpen: false,
+    });
     const parser = port.pipe(new ReadlineParser({ delimiter: '\n' }));
     const send = (data) => {
         if (!writable || !port.isOpen) return;
@@ -148,9 +198,13 @@ const runChild = (opts) => {
     let gcSentAt = 0;
     let ready = false;
     let identifiedResolve;
-    const identified = new Promise((r) => { identifiedResolve = r; });
+    const identified = new Promise((r) => {
+        identifiedResolve = r;
+    });
     let verResolve;
-    const verSeen = new Promise((r) => { verResolve = r; });
+    const verSeen = new Promise((r) => {
+        verResolve = r;
+    });
 
     parser.on('data', (line) => {
         line = String(line).replace(/\r$/, '');
@@ -172,19 +226,30 @@ const runChild = (opts) => {
         if (line.startsWith('[GC:')) gcPending = false;
         if (line === 'ok' || line.startsWith('error')) {
             stats.okCount++;
-            if (okWaiter) { const w = okWaiter; okWaiter = null; w(line); }
+            if (okWaiter) {
+                const w = okWaiter;
+                okWaiter = null;
+                w(line);
+            }
         }
     });
 
-    const waitOk = (ms) => new Promise((resolve) => {
-        okWaiter = resolve;
-        later(() => { if (okWaiter === resolve) { okWaiter = null; resolve('timeout'); } }, ms);
-    });
+    const waitOk = (ms) =>
+        new Promise((resolve) => {
+            okWaiter = resolve;
+            later(() => {
+                if (okWaiter === resolve) {
+                    okWaiter = null;
+                    resolve('timeout');
+                }
+            }, ms);
+        });
 
     const quit = async (reason) => {
         stats.quitAtMs = Date.now() - t0;
         stats.quitReason = reason;
-        stats.rxActiveAtQuit = stats.lastRxMs !== null && stats.quitAtMs - stats.lastRxMs < 50;
+        stats.rxActiveAtQuit =
+            stats.lastRxMs !== null && stats.quitAtMs - stats.lastRxMs < 50;
         report({ type: 'stats', stats });
         if (opts.close === 'abrupt') {
             // Like the app quitting: no close, OS tears the handle down.
@@ -260,10 +325,23 @@ const runChild = (opts) => {
             send('$ES\n$ESH\n$EG\n$EA\n$EE\n$#\n');
             await new Promise((r) => later(r, 25));
             send('$spindlesh\n');
-        } else if (opts.burst === 'throttled' || opts.burst === 'throttled-all') {
-            const cmds = opts.burst === 'throttled'
-                ? ['$$', '$ESH', '$EG', '$EA', '$EE', '$#', '$spindlesh']
-                : ['$$', '$ES', '$ESH', '$EG', '$EA', '$EE', '$#', '$spindlesh'];
+        } else if (
+            opts.burst === 'throttled' ||
+            opts.burst === 'throttled-all'
+        ) {
+            const cmds =
+                opts.burst === 'throttled'
+                    ? ['$$', '$ESH', '$EG', '$EA', '$EE', '$#', '$spindlesh']
+                    : [
+                          '$$',
+                          '$ES',
+                          '$ESH',
+                          '$EG',
+                          '$EA',
+                          '$EE',
+                          '$#',
+                          '$spindlesh',
+                      ];
             for (const cmd of cmds) {
                 send(`${cmd}\n`);
                 // eslint-disable-next-line no-await-in-loop
@@ -276,32 +354,54 @@ const runChild = (opts) => {
 
 // ---------------------------------------------------------------- parent
 const runParent = async (opts) => {
-    console.log(`reconnect-stress: port=${opts.port} close=${opts.close} burst=${opts.burst} poll=${opts.poll} quitAfter=${opts.quitAfter}ms gap=${opts.gap}ms cycles=${opts.cycles}`);
+    console.log(
+        `reconnect-stress: port=${opts.port} close=${opts.close} burst=${opts.burst} poll=${opts.poll} quitAfter=${opts.quitAfter}ms gap=${opts.gap}ms cycles=${opts.cycles}`,
+    );
     for (let cycle = 1; cycle <= opts.cycles; cycle++) {
         // eslint-disable-next-line no-await-in-loop
         const result = await new Promise((resolve) => {
-            const child = fork(__filename, [...toArgs(opts), '--child', '--cycle', String(cycle)], {
-                stdio: 'inherit',
-            });
+            const child = fork(
+                __filename,
+                [...toArgs(opts), '--child', '--cycle', String(cycle)],
+                {
+                    stdio: 'inherit',
+                },
+            );
             let last = { type: 'none' };
-            child.on('message', (m) => { last = m; if (m.type === 'stats' || m.type === 'error') resolve(m); });
-            child.on('exit', (code) => resolve(last.type === 'none' ? { type: 'error', error: `child exited ${code} with no report` } : last));
+            child.on('message', (m) => {
+                last = m;
+                if (m.type === 'stats' || m.type === 'error') resolve(m);
+            });
+            child.on('exit', (code) =>
+                resolve(
+                    last.type === 'none'
+                        ? {
+                              type: 'error',
+                              error: `child exited ${code} with no report`,
+                          }
+                        : last,
+                ),
+            );
         });
 
         if (result.type === 'error') {
-            console.log(`cycle ${String(cycle).padStart(3)}: ERROR ${result.error}`);
+            console.log(
+                `cycle ${String(cycle).padStart(3)}: ERROR ${result.error}`,
+            );
             process.exitCode = 1;
             return;
         }
         const s = result.stats;
         const tag = s.quitReason === 'unresponsive' ? 'UNRESPONSIVE' : 'ok';
         console.log(
-            `cycle ${String(cycle).padStart(3)}: ${tag.padEnd(12)} detect=${s.detectAttempts} firstReply=${s.firstReplyMs ?? '-'}ms `
-            + `rx=${s.linesRx} lines/${s.bytesRx}B oks=${s.okCount} burstAt=${s.burstAtMs ?? '-'}ms quitAt=${s.quitAtMs}ms `
-            + `lastRx=${s.lastRxMs ?? '-'}ms rxActiveAtQuit=${s.rxActiveAtQuit}`,
+            `cycle ${String(cycle).padStart(3)}: ${tag.padEnd(12)} detect=${s.detectAttempts} firstReply=${s.firstReplyMs ?? '-'}ms ` +
+                `rx=${s.linesRx} lines/${s.bytesRx}B oks=${s.okCount} burstAt=${s.burstAtMs ?? '-'}ms quitAt=${s.quitAtMs}ms ` +
+                `lastRx=${s.lastRxMs ?? '-'}ms rxActiveAtQuit=${s.rxActiveAtQuit}`,
         );
         if (s.quitReason === 'unresponsive') {
-            console.log(`\nLOCKUP reproduced on cycle ${cycle} (close=${opts.close} burst=${opts.burst} poll=${opts.poll}).`);
+            console.log(
+                `\nLOCKUP reproduced on cycle ${cycle} (close=${opts.close} burst=${opts.burst} poll=${opts.poll}).`,
+            );
             process.exitCode = 2;
             return;
         }
