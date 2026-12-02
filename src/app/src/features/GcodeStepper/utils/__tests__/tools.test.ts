@@ -31,15 +31,20 @@ import type { LinePositionIndex, StepperTool } from '../../definitions';
 // minimal stub.
 jest.mock('app/features/ATC/components/ToolTimeline', () => ({
     buildToolArray: jest.fn(),
+    buildQueueArray: jest.fn(),
 }));
 jest.mock('app/lib/getVisualizerTheme', () => ({
     getVisualizerTheme: jest.fn(),
 }));
 
-import { buildToolArray } from 'app/features/ATC/components/ToolTimeline';
+import {
+    buildQueueArray,
+    buildToolArray,
+} from 'app/features/ATC/components/ToolTimeline';
 import { getVisualizerTheme } from 'app/lib/getVisualizerTheme';
 import {
     activeToolIndexForLine,
+    buildQueueStepperTools,
     buildStepperTools,
     buildToolFrameGroups,
     parseToolDiameter,
@@ -47,6 +52,7 @@ import {
 } from '../tools';
 
 const mockBuildToolArray = buildToolArray as jest.Mock;
+const mockBuildQueueArray = buildQueueArray as jest.Mock;
 const mockGetVisualizerTheme = getVisualizerTheme as jest.Mock;
 
 beforeEach(() => {
@@ -239,6 +245,53 @@ describe('buildStepperTools', () => {
                 spindleSpeed: 18000,
                 startLine: 51,
                 endLine: 100,
+            }),
+        ]);
+    });
+});
+
+describe('buildQueueStepperTools', () => {
+    it('builds one entry per queued file with its name, bit and line range', () => {
+        mockBuildQueueArray.mockReturnValue([
+            { index: 1, startLine: 1, endLine: 50, color: '#3f85c7' },
+            { index: 2, startLine: 51, endLine: 90, color: '#F08A4F' },
+        ]);
+        const tools = buildQueueStepperTools(
+            [
+                {
+                    name: '01-Pocket.gcode',
+                    toolNumber: 2,
+                    bitLabel: '1/4in Flat End Mill - 6.35mm',
+                    startLine: 1,
+                    endLine: 50,
+                },
+                {
+                    name: '02-Profile.gcode',
+                    toolNumber: null,
+                    bitLabel: '',
+                    startLine: 51,
+                    endLine: 90,
+                },
+            ],
+            {},
+        );
+        expect(tools).toEqual([
+            expect.objectContaining({
+                index: 1,
+                fileName: '01-Pocket.gcode',
+                comment: 'T2 · 1/4in Flat End Mill - 6.35mm',
+                diameter: 6.35,
+                color: '#3f85c7',
+                startLine: 1,
+                endLine: 50,
+            }),
+            expect.objectContaining({
+                index: 2,
+                fileName: '02-Profile.gcode',
+                comment: undefined,
+                color: '#F08A4F',
+                startLine: 51,
+                endLine: 90,
             }),
         ]);
     });

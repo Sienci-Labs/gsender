@@ -1088,6 +1088,12 @@ export function* initialize(): Generator<null, void, unknown> {
         reduxStore.dispatch(clearJobQueue());
     });
 
+    // The server answers gcode:unload with file:unload (e.g. another client
+    // closed the file); the queue belongs to the closed program
+    controller.addListener('file:unload', () => {
+        reduxStore.dispatch(clearJobQueue());
+    });
+
     controller.addListener(
         'electronErrors:errorList',
         (errorList: string[]) => {
@@ -1145,6 +1151,11 @@ export function* initialize(): Generator<null, void, unknown> {
     pubsub.subscribe('gcode:unload', () => {
         clearEstimateDataCache();
         reduxStore.dispatch(unloadFileInfo());
+        reduxStore.dispatch(clearJobQueue());
+    });
+
+    // Close file button / shortcut publish this one, connected or not
+    pubsub.subscribe('unload:file', () => {
         reduxStore.dispatch(clearJobQueue());
     });
 

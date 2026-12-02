@@ -232,6 +232,10 @@
     "hideToolpath": "Hide tool {{tool}} toolpath",
     "showToolpath": "Show tool {{tool}} toolpath",
     "goToTool": "Go to tool {{tool}}, line {{line}}",
+    "hideQueueFile": "Hide {{name}} toolpath",
+    "showQueueFile": "Show {{name}} toolpath",
+    "goToQueueFile": "Go to {{name}}, line {{line}}",
+    "toolpaths": "Toolpaths",
     "tools": "Tools",
     "noTools": "No tools found in this file.",
     "modals": {

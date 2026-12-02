@@ -66,13 +66,20 @@ const VisibilityButton: React.FC<{
             role="switch"
             aria-checked={isVisible}
             aria-label={
-                isVisible
-                    ? t('workspace:gcodeStepper.hideToolpath', {
-                          tool: tool.toolNumber,
-                      })
-                    : t('workspace:gcodeStepper.showToolpath', {
-                          tool: tool.toolNumber,
-                      })
+                tool.fileName
+                    ? t(
+                          isVisible
+                              ? 'workspace:gcodeStepper.hideQueueFile'
+                              : 'workspace:gcodeStepper.showQueueFile',
+                          { name: tool.fileName },
+                      )
+                    : isVisible
+                      ? t('workspace:gcodeStepper.hideToolpath', {
+                            tool: tool.toolNumber,
+                        })
+                      : t('workspace:gcodeStepper.showToolpath', {
+                            tool: tool.toolNumber,
+                        })
             }
             onClick={(e) => {
                 // The card itself navigates; toggling visibility must not also jump.
@@ -127,10 +134,17 @@ const ToolVisibilityItem: React.FC<{
             <div
                 role="button"
                 tabIndex={0}
-                aria-label={t('workspace:gcodeStepper.goToTool', {
-                    tool: tool.toolNumber,
-                    line: tool.startLine,
-                })}
+                aria-label={
+                    tool.fileName
+                        ? t('workspace:gcodeStepper.goToQueueFile', {
+                              name: tool.fileName,
+                              line: tool.startLine,
+                          })
+                        : t('workspace:gcodeStepper.goToTool', {
+                              tool: tool.toolNumber,
+                              line: tool.startLine,
+                          })
+                }
                 onClick={onSelect}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -182,21 +196,38 @@ const ToolVisibilityItem: React.FC<{
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex min-h-[1.25rem] items-center gap-1.5">
-                        <span className="font-mono text-sm font-semibold text-gray-900 dark:text-content-primary">
-                            T{tool.toolNumber}
-                        </span>
-                        {tool.comment && (
-                            <>
-                                <span className="text-gray-600 dark:text-content-muted">
-                                    ·
-                                </span>
+                    {tool.fileName ? (
+                        // Job queue file: name first, then its bit
+                        <>
+                            <span
+                                className="truncate text-sm font-semibold text-gray-900 dark:text-content-primary"
+                                title={tool.fileName}
+                            >
+                                {tool.fileName}
+                            </span>
+                            {tool.comment && (
                                 <span className="truncate text-xs text-gray-600 dark:text-content-muted">
                                     {tool.comment}
                                 </span>
-                            </>
-                        )}
-                    </div>
+                            )}
+                        </>
+                    ) : (
+                        <div className="flex min-h-[1.25rem] items-center gap-1.5">
+                            <span className="font-mono text-sm font-semibold text-gray-900 dark:text-content-primary">
+                                T{tool.toolNumber}
+                            </span>
+                            {tool.comment && (
+                                <>
+                                    <span className="text-gray-600 dark:text-content-muted">
+                                        ·
+                                    </span>
+                                    <span className="truncate text-xs text-gray-600 dark:text-content-muted">
+                                        {tool.comment}
+                                    </span>
+                                </>
+                            )}
+                        </div>
+                    )}
 
                     {/* Metadata rows are omitted entirely when the file doesn't provide them. */}
                     {(tool.diameter !== undefined ||
@@ -256,7 +287,9 @@ export const ToolVisibilityPanel: React.FC<ToolVisibilityPanelProps> = ({
     return (
         <div className="flex h-full min-h-0 flex-col gap-2">
             <span className="text-xs uppercase tracking-wide text-gray-600 dark:text-content-muted">
-                {t('workspace:gcodeStepper.tools')}
+                {tools[0]?.fileName
+                    ? t('workspace:gcodeStepper.toolpaths')
+                    : t('workspace:gcodeStepper.tools')}
             </span>
 
             {tools.length === 0 ? (

@@ -47,6 +47,11 @@ import {
     DialogTitle,
 } from 'app/components/shadcn/Dialog.tsx';
 import { VISUALIZER_PRIMARY, WORKFLOW_STATE_IDLE } from 'app/constants';
+import {
+    getQueueCuttingColor,
+    getQueueEntryColor,
+} from 'app/features/ATC/components/ToolTimeline';
+import { readableTextColor } from 'app/features/GcodeStepper/utils/tools';
 import { updateToolchangeContext } from 'app/features/Helper/Wizard.tsx';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { i18n, useAppTranslation } from 'app/i18n';
@@ -73,11 +78,18 @@ const ACCEPT = [...GCODE_EXTENSIONS, 'zip'].map((ext) => `.${ext}`).join(',');
 interface QueueRowProps {
     file: QueueFile;
     index: number;
+    color: string;
     onRemove: (id: string) => void;
     disabled: boolean;
 }
 
-const QueueRow = ({ file, index, onRemove, disabled }: QueueRowProps) => {
+const QueueRow = ({
+    file,
+    index,
+    color,
+    onRemove,
+    disabled,
+}: QueueRowProps) => {
     const { t } = useAppTranslation();
     const {
         attributes,
@@ -114,7 +126,14 @@ const QueueRow = ({ file, index, onRemove, disabled }: QueueRowProps) => {
             >
                 <GripVertical className="h-4 w-4" />
             </button>
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-blue-600 text-xs font-bold text-white">
+            {/* Matches the colour this file is drawn in by the visualizer */}
+            <div
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-bold"
+                style={{
+                    backgroundColor: color,
+                    color: readableTextColor(color),
+                }}
+            >
                 {index + 1}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
@@ -267,10 +286,11 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
     };
 
     const totalLines = files.reduce((sum, file) => sum + file.lineCount, 0);
+    const cuttingColor = getQueueCuttingColor();
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[85vh] w-[640px] max-w-[95vw] flex-col gap-4 bg-white dark:bg-surface-raised">
+            <DialogContent className="flex max-h-[90vh] w-[880px] max-w-[95vw] flex-col gap-3 bg-white dark:bg-surface-raised">
                 <DialogTitle className="flex items-center gap-2">
                     <ListOrdered className="h-5 w-5" />
                     {t('workspace:jobQueue.title')}
@@ -281,7 +301,7 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
 
                 <div
                     className={cx(
-                        'flex min-h-[8rem] flex-1 flex-col gap-2 overflow-y-auto rounded-md border-2 border-dashed p-2',
+                        'flex h-[min(360px,40vh)] shrink-0 flex-col gap-2 overflow-y-auto rounded-md border-2 border-dashed p-2',
                         isDragOver
                             ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
                             : 'border-gray-200 dark:border-outline',
@@ -326,6 +346,10 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
                                             key={file.id}
                                             file={file}
                                             index={index}
+                                            color={getQueueEntryColor(
+                                                index,
+                                                cuttingColor,
+                                            )}
                                             onRemove={handleRemove}
                                             disabled={busy}
                                         />

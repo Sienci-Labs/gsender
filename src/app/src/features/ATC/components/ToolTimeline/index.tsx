@@ -51,6 +51,19 @@ export function buildToolArray(toolEvents, fileLength, cuttingColor: string) {
     return toolArray;
 }
 
+/**
+ * Visualizer colour of the `i`th (0-based) queued file: the first file uses the
+ * theme's cutting colour, later files step through the tool change palette.
+ */
+export function getQueueEntryColor(i: number, cuttingColor: string): string {
+    return i === 0 ? cuttingColor : `#${getToolpathColor(i).getHexString()}`;
+}
+
+/** Theme cutting colour, which the first queued file is drawn in. */
+export function getQueueCuttingColor(): string {
+    return getVisualizerTheme().get(G1_PART) ?? '#3f85c7';
+}
+
 /** Job queue manifest → timeline rows (one per file, coloured per file). */
 export function buildQueueArray(
     entries: QueueManifestEntry[],
@@ -63,8 +76,7 @@ export function buildQueueArray(
         comment: entry.bitLabel || undefined,
         startLine: entry.startLine,
         endLine: entry.endLine,
-        color:
-            i === 0 ? cuttingColor : `#${getToolpathColor(i).getHexString()}`,
+        color: getQueueEntryColor(i, cuttingColor),
     }));
 }
 
