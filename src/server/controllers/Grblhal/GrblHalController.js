@@ -227,6 +227,10 @@ class GrblHalController {
 
 	feederCB = null;
 
+	// Set when the tool change post-hook (%toolchange_complete) has been fed;
+	// the job resumes once the firmware acks its closing dwell.
+	pendingToolChangeResume = false;
+
 	FOQueue = []; // feedrate override queue
 	runningFOQ = false;
 
@@ -371,10 +375,12 @@ class GrblHalController {
 						return "G4 P1";
 					}
 					if (line === POSTHOOK_COMPLETE) {
-						log.debug("Finished Post-hook, resuming program");
-						setTimeout(() => {
-							this.workflow.resume();
-						}, 1000);
+						// Resume once this dwell is acked (see ackFeeder). A timer
+						// would race the ok: the dwell only finishes after the
+						// return moves, and an ok arriving after resume gets
+						// counted against the job instead of the feeder.
+						log.debug("Finished Post-hook, resuming after dwell");
+						this.pendingToolChangeResume = true;
 						return "G4 P1";
 					}
 					if (line === PAUSE_START) {
@@ -655,6 +661,12 @@ class GrblHalController {
 							const count = this.sender.incrementToolChanges();
 
 							this.toolChanger.addInterval(() => {
+								log.debug(
+									`Opening tool change wizard: line=${sent + 1}, sent=${this.sender.state.sent}, received=${this.sender.state.received}, state=${_.get(this.runner.state, "status.activeState")}`,
+								);
+								// A step callback from the previous wizard must not
+								// fire inside this one
+								this.feederCB = null;
 								// Emit the current state so latest tool info is available
 								this.runner.setTool(toolNumber); // set tool in runner state
 								this.emit("controller:state", GRBLHAL, this.state, toolNumber); // set tool in redux
@@ -769,6 +781,10 @@ class GrblHalController {
 		this.workflow.on("stop", (...args) => {
 			this.emit("workflow:state", this.workflow.state);
 			this.toolChangeLine = null;
+			this.pendingToolChangeResume = false;
+			// A wizard step callback armed for this job must not fire later
+			this.feederCB = null;
+			this.toolChanger?.clearInterval();
 			this.feeder.reset();
 			this.sender.rewind();
 		});
@@ -1051,9 +1067,7 @@ class GrblHalController {
 
 			this.emit("serialport:read", res.raw);
 
-			// Feeder
-			this.feeder.ack();
-			this.feeder.next();
+			this.ackFeeder();
 		});
 
 		this.runner.on("error", (res) => {
@@ -1179,8 +1193,7 @@ class GrblHalController {
 			const msg = `Error ${code} - ${error?.description}`;
 			this.emit("gcode_error", msg);
 
-			this.feeder.ack();
-			this.feeder.next();
+			this.ackFeeder();
 		});
 
 		this.runner.on("alarm", (res) => {
@@ -1330,6 +1343,7 @@ class GrblHalController {
 			// Rewind any files in the sender
 			this.workflow.stop();
 			this.toolChangeLine = null;
+			this.pendingToolChangeResume = false;
 
 			// Only initialize when we have a firmware version (triggered by $I / [VER:] response).
 			// The bare startup greeting fires without semver and should not trigger startup commands.
@@ -1350,7 +1364,15 @@ class GrblHalController {
 				if (!this.runner) {
 					return false;
 				}
-				return this.runner.isIdle();
+				// Idle alone is not enough: during a dwell the firmware reports
+				// Idle while the lines streamed ahead of the M6 are still
+				// queued behind it. Those lines are only acked once executed.
+				const { sent, received } = this.sender.state;
+				return (
+					this.runner.isIdle() &&
+					received >= sent &&
+					!this.feeder.hasOutstanding()
+				);
 			},
 			intervalTimer: 200,
 		});
@@ -1526,6 +1548,7 @@ class GrblHalController {
 				);
 				if (
 					this.workflow.isPaused() &&
+					!this.isProgramPause() &&
 					currentActiveState === GRBL_HAL_ACTIVE_STATE_HOLD &&
 					(runnerActiveState === GRBL_HAL_ACTIVE_STATE_IDLE ||
 						runnerActiveState === GRBL_HAL_ACTIVE_STATE_RUN)
@@ -1542,8 +1565,12 @@ class GrblHalController {
 						if (
 							(as === GRBL_HAL_ACTIVE_STATE_IDLE ||
 								as === GRBL_HAL_ACTIVE_STATE_RUN) &&
-							this.sender.state.hold
+							this.sender.state.hold &&
+							!this.isProgramPause()
 						) {
+							log.debug(
+								`Hold exited while paused, resuming program: holdReason=${JSON.stringify(this.sender.state.holdReason)}`,
+							);
 							this.command("gcode:resume");
 						}
 					}, 1000);
@@ -2269,6 +2296,31 @@ class GrblHalController {
 			this.feederCB();
 			this.feederCB = null;
 		}
+	}
+
+	// The job is paused by the program itself (M6 tool change, M0/M1) rather
+	// than a feed hold. Those pauses have their own resume path - the wizard
+	// or the M0 dialog - and must never be resumed by a Hold state exiting.
+	isProgramPause() {
+		const reason = _.get(this.sender, "state.holdReason.data");
+		return reason === "M6" || reason === "M0" || reason === "M1";
+	}
+
+	// Credit a firmware response to the feeder and send its next line, or
+	// resume the job if this was the tool change post-hook's closing dwell.
+	ackFeeder() {
+		this.feeder.ack();
+		if (
+			this.pendingToolChangeResume &&
+			!this.feeder.hasOutstanding() &&
+			this.feeder.size() === 0
+		) {
+			this.pendingToolChangeResume = false;
+			log.debug("Post-hook dwell complete, resuming program");
+			this.workflow.resume();
+			return;
+		}
+		this.feeder.next();
 	}
 
 	consumeFOQ() {

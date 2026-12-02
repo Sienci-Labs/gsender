@@ -190,6 +190,10 @@ class GrblController {
 
 	feederCB = null;
 
+	// Set when the tool change post-hook (%toolchange_complete) has been fed;
+	// the job resumes once the firmware acks its closing dwell.
+	pendingToolChangeResume = false;
+
 	FOQueue = []; // feedrate override queue
 	runningFOQ = false;
 
@@ -306,10 +310,12 @@ class GrblController {
 						return "G4 P0.5";
 					}
 					if (line === POSTHOOK_COMPLETE) {
-						log.debug("Finished toolchange, resuming program");
-						setTimeout(() => {
-							this.workflow.resume();
-						}, 500);
+						// Resume once this dwell is acked (see ackFeeder). A timer
+						// would race the ok: the dwell only finishes after the
+						// return moves, and an ok arriving after resume gets
+						// counted against the job instead of the feeder.
+						log.debug("Finished toolchange, resuming after dwell");
+						this.pendingToolChangeResume = true;
 						return "G4 P0.5";
 					}
 					if (line === PAUSE_START) {
@@ -563,6 +569,12 @@ class GrblController {
 							const count = this.sender.incrementToolChanges();
 
 							this.toolChanger.addInterval(() => {
+								log.debug(
+									`Opening tool change wizard: line=${sent + 1}, sent=${this.sender.state.sent}, received=${this.sender.state.received}, state=${_.get(this.runner.state, "status.activeState")}`,
+								);
+								// A step callback from the previous wizard must not
+								// fire inside this one
+								this.feederCB = null;
 								// Emit the current state so latest tool info is available
 								this.runner.setTool(toolNumber); // set tool in runner state
 								this.emit("controller:state", GRBL, this.state, toolNumber); // set tool in redux
@@ -668,6 +680,10 @@ class GrblController {
 		});
 		this.workflow.on("stop", (...args) => {
 			this.emit("workflow:state", this.workflow.state);
+			this.pendingToolChangeResume = false;
+			// A wizard step callback armed for this job must not fire later
+			this.feederCB = null;
+			this.toolChanger?.clearInterval();
 			this.feeder.reset();
 			this.sender.rewind();
 		});
@@ -916,9 +932,7 @@ class GrblController {
 
 			this.emit("serialport:read", res.raw);
 
-			// Feeder
-			this.feeder.ack();
-			this.feeder.next();
+			this.ackFeeder();
 		});
 
 		this.runner.on("error", (res) => {
@@ -1023,9 +1037,7 @@ class GrblController {
 				this.emit("serialport:read", res.raw);
 			}
 
-			// Feeder
-			this.feeder.ack();
-			this.feeder.next();
+			this.ackFeeder();
 		});
 
 		this.runner.on("alarm", (res) => {
@@ -1161,6 +1173,9 @@ class GrblController {
 			// Set ready flag to true when a startup message has arrived
 			this.ready = true;
 
+			// A reset swallows any pending post-hook dwell ok
+			this.pendingToolChangeResume = false;
+
 			// Clear sender - for physical buttons
 			//this.sender.unload();
 
@@ -1182,7 +1197,15 @@ class GrblController {
 				if (!this.runner) {
 					return false;
 				}
-				return this.runner.isIdle();
+				// Idle alone is not enough: during a dwell the firmware reports
+				// Idle while the lines streamed ahead of the M6 are still
+				// queued behind it. Those lines are only acked once executed.
+				const { sent, received } = this.sender.state;
+				return (
+					this.runner.isIdle() &&
+					received >= sent &&
+					!this.feeder.hasOutstanding()
+				);
 			},
 			intervalTimer: 200,
 		});
@@ -1796,6 +1819,23 @@ class GrblController {
 			this.feederCB();
 			this.feederCB = null;
 		}
+	}
+
+	// Credit a firmware response to the feeder and send its next line, or
+	// resume the job if this was the tool change post-hook's closing dwell.
+	ackFeeder() {
+		this.feeder.ack();
+		if (
+			this.pendingToolChangeResume &&
+			!this.feeder.hasOutstanding() &&
+			this.feeder.size() === 0
+		) {
+			this.pendingToolChangeResume = false;
+			log.debug("Post-hook dwell complete, resuming program");
+			this.workflow.resume();
+			return;
+		}
+		this.feeder.next();
 	}
 
 	consumeFOQ() {
