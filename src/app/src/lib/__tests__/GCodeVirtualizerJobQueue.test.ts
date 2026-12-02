@@ -29,3 +29,40 @@ describe('GCodeVirtualizer job queue markers', () => {
         expect(new Set(toolsPerLine).size).toBe(2);
     });
 });
+
+describe('GCodeVirtualizer job queue markers with bare T words', () => {
+    const toolsFor = (files: [string, string][]) => {
+        const { gcode } = stitchQueue(
+            files.map(([name, body]) => createQueueFile(name, body)),
+        );
+        const toolsPerLine: unknown[] = [];
+        const vm = new GCodeVirtualizer({
+            addLine: (modal) => toolsPerLine.push(modal.tool),
+            addCurve: () => {},
+            addArcCurve: () => {},
+            collate: true,
+        });
+        gcode.split('\n').forEach((line) => vm.virtualize(line));
+        return { toolsPerLine, stats: vm.generateFileStats() };
+    };
+
+    // Vectric posts start with `T1` and no M6; the stitcher leaves that line
+    // in, so it must not override the marker's tool.
+    it('keeps a distinct tool per file when files start with a bare T1', () => {
+        const { toolsPerLine, stats } = toolsFor([
+            ['A.gcode', 'T1\nG20\nG0 X0 Y0\nG1 X10 F500\n'],
+            ['B.gcode', 'T1\nG20\nG0 X0 Y0\nG1 X20 F500\n'],
+        ]);
+        expect(stats.toolchanges).toHaveLength(2);
+        expect(new Set(toolsPerLine).size).toBe(2);
+    });
+
+    it('keeps a distinct tool per file when bare T and T M6 files are mixed', () => {
+        const { toolsPerLine } = toolsFor([
+            ['A.gcode', 'T1\nG0 X0 Y0\nG1 X10 F500\n'],
+            ['B.gcode', 'T2 M6\nG0 X0 Y0\nG1 X20 F500\n'],
+            ['C.gcode', 'G0 X0 Y0 T3\nG1 X30 F500\n'],
+        ]);
+        expect(new Set(toolsPerLine).size).toBe(3);
+    });
+});

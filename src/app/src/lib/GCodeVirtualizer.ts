@@ -235,6 +235,11 @@ class GCodeVirtualizer extends EventEmitter {
 
     collate: boolean = false;
 
+    // Set once a job queue marker is seen. From then on the markers alone set
+    // the modal tool: a queued file's own T words (e.g. a bare `T1` with no M6)
+    // would otherwise reset it and every file would draw in the same colour.
+    inJobQueue: boolean = false;
+
     // optional time estimator; fed every move, dwell and planner sync
     estimator: MotionPlanner | null = null;
 
@@ -933,7 +938,7 @@ class GCodeVirtualizer extends EventEmitter {
         // M6: Tool Change
         M6: (params: Record<string, any>): void => {
             this.vmState.toolchange.push(this.totalLines);
-            if (params && params.T !== undefined) {
+            if (params && params.T !== undefined && !this.inJobQueue) {
                 this.setModal({ tool: params.T });
                 // this.saveModal({ tool: params.T });
             }
@@ -980,7 +985,9 @@ class GCodeVirtualizer extends EventEmitter {
         },
         T: (tool: number): void => {
             if (tool !== undefined) {
-                this.setModal({ tool: tool });
+                if (!this.inJobQueue) {
+                    this.setModal({ tool: tool });
+                }
                 // this.saveModal({ tool: tool });
                 if (this.collate) {
                     this.vmState.tools.add(`T${tool}`);
@@ -1082,6 +1089,7 @@ class GCodeVirtualizer extends EventEmitter {
         if (letter === '%') {
             const match = /^job_queue_change\s+(\d+)/.exec(rawCode);
             if (match) {
+                this.inJobQueue = true;
                 this.vmState.toolchange.push(this.totalLines);
                 this.setModal({
                     tool: JOB_QUEUE_TOOL_OFFSET + Number(match[1]),
