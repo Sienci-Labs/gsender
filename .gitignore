@@ -13,6 +13,7 @@ electron-builder.yml
 yarn.lock
 yarn-error.log
 gsender_server_log.txt
+/android
 
 # Sentry Auth Token
 .env.sentry-build-plugin
@@ -35,8 +36,13 @@ cypress/reports/
 cypress/Reports/
 cypress/downloads/
 
+#Plugins
 plugins/**/ui/*
 packages/plugin-sdk/dist
 
+#TS build
+**/tsconfig.tsbuildinfo
+
+# AI
 /.claude
 CLAUDE.md

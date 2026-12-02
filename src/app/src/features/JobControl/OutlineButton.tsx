@@ -3,7 +3,7 @@ import { Button } from 'app/components/shadcn/Button';
 import { TbVector } from 'react-icons/tb';
 import pubsub from 'pubsub-js';
 import store from 'app/store';
-import { LASER_MODE } from 'app/constants';
+import { isLaserMode } from 'app/lib/laserMode';
 import { outlineResponse } from 'app/workers/Outline.response';
 import { toast } from 'app/lib/toaster';
 import { store as reduxStore } from 'app/store/redux';
@@ -36,8 +36,7 @@ const OutlineButton: React.FC<OutlineButtonProps> = ({ disabled }) => {
                     'widgets.spindle.laser.laserOnOutline',
                     false,
                 );
-                const spindleMode = store.get('widgets.spindle.mode');
-                const isLaser = laserOnOutline && spindleMode === LASER_MODE;
+                const isLaser = laserOnOutline && isLaserMode();
                 const outlineSpeed = store.get('workspace.outlineSpeed', null);
 
                 const maxRuntime = setTimeout(() => {

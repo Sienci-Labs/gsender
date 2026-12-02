@@ -903,6 +903,13 @@ self.onmessage = function ({ data }: { data: WorkerData }) {
                 const { addLine: dAddLine } = handlers.normal;
                 dAddLine(modal, v1, v2);
             },
+            // rotary moves turning A more than 30° are routed to addCurve by
+            // the virtualizer. without this, laser mode falls back to doing nothing
+            // which skips these moves entirely
+            addCurve: (modal: Modal, v1: BasicPosition, v2: BasicPosition) => {
+                const { addCurve: dAddCurve } = handlers.normal;
+                dAddCurve(modal, v1, v2);
+            },
             addArcCurve: (
                 modal: Modal,
                 v1: BasicPosition,

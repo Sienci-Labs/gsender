@@ -45,6 +45,7 @@ import { getVisualizerTheme } from 'app/lib/getVisualizerTheme';
 import {
     RENDER_LOADING,
     RENDER_RENDERED,
+    VISUALIZER_PRIMARY,
     VISUALIZER_SECONDARY,
     GRBL_ACTIVE_STATE_RUN,
     GRBL_ACTIVE_STATE_IDLE,
@@ -894,6 +895,18 @@ export function* initialize(): Generator<any, void, any> {
             parseGCode(content, size, name, visualizer);
         },
     );
+
+    // the worker draws laser and spindle toolpaths differently (isLaser)
+    // so a loaded file has to be parsed again when the mode is toggled
+    pubsub.subscribe('spindle:mode', () => {
+        const fileState = _get(reduxStore.getState(), 'file');
+        const content: string | undefined = fileState.content;
+        const size: number = fileState.size || 0;
+        const name: string = fileState.name || '';
+        if (content) {
+            parseGCode(content, size, name, VISUALIZER_PRIMARY);
+        }
+    });
 
     controller.addListener('workflow:pause', (opts: { data: string }) => {
         const { data } = opts;

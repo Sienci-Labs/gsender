@@ -21,10 +21,30 @@
  *
  */
 import { SPINDLE_LASER_T } from 'app/features/Spindle/definitions';
+import get from 'lodash/get';
 import { LASER_MODE, SPINDLE_MODE } from '../constants';
 import store from '../store';
+import reduxStore from '../store/redux';
 
+// the machine's $32, or null if unconnected/settings not received yet
+export const getControllerLaserFlag = (): boolean | null => {
+    const state = reduxStore.getState();
+    if (!get(state, 'connection.isConnected', false)) {
+        return null;
+    }
+    const flag = get(state, 'controller.settings.settings.$32');
+    if (flag === undefined || flag === null || flag === '') {
+        return null;
+    }
+    return Number(flag) === 1;
+};
+
+// $32 is the source of truth, otherwise default to the saved setting
 export const isLaserMode = (): boolean => {
+    const controllerFlag = getControllerLaserFlag();
+    if (controllerFlag !== null) {
+        return controllerFlag;
+    }
     const mode: SPINDLE_LASER_T = store.get(
         'widgets.spindle.mode',
         SPINDLE_MODE,

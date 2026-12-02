@@ -45,7 +45,6 @@ import {
     GRBL,
     GRBLHAL,
     GRBL_ACTIVE_STATE_CHECK,
-    LASER_MODE,
     OUTLINE_MODE_RAPIDLESS_SQUARE,
     LIGHTWEIGHT_OPTIONS,
 } from 'app/constants';
@@ -1252,10 +1251,9 @@ class Visualizer extends Component {
                         'widgets.spindle.laser.laserOnOutline',
                         false,
                     );
-                    const spindleMode = store.get('widgets.spindle.mode');
                     // outline toggled on and currently in laser mode
-                    const isLaser =
-                        laserOnOutline && spindleMode === LASER_MODE;
+                    const isLaser = laserOnOutline && isLaserMode();
+                    console.log(isLaser);
 
                     const outlineMode = store.get(
                         'workspace.outlineMode',

@@ -48,7 +48,6 @@ import { AlarmsErrors } from 'app/definitions/alarms_errors';
 import { EEPROMSettings, MachineProfile } from 'app/definitions/firmware';
 import { SettingsMenu } from 'app/features/Config/assets/SettingsMenu.ts';
 import machineProfiles from 'app/features/Config/assets/MachineDefaults/defaultMachineProfiles.ts';
-import { SPINDLE_LASER_T } from 'app/features/Spindle/definitions';
 import {
     buildConfigSettingsReport,
     type ConfigReportSection,
@@ -64,7 +63,7 @@ import store from '../store';
 import { store as reduxStore } from '../store/redux';
 import pkg from '../../package.json';
 import api from '../api';
-import { LASER_MODE } from '../constants';
+import { isLaserMode } from './laserMode';
 import defaultStoreState from '../store/defaultState';
 import { homingString } from '../lib/eeprom';
 
@@ -459,10 +458,7 @@ const getGCodeFileName = () => {
     return get(reduxStore.getState(), 'file.name', 'diagnosticGcode.gcode');
 };
 
-const getMode = (): boolean => {
-    const mode: SPINDLE_LASER_T = store.get('widgets.spindle.mode');
-    return mode === LASER_MODE;
-};
+const getMode = (): boolean => isLaserMode();
 
 const getConnection = (): ConnectionState => {
     const connection: ConnectionState = get(
