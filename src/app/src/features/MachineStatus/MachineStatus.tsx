@@ -21,7 +21,6 @@
  *
  */
 
-import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import cx from 'classnames';
 import get from 'lodash/get';
@@ -71,42 +70,10 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
     port,
 }) => {
     const isPortOpen = isConnected || !!port;
-    const [hasFreshControllerState, setHasFreshControllerState] = useState(
-        isPortOpen && !!activeState,
-    );
-    const displayActiveState =
-        isPortOpen && hasFreshControllerState ? activeState : null;
-
-    useEffect(() => {
-        if (!isPortOpen) {
-            setHasFreshControllerState(false);
-        }
-    }, [isPortOpen]);
-
-    useEffect(() => {
-        const handlePortOpen = () => {
-            setHasFreshControllerState(false);
-        };
-        const handlePortClose = () => {
-            setHasFreshControllerState(false);
-        };
-        const handleControllerState = () => {
-            setHasFreshControllerState(true);
-        };
-
-        controller.addListener('serialport:open', handlePortOpen);
-        controller.addListener('serialport:close', handlePortClose);
-        controller.addListener('controller:state', handleControllerState);
-
-        return () => {
-            controller.removeListener('serialport:open', handlePortOpen);
-            controller.removeListener('serialport:close', handlePortClose);
-            controller.removeListener(
-                'controller:state',
-                handleControllerState,
-            );
-        };
-    }, []);
+    // Redux controller state is cleared on serialport:open/close, so any
+    // activeState present while the port is open belongs to this session.
+    const displayActiveState = isPortOpen ? activeState : null;
+    const isAwaitingFirstStatus = isPortOpen && !activeState;
 
     const unlock = (): void => {
         if (displayActiveState === GRBL_ACTIVE_STATE_ALARM) {
@@ -221,7 +188,9 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
                         </>
                     ) : (
                         <h1 className="flex w-full font-light text-3xl max-sm:text-base mb-1 justify-center">
-                            Disconnected
+                            {isAwaitingFirstStatus
+                                ? 'Connecting...'
+                                : 'Disconnected'}
                         </h1>
                     )}
                 </div>

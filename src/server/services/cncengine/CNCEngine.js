@@ -80,6 +80,36 @@ class CNCEngine {
 
     connection = null;
 
+    // An open() that is still in flight: { port, waiters: [{ socket, callback }], timer }.
+    // A Connection reports isClose() until its serial port finishes opening, so
+    // without this a second 'open' during that window would build a second
+    // Connection on the same port and orphan the first one (port held, no controller).
+    pendingOpen = null;
+
+    // Resolve every socket that asked to open the port while the first open was
+    // still in progress: on success they join as extra clients of the controller
+    // the first open created; on failure they get the same error.
+    settlePendingOpen = (err = null, controller = null, controllerType = null) => {
+        const pending = this.pendingOpen;
+        if (!pending) {
+            return;
+        }
+        this.pendingOpen = null;
+        clearTimeout(pending.timer);
+
+        pending.waiters.forEach(({ socket, callback }) => {
+            if (err || !controller || !this.connection) {
+                callback(err || new Error(`Serial port "${pending.port}" failed to open`));
+                return;
+            }
+            this.connection.addConnection(socket);
+            controller.addConnection(socket);
+            socket.join(pending.port);
+            socket.emit('serialport:openController', controllerType, this.connection.getDetection());
+            callback(null);
+        });
+    };
+
     listener = {
         taskStart: (...args) => {
             if (this.io) {
@@ -193,7 +223,26 @@ class CNCEngine {
                 },
                 'serialport:close': (options, received) => {
                     this.connection = null;
+                    this.settlePendingOpen(new Error('Serial port closed while opening'));
                     this.emit('serialport:close', options, received);
+                },
+                // The fallback firmware was contradicted by the board: drop the
+                // controller built for it. Connection follows up with a fresh
+                // firmwareFound (or re-runs detection).
+                'controllerReclassify': () => {
+                    const port = this.connection?.options?.port;
+                    const old = store.get(`controllers["${port}"]`);
+                    if (!old) {
+                        return;
+                    }
+                    ['data', 'close', 'error'].forEach((eventName) => {
+                        const listener = old.connectionEventListener?.[eventName];
+                        if (listener) {
+                            this.connection.removeListener(eventName, listener);
+                        }
+                    });
+                    store.unset(`controllers[${JSON.stringify(port)}]`);
+                    old.destroy();
                 },
                 'firmwareFound': (controllerType = GRBL, options, callback = noop, refresh = false) => {
                     let { port, baudrate, rtscts, network } = { ...options };
@@ -207,6 +256,7 @@ class CNCEngine {
                         const err = `Cannot initialize controller "${controllerType}" on "${port}" because the connection is no longer available`;
                         log.warn(err);
                         callback(new Error(err));
+                        this.settlePendingOpen(new Error(err));
                         return;
                     }
 
@@ -218,6 +268,7 @@ class CNCEngine {
                             const err = `Not supported controller: ${controllerType}`;
                             log.error(err);
                             callback(new Error(err));
+                            this.settlePendingOpen(new Error(err));
                             return;
                         }
 
@@ -229,8 +280,24 @@ class CNCEngine {
                         });
                     }
 
+                    // A client joining an already-open port gets serialport:open
+                    // to itself only, and before addConnection replays state:
+                    // the client clears machine state on serialport:open, so
+                    // this order keeps the replay from being thrown away.
+                    if (refresh) {
+                        socket.emit('serialport:open', this.connection.getOpenPayload());
+                    }
                     controller.addConnection(socket);
-
+                    // After a reclassify every client of the port moves to the
+                    // new controller, not just the one whose listeners fired.
+                    const reclassified = !refresh && this.connection.reclassified;
+                    if (reclassified) {
+                        Object.values(this.connection.getSockets()).forEach((s) => {
+                            if (s && s !== socket) {
+                                controller.addConnection(s);
+                            }
+                        });
+                    }
 
                     // Load file to controller if it exists
                     if (this.hasFileLoaded()) {
@@ -240,11 +307,15 @@ class CNCEngine {
                         log.debug('No file in CNCEngine to load to sender');
                     }
 
-                    this.connection.addController(controller);
+                    this.connection.addController(controller, { announce: !refresh });
 
+                    const detection = this.connection.detection;
                     controller.open(port, baudrate, refresh, (err = null) => {
                         if (err) {
                             callback(err);
+                            if (!refresh) {
+                                this.settlePendingOpen(err);
+                            }
                             return;
                         }
 
@@ -255,9 +326,18 @@ class CNCEngine {
                         store.set(`controllers[${JSON.stringify(port)}]`, controller);
 
                         callback(null);
-                    });
 
-                    socket.emit('serialport:openController', controllerType);
+                        if (!refresh) {
+                            this.settlePendingOpen(null, controller, controllerType);
+                        }
+                    }, refresh ? null : detection);
+
+                    const detectionInfo = this.connection.getDetection();
+                    if (reclassified) {
+                        this.connection.emitToSockets('serialport:openController', controllerType, detectionInfo);
+                    } else {
+                        socket.emit('serialport:openController', controllerType, detectionInfo);
+                    }
                 }
             };
 
@@ -454,6 +534,35 @@ class CNCEngine {
 
                 log.debug(`socket.open("${port}", ${JSON.stringify(options)}): id=${socket.id}`);
 
+                // An open is already in flight. Do NOT touch this.connection: it
+                // still reports isClose() until its port finishes opening, and
+                // replacing it here would orphan the half-open serial port.
+                if (this.pendingOpen) {
+                    if (this.pendingOpen.port === port) {
+                        log.warn(`Open already in progress on "${port}" - socket ${socket.id} will join when it completes`);
+                        this.pendingOpen.waiters.push({ socket, callback });
+                    } else {
+                        callback(new Error(`Cannot open "${port}" while "${this.pendingOpen.port}" is still opening`));
+                    }
+                    return;
+                }
+
+                // A port that is open but has no controller and no detection
+                // running is left over from an open that never completed.
+                // Joining it would go down the refresh path with no firmware
+                // type, so discard it and open fresh.
+                if (
+                    this.connection &&
+                    this.connection.isOpen() &&
+                    !this.connection.controller &&
+                    !this.connection.detector
+                ) {
+                    log.warn(`Discarding half-open connection on "${this.connection.options.port}" (no controller)`);
+                    const stale = this.connection;
+                    stale.close(new Error('Discarded half-open connection'));
+                    this.connection = null;
+                }
+
                 // Remove old listeners from the existing connection before potentially replacing it
                 if (this.connection) {
                     removeConnectionListeners();
@@ -463,6 +572,24 @@ class CNCEngine {
                     // No connection or stale closed connection — start fresh
                     this.connection = new Connection(engine, port, options, callback);
                     addConnectionListeners();
+
+                    this.pendingOpen = { port, waiters: [], timer: null };
+                    // Safety net in case neither firmwareFound nor an error ever
+                    // arrives; firmware detection gives up (fallback) after
+                    // about 5.5s, well inside this.
+                    const opening = this.connection;
+                    this.pendingOpen.timer = setTimeout(() => {
+                        const err = new Error(`Timed out opening "${port}"`);
+                        log.warn(`Open on "${port}" did not complete; closing it and failing the open`);
+                        // Closing answers the opener's ack with the error (via
+                        // Connection.callback) and, through serialport:close,
+                        // clears this.connection and the queued clients, so
+                        // the next attempt starts fresh.
+                        if (this.connection === opening && opening) {
+                            opening.close(err);
+                        }
+                        this.settlePendingOpen(err);
+                    }, 10000);
                 } else {
                     // Genuinely open connection — refresh for additional client joining
                     addConnectionListeners();
@@ -484,13 +611,16 @@ class CNCEngine {
                     if (err) {
                         callback(err);
                         this.connection = null;
+                        this.settlePendingOpen(err);
                         return;
                     }
 
                     // System Trigger: Open a serial port
                     this.event.trigger('port:open');
 
-                    callback(null);
+                    // No ack yet: the client is acknowledged from firmwareFound
+                    // once a controller exists (commands sent before then would
+                    // be dropped). Connection holds the ack as its callback.
                 });
             });
 

@@ -183,6 +183,17 @@ function selectDependencies(dependencyNames, dependencySources) {
     return selected;
 }
 
+// CI installs src/ with `yarn install --frozen-lockfile`. Without a committed
+// src/yarn.lock every build would resolve whatever is newest that day, which
+// is how release builds drifted from the versions that were tested.
+const srcLockfile = path.resolve(__dirname, '../src/yarn.lock');
+if (!fs.existsSync(srcLockfile)) {
+    throw new Error(
+        'src/yarn.lock is missing. Release builds need it to pin runtime dependencies; ' +
+            'regenerate it with Yarn Classic (yarn@1.22.22) in src/ and commit it.',
+    );
+}
+
 const runtimeDependencyNames = getRuntimeDependencyNames();
 const dependencySources = pkg.dependencies || {};
 

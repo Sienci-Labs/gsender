@@ -74,6 +74,7 @@ import {
 import { listPorts } from '../slices/connection.slice';
 import {
     resetHoming,
+    clearControllerState,
     updateControllerSettings,
     updateControllerState,
     updateFeederStatus,
@@ -561,6 +562,10 @@ export function* initialize(): Generator<any, void, any> {
                 ipcRenderer.send('reconnect-main', options);
             }
 
+            // The server sends serialport:open before replaying state to a
+            // joining client, so anything held now is from an earlier session.
+            reduxStore.dispatch(clearControllerState());
+
             reduxStore.dispatch(
                 openConnection({
                     port: options.port,
@@ -576,7 +581,24 @@ export function* initialize(): Generator<any, void, any> {
 
     controller.addListener(
         'serialport:openController',
-        (controllerType: FIRMWARE_TYPES_T) => {
+        (
+            controllerType: FIRMWARE_TYPES_T,
+            detection?: {
+                type: FIRMWARE_TYPES_T;
+                method: string;
+                verified: boolean;
+            } | null,
+        ) => {
+            // The board never identified itself (silent through the 0x87/?
+            // probes and one soft reset), so this controller type is the
+            // user's fallback setting, not a detection.
+            if (detection && detection.verified === false) {
+                toast.info(
+                    `Controller did not identify its firmware - using fallback firmware: ${controllerType}`,
+                    { position: 'bottom-right' },
+                );
+            }
+
             const machineProfile: MachineProfile = store.get(
                 'workspace.machineProfile',
             );
@@ -629,6 +651,7 @@ export function* initialize(): Generator<any, void, any> {
             reduxStore.dispatch(clearSpindles());
             // Reset homing run flag to prevent rapid position without running homing
             reduxStore.dispatch(resetHoming());
+            reduxStore.dispatch(clearControllerState());
             reduxStore.dispatch(closeConnection());
 
             pubsub.publish('machine:disconnected');

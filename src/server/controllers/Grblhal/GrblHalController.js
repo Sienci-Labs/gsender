@@ -54,6 +54,10 @@ import {
 	Y_AXIS_COMMANDS,
 } from "../constants";
 import GrblHalRunner from "./GrblHalRunner";
+import GrblHalDescriptionCache, {
+	buildCacheKey,
+	isIdentityLine,
+} from "./GrblHalDescriptionCache";
 import {
 	GRBLHAL,
 	GRBLHAL_REALTIME_COMMANDS,
@@ -113,6 +117,10 @@ const noop = _.noop;
 const AXS_QUERY_MAX_RETRIES = 2;
 const AXS_QUERY_RETRY_INTERVAL = 2000; // ms between retries
 const AXS_PROBE_TIMEOUT = 2000; // ms to wait for the $I reply's terminating ok
+
+// While in Alarm with no code yet, send at most this many 0x87 complete reports
+// per alarm episode before falling back to '?'.
+const ALARM_COMPLETE_REPORT_MAX_ATTEMPTS = 3;
 
 const AXS_UNKNOWN = "unknown";
 const AXS_SUPPORTED = "supported";
@@ -200,6 +208,32 @@ class GrblHalController {
 	};
 
 	alarmActive = false; // state to keep track of whether we have queried for the alarm code
+
+	// Identity lines from the latest $I reply ([VER:], [OPT:], [BOARD:], [PLUGIN:] ...),
+	// used to key the description cache. Captured raw because the parsed info
+	// map keeps only the last [PLUGIN:] line.
+	firmwareIdentityLines = [];
+
+	// See GrblHalDescriptionCache.js for why $ES/$ESH must not be sent on every connect.
+	descriptionCache = new GrblHalDescriptionCache();
+
+	// Per-command reply timeout while fetching descriptions (ms)
+	descriptionCommandTimeout = 8000;
+
+	// In-flight initController() run, if any
+	startupSequencePromise = null;
+
+	// The startup sequence is waiting for a machine state that accepts $
+	// commands (see canRunStartupCommands).
+	initPending = false;
+
+	// lodash debounce/throttle wrappers that must be cancelled in destroy(),
+	// otherwise their trailing call runs against a nulled runner and throws.
+	deferredCallbacks = [];
+
+	// 0x87 sends spent trying to learn the current alarm's code. Kept out of
+	// actionMask for the same reason as the axs* fields (see clearActionValues).
+	alarmCompleteReportAttempts = 0;
 
 	parserStateEnabled = false;
 
@@ -820,11 +854,19 @@ class GrblHalController {
 				this.ready = true;
 			}
 
+			// Connected mid-job / in Hold, Door or a locking alarm: the startup
+			// sequence was deferred until $ commands are accepted.
+			if (this.initPending && this.canRunStartupCommands()) {
+				this.requestInit();
+			}
+
 			// Make sure we also have axs parsed. This only ever *starts* a probe -
 			// resolveAxsProbe() decides what to do once the $I reply has landed.
 			if (
 				!this.runner.hasAXS() &&
 				!this.axsProbePending &&
+				!this.initPending &&
+				!this.startupSequencePromise &&
 				this.axsSupport === AXS_UNKNOWN &&
 				this.axsQueryCount < AXS_QUERY_MAX_RETRIES &&
 				res.activeState === GRBL_HAL_ACTIVE_STATE_IDLE &&
@@ -1178,12 +1220,20 @@ class GrblHalController {
 			}
 		});
 
+		this.runner.on("raw", ({ raw }) => {
+			if (raw.startsWith("[VER:")) {
+				this.firmwareIdentityLines = [raw];
+			} else if (isIdentityLine(raw)) {
+				this.firmwareIdentityLines.push(raw);
+			}
+		});
+
 		this.runner.on("info", (res) => {
 			this.emit("serialport:read", res.raw);
 			this.emit("grblHal:info", res);
 		});
 
-		this.runner.on("startup", (res, semver) => {
+		this.runner.on("startup", (res) => {
 			this.emit("serialport:read", res.raw);
 
 			// The startup message always prints upon startup, after a reset, or at program end.
@@ -1195,13 +1245,13 @@ class GrblHalController {
 
 			// Rewind any files in the sender
 			this.workflow.stop();
+		});
 
-			// Only initialize when we have a firmware version (triggered by $I / [VER:] response).
-			// The bare startup greeting fires without semver and should not trigger startup commands.
-			if (!this.initialized && semver !== undefined) {
-				this.initialized = true;
-				this.initController(semver);
-			}
+		// [VER:] from a $I reply. Not a reset, so unlike the banner it must not
+		// clear action values or stop the workflow. The startup sequence is
+		// started from open(), once firmware detection is done.
+		this.runner.on("version", (res) => {
+			this.emit("serialport:read", res.raw);
 		});
 
 		this.toolChanger = new ToolChanger({
@@ -1219,8 +1269,12 @@ class GrblHalController {
 		});
 
 		const emitDescriptions = _.debounce(() => {
+			if (!this.runner) {
+				return;
+			}
 			this.emit("settings:description", this.runner.settings.descriptions);
 		}, 150);
+		this.deferredCallbacks.push(emitDescriptions);
 		this.runner.on("description", emitDescriptions);
 
 		this.runner.on("alarmDetail", (payload) => {
@@ -1228,8 +1282,12 @@ class GrblHalController {
 		});
 
 		const emitGroups = _.debounce(() => {
+			if (!this.runner) {
+				return;
+			}
 			this.emit("settings:group", this.runner.settings.groups);
 		}, 150);
+		this.deferredCallbacks.push(emitGroups);
 		this.runner.on("groupDetail", emitGroups);
 
 		this.runner.on("sdcard", (payload) => {
@@ -1278,9 +1336,23 @@ class GrblHalController {
 			if (this.isOpen()) {
 				this.actionMask.queryStatusReport = true;
 				this.actionTime.queryStatusReport = now;
-				if (this.runner.isAlarm() && this.actionMask.alarmCompleteReport) {
+				const needAlarmCode =
+					this.runner.isAlarm() &&
+					this.actionMask.alarmCompleteReport &&
+					!_.get(this.runner.state, "status.alarmCode", "");
+				if (
+					needAlarmCode &&
+					this.alarmCompleteReportAttempts < ALARM_COMPLETE_REPORT_MAX_ATTEMPTS
+				) {
+					this.alarmCompleteReportAttempts++;
 					this.connection.writeImmediate(Buffer.from([0x87]));
 				} else {
+					if (needAlarmCode) {
+						// Firmware isn't reporting a code even in complete reports -
+						// stop asking for this alarm and fall back to plain '?'.
+						log.debug("No alarm code after complete reports; reverting to '?'");
+						this.actionMask.alarmCompleteReport = false;
+					}
 					this.connection.writeImmediate(
 						GRBLHAL_REALTIME_COMMANDS.STATUS_REPORT,
 					); //? or \x80
@@ -1289,6 +1361,9 @@ class GrblHalController {
 		};
 
 		const queryParserState = _.throttle(() => {
+			if (!this.runner) {
+				return; // trailing call after destroy()
+			}
 			// Check the ready flag
 			// if parser state enabled, we dont need to query the parser state
 			if (!this.ready || this.parserStateEnabled) {
@@ -1297,6 +1372,12 @@ class GrblHalController {
 
 			// Do not send any commands while we are transferring a file or else bad things happen
 			if (this.ymodemTransferInProgress) {
+				return;
+			}
+
+			// $G answers with an ok, and the startup sequence matches its
+			// replies by "next ok" - an interleaved $G would shift them.
+			if (this.startupSequencePromise) {
 				return;
 			}
 
@@ -1335,6 +1416,7 @@ class GrblHalController {
 				); // $G equivalent
 			}
 		}, 500);
+		this.deferredCallbacks.push(queryParserState);
 
 		this.queryTimer = setInterval(() => {
 			if (this.isClose()) {
@@ -1436,7 +1518,8 @@ class GrblHalController {
 					// if this is the first alarm detection, we need a code
 					if (!this.alarmActive) {
 						this.alarmActive = true;
-						// enable full report for code get
+						// enable full report for code get - fresh budget for this alarm
+						this.alarmCompleteReportAttempts = 0;
 						this.actionMask.alarmCompleteReport = true;
 					}
 				} else {
@@ -1448,6 +1531,7 @@ class GrblHalController {
 				if (this.alarmActive) {
 					this.alarmActive = false;
 				}
+				this.alarmCompleteReportAttempts = 0;
 			}
 
 			// Check the ready flag
@@ -1530,29 +1614,178 @@ class GrblHalController {
 		});
 	}
 
-	async initController(semver) {
-		// Send \x87 as a raw realtime byte
-		// Moved this into connect again - don't need to send twice
-		/*if (this.connection) {
-            this.connection.write(Buffer.from([0x87]));
-        }*/
+	// Write a line and resolve with "ok" | "error" | "timeout" | "closed" once the
+	// firmware answers it. Only for the connect-time startup sequence, where no
+	// job or feeder traffic is competing for oks.
+	sendAndWait(command, timeoutMs = 5000) {
+		return new Promise((resolve) => {
+			if (!this.runner || !this.isOpen()) {
+				resolve("closed");
+				return;
+			}
+			const runner = this.runner;
+			let timer = null;
+			const finish = (result) => {
+				clearTimeout(timer);
+				runner.removeListener("ok", onOk);
+				runner.removeListener("error", onError);
+				resolve(result);
+			};
+			const onOk = () => finish("ok");
+			const onError = () => finish("error");
+			runner.on("ok", onOk);
+			runner.on("error", onError);
+			timer = setTimeout(() => finish("timeout"), timeoutMs);
+			this.connection.write(`${command}\n`);
+		});
+	}
 
-		await delay(500);
+	applyCachedDescriptions({ descriptions, groups, alarms, errors }) {
+		this.runner.settings = {
+			...this.runner.settings,
+			descriptions: { ...descriptions },
+			groups: { ...groups },
+			alarms: { ...alarms },
+			errors: { ...errors },
+		};
+		this.emit("settings:description", this.runner.settings.descriptions);
+		this.emit("settings:group", this.runner.settings.groups);
+		this.emit("settings:alarms", this.runner.settings.alarms);
+	}
+
+	// $ES/$ESH/$EG/$EA/$EE: served from the description cache when the firmware
+	// identity and setting set match, otherwise fetched one at a time and cached
+	// only if every dump completed (a dropped dump loses its terminating ok).
+	async loadDescriptions(settingsResult) {
+		const settingIds = Object.keys(this.runner.settings.settings || {}).map(
+			(name) => name.replace(/^\$/, ""),
+		);
+		const key =
+			settingsResult === "ok"
+				? buildCacheKey(this.firmwareIdentityLines, settingIds)
+				: null;
+
+		const cached = this.descriptionCache.get(key);
+		if (cached) {
+			log.info(
+				`Setting descriptions served from cache (${Object.keys(cached.descriptions).length} settings) - skipping $ES/$ESH/$EG/$EA/$EE`,
+			);
+			this.applyCachedDescriptions(cached);
+			return;
+		}
+
+		log.info(
+			`Fetching setting descriptions (${key ? "cache miss" : "no cache key"})`,
+		);
+		const results = {};
+		for (const command of ["$ES", "$ESH", "$EG", "$EA", "$EE"]) {
+			// eslint-disable-next-line no-await-in-loop
+			results[command] = await this.sendAndWait(
+				command,
+				this.descriptionCommandTimeout,
+			);
+			if (results[command] === "closed") {
+				return;
+			}
+		}
+
+		const complete = Object.values(results).every((r) => r === "ok");
+		if (key && complete && this.runner) {
+			const { descriptions, groups, alarms, errors } = this.runner.settings;
+			this.descriptionCache.set(key, { descriptions, groups, alarms, errors });
+			log.info("Setting descriptions cached");
+		} else {
+			log.warn(
+				`Not caching setting descriptions: ${JSON.stringify(results)}${key ? "" : " (no cache key)"}`,
+			);
+		}
+	}
+
+	// One startup sequence at a time: sendAndWait matches replies by "next ok",
+	// so two overlapping runs (e.g. a second client's open() refresh landing
+	// during the first connect) would answer each other's commands and could
+	// cache a truncated dump.
+	initController(semver) {
+		if (this.startupSequencePromise) {
+			log.debug("Startup sequence already running - not starting another");
+			return this.startupSequencePromise;
+		}
+		this.initPending = false;
+		this.startupSequencePromise = this.runStartupSequence(semver).finally(
+			() => {
+				this.startupSequencePromise = null;
+			},
+		);
+		return this.startupSequencePromise;
+	}
+
+	// grblHAL answers only realtime commands in Run/Jog/Hold/Door/Tool/Home and
+	// in the locking alarms (1 hard limit, 2 soft limit, 10 e-stop), so the
+	// startup sequence waits for a state that accepts $ commands.
+	canRunStartupCommands() {
+		const status = _.get(this.runner, "state.status", {});
+		const activeState = status.activeState;
+		if (
+			activeState === GRBL_HAL_ACTIVE_STATE_IDLE ||
+			activeState === GRBL_HAL_ACTIVE_STATE_CHECK
+		) {
+			return true;
+		}
+		if (activeState === GRBL_HAL_ACTIVE_STATE_ALARM) {
+			const code = Number(status.alarmCode || status.subState);
+			return ![1, 2, 10].includes(code);
+		}
+		return false;
+	}
+
+	// Start the startup sequence now if the machine state allows it, otherwise
+	// once a status report says it does.
+	requestInit() {
+		this.initialized = true;
+		if (!this.canRunStartupCommands()) {
+			if (!this.initPending) {
+				log.info(
+					`Deferring startup sequence until $ commands are accepted (state: ${_.get(this.runner, "state.status.activeState") || "unknown"})`,
+				);
+			}
+			this.initPending = true;
+			return null;
+		}
+		return this.initController();
+	}
+
+	async runStartupSequence(semver) {
+		if (!this.runner || !this.isOpen()) {
+			return;
+		}
 		const hasSD = _.get(this.state, "status.sdCard", null);
 
-		// Startup command sequence. Each step runs in order if enabled.
-		// To add future startup behaviour, append a new step object.
+		// Version and identity lines (description cache key, [AXS:]).
+		log.info("Running startup sequence step: build info");
+		const infoResult = await this.sendAndWait("$I", 3000);
+		if (infoResult === "closed" || !this.runner || !this.isOpen()) {
+			return;
+		}
+		semver = _.get(this.runner, "settings.version.semver") || semver;
+
+		log.info("Running startup sequence step: settings");
+		const settingsResult = await this.sendAndWait("$$", 5000);
+		if (settingsResult === "closed") {
+			return;
+		}
+
+		await this.loadDescriptions(settingsResult);
+		if (!this.runner || !this.isOpen()) {
+			return;
+		}
+
+		// Remaining startup steps are small replies; written as before.
 		// Shape: { name: string, enabled: boolean, commands: string[], onRun?: () => void }
 		const startupSequence = [
 			{
-				name: "settings",
+				name: "parameters",
 				enabled: true,
-				commands: ["$$"],
-			},
-			{
-				name: "extendedInfo",
-				enabled: true,
-				commands: ["$ES", "$ESH", "$EG", "$EA", "$EE", "$#"],
+				commands: ["$#"],
 			},
 			{
 				name: "sdCard",
@@ -1779,6 +2012,9 @@ class GrblHalController {
 	}
 
 	destroy() {
+		this.deferredCallbacks.forEach((fn) => fn.cancel());
+		this.deferredCallbacks = [];
+
 		if (this.queryTimer) {
 			clearInterval(this.queryTimer);
 			this.queryTimer = null;
@@ -1845,7 +2081,10 @@ class GrblHalController {
 		this.connection.restoreListeners();
 	}
 
-	open(port, baudrate, refresh = false, callback = noop) {
+	// detection: Connection's firmware detection result ({ lines, lastStatus,
+	// ... }) for a fresh open, so lines read before this controller existed
+	// are not lost.
+	open(port, baudrate, refresh = false, callback = noop, detection = null) {
 		if (!refresh) {
 			this.connection.on("data", this.connectionEventListener.data);
 			this.connection.on("close", this.connectionEventListener.close);
@@ -1854,10 +2093,12 @@ class GrblHalController {
 
 		callback(); // register controller
 
-		// Nothing else here matters if connecting to existing instantiated controller
+		// Nothing else here matters if connecting to existing instantiated controller.
+		// The startup sequence still re-runs so the joining client receives
+		// spindles etc. (it clears them on serialport:openController); the
+		// description cache keeps that from re-dumping $ES/$ESH.
 		if (refresh) {
-			this.initialized = true;
-			this.initController(this.runner.settings?.version?.semver);
+			this.requestInit();
 			return;
 		}
 
@@ -1868,16 +2109,23 @@ class GrblHalController {
 
 		// Fresh connection: start over on looking for [AXS:]
 		this.resetAxsProbe();
+		this.alarmCompleteReportAttempts = 0;
 
-		// Send $I to query firmware version; the startup event handler will take it from here.
-		// Also send 0x87 before $I as a raw realtime byte — this bypasses Hold state restrictions
-		// and triggers a status response that sets this.ready and populates activeState in the UI.
-		setTimeout(() => {
-			if (this.connection) {
-				this.connection.write(Buffer.from([0x87]));
-				this.write("$I\n");
-			}
-		}, 500);
+		// Replay what detection already read (banner, status report). Mark init
+		// pending first so a replayed Idle report doesn't start an [AXS:] $I
+		// probe ahead of the startup sequence's own $I.
+		this.initialized = false;
+		this.initPending = true;
+		const lines = (detection && detection.lines) || [];
+		lines.forEach((line) => this.runner.parse(line));
+
+		// No status yet (e.g. identified by banner alone): ask for a complete
+		// one. Realtime, so it is answered in any state.
+		if (!_.get(this.runner, "state.status.activeState")) {
+			this.connection.writeImmediate(Buffer.from([0x87]));
+		}
+
+		this.requestInit();
 	}
 
 	close(callback, currentLineRunning) {
@@ -1895,9 +2143,11 @@ class GrblHalController {
 
 		// Clear initialized flag
 		this.initialized = false;
+		this.initPending = false;
 
 		// Stop and reset any in-flight [AXS:] probe
 		this.resetAxsProbe();
+		this.alarmCompleteReportAttempts = 0;
 
 		// Reset homing runtime state
 		if (this.hasHomedSet) {
@@ -2801,7 +3051,10 @@ class GrblHalController {
 				};
 			},
 			realtime_report: () => {
-				this.write(`${GRBLHAL_REALTIME_COMMANDS.COMPLETE_REALTIME_REPORT}\n`);
+				// Bare realtime byte: a trailing "\n" reaches the parser as an empty
+				// line and draws a stray "ok". Still go through write() so the
+				// reply is echoed to the console (replyStatusReport).
+				this.write(GRBLHAL_REALTIME_COMMANDS.COMPLETE_REALTIME_REPORT);
 			},
 			error_clear: () => {
 				this.write("$");

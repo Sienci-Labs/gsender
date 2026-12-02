@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
 import SerialConnection from './SerialConnection';
+import FirmwareDetector, { METHOD_FALLBACK } from './FirmwareDetector';
 import {
     GRBLHAL,
     GRBLHAL_REALTIME_COMMANDS,
@@ -10,13 +11,6 @@ import { noop, includes } from 'lodash';
 import { WRITE_SOURCE_CLIENT } from '../controllers/constants';
 
 const log = logger('connection');
-
-// Firmware identification: $I is sent repeatedly until the reply identifies the
-// board as grbl or grblHAL. MAX_ATTEMPTS is the total number of $I sends,
-// including the immediate first one - so detection gets roughly
-// ATTEMPTS * INTERVAL ms before we fall back to the configured default.
-const FIRMWARE_DETECT_INTERVAL = 800;
-const FIRMWARE_DETECT_MAX_ATTEMPTS = 7;
 
 class Connection extends EventEmitter {
     sockets = {};
@@ -31,48 +25,27 @@ class Connection extends EventEmitter {
 
     engine = null;
 
-    timeout = null;
+    // FirmwareDetector while identification is running
+    detector = null;
 
-    count = 0;
+    // Result of the last identification: { type, method, verified, lines, lastStatus }
+    detection = null;
+
+    // A controller created from the fallback firmware is swapped at most once
+    // if the board later proves to be the other firmware.
+    reclassified = false;
 
     connectionEventListener = {
         data: (data) => {
             this.emit('data', data);
             log.silly(`< ${data}`);
             if (this.controllerType === null) {
-                data = ('' + data).replace(/\s+$/, '');
-                if (!data) {
-                    log.warn(
-                        'Empty result parsed from Connection Class Parser',
-                    );
-                    return;
+                if (this.detector) {
+                    this.detector.onLine(data);
                 }
-
-                // Note - Do we need two grblHAL clauses if we're using i insensitive flag? - ie grblHAL|GrblHAL
-                // https://regex101.com/r/oPVkkF/1
-                const grblR = data.match(/.*(grbl|fluidnc).*/i);
-                const grblHalR = data.match(/.*(grblhal).*/i);
-
-                if (grblHalR) {
-                    this.controllerType = GRBLHAL;
-                    this.stopFirmwareDetection();
-                    this.emit(
-                        'firmwareFound',
-                        GRBLHAL,
-                        this.options,
-                        this.callback,
-                    );
-                } else if (grblR) {
-                    this.controllerType = GRBL;
-                    this.stopFirmwareDetection();
-                    this.emit(
-                        'firmwareFound',
-                        GRBL,
-                        this.options,
-                        this.callback,
-                    );
-                }
-            } // we dont handle the runner
+                return;
+            }
+            this.checkFallbackContradiction(data);
         },
         close: (err) => {
             this.emit('close', err);
@@ -112,7 +85,19 @@ class Connection extends EventEmitter {
             ethernetPort,
             network,
         };
-        this.callback = callback;
+        // The opener's socket ack. One-shot: it is answered either by the
+        // controller being created (firmwareFound) or by an error, and a later
+        // close() must not re-answer it.
+        let answered = false;
+        this.callback = (...args) => {
+            if (answered) {
+                return;
+            }
+            answered = true;
+            if (typeof callback === 'function') {
+                callback(...args);
+            }
+        };
         this.engine = engine;
 
         this.connection = new SerialConnection({
@@ -203,58 +188,119 @@ class Connection extends EventEmitter {
         });
     };
 
-    // Poll $I until the reply identifies the firmware (see the data listener),
-    // then fall back to the user's configured default.
     startFirmwareDetection() {
         this.stopFirmwareDetection();
-        this.count = 0;
+        this.detection = null;
 
-        this.sendFirmwareQuery();
-
-        this.timeout = setInterval(() => {
-            // The port can disappear mid-detection - unplugged, or an 'error'
-            // with no matching 'close'. SerialConnection.writeImmediate has no
-            // port guard of its own, so check here rather than letting it throw
-            // from inside the timer.
-            if (this.isClose()) {
-                log.warn(
-                    `Port "${this.options.port}" closed during firmware detection`,
-                );
-                this.stopFirmwareDetection();
+        const detector = new FirmwareDetector({
+            write: (data) => this.connection && this.connection.writeImmediate(data),
+            isOpen: () => !!this.connection && this.isOpen(),
+            network: this.options.network,
+            defaultFirmware: this.options.defaultFirmware,
+            log,
+        });
+        detector.on('detected', (result) => {
+            this.detector = null;
+            this.detection = result;
+            this.controllerType = result.type;
+            if (!result.verified) {
+                log.warn(`No firmware identified on "${this.options.port}"; assuming ${result.type}`);
+            }
+            this.emit('firmwareFound', result.type, this.options, this.callback);
+        });
+        // Port went away mid-detection without a 'close' event; the detector
+        // has stopped itself. Fail the open instead of leaving the client
+        // waiting on an ack that will never come, and tear the connection
+        // down so the next open starts fresh rather than joining a
+        // half-open port with no controller.
+        detector.on('closed', () => {
+            if (this.detector !== detector) {
                 return;
             }
-
-            if (this.count >= FIRMWARE_DETECT_MAX_ATTEMPTS) {
-                this.useDefaultFirmware();
-                return;
-            }
-
-            this.sendFirmwareQuery();
-        }, FIRMWARE_DETECT_INTERVAL);
-    }
-
-    sendFirmwareQuery() {
-        this.count++;
-        this.connection.writeImmediate('$I\n');
+            this.detector = null;
+            const err = new Error(`Serial port "${this.options.port}" closed during firmware detection`);
+            log.warn(err.message);
+            this.close(err);
+        });
+        this.detector = detector;
+        detector.start();
     }
 
     stopFirmwareDetection() {
-        clearInterval(this.timeout);
-        this.timeout = null;
+        if (this.detector) {
+            this.detector.destroy();
+            this.detector = null;
+        }
     }
 
-    useDefaultFirmware() {
-        // Stop before emitting: firmwareFound synchronously builds a controller
-        // which sends its own $I, and we do not want to race it.
-        this.stopFirmwareDetection();
+    getDetection() {
+        if (!this.detection) {
+            return null;
+        }
+        const { type, method, verified } = this.detection;
+        return { type, method, verified };
+    }
 
-        // The app always supplies one, but never emit an undefined type.
-        const firmware = this.options.defaultFirmware || GRBL;
+    // The controller was chosen from the fallback setting. If the board then
+    // identifies itself as the other firmware - typically because it was still
+    // booting, or unplugged, during detection - swap controllers once.
+    checkFallbackContradiction(data) {
+        if (
+            this.reclassified ||
+            !this.detection ||
+            this.detection.method !== METHOD_FALLBACK
+        ) {
+            return;
+        }
+        const line = ('' + data).trim();
+        let actual = null;
+        if (
+            /^GrblHAL\s+\d/i.test(line) ||
+            /^\[FIRMWARE:grblHAL\]$/i.test(line) ||
+            (/^<.*>$/.test(line) && /\|FW:grblHAL\b/i.test(line))
+        ) {
+            actual = GRBLHAL;
+        } else if (/^Grbl\s+\d+\.\d+/i.test(line)) {
+            // A Grbl banner on a fallback grblHAL controller is not proof on
+            // its own: grblHAL at compatibility level >= 1 prints one too. Run
+            // detection again (starting from this banner) to settle it.
+            actual = this.controllerType === GRBLHAL ? 'redetect' : null;
+        }
+        if (!actual || actual === this.controllerType) {
+            return;
+        }
+        this.reclassify(actual, line);
+    }
+
+    // line: the line that contradicted the fallback; replayed into the new
+    // detector or controller so it is not lost.
+    reclassify(type, line = null) {
+        if (this.reclassified) {
+            return;
+        }
+        this.reclassified = true;
         log.warn(
-            `No firmware identified after ${this.count} $I attempts; assuming ${firmware}`,
+            `Firmware fallback "${this.controllerType}" contradicted by the board on "${this.options.port}"; ${type === 'redetect' ? 're-detecting' : `switching to ${type}`}`,
         );
-        this.controllerType = firmware;
-        this.emit('firmwareFound', firmware, this.options, this.callback);
+        this.emit('controllerReclassify', this.controllerType);
+        this.controller = null;
+        this.controllerType = null;
+        if (type === 'redetect') {
+            this.startFirmwareDetection();
+            if (line && this.detector) {
+                this.detector.onLine(line);
+            }
+            return;
+        }
+        this.detection = {
+            ...this.detection,
+            type,
+            method: 'reclassified',
+            verified: true,
+            lines: line ? [line] : [],
+        };
+        this.controllerType = type;
+        this.emit('firmwareFound', type, this.options, this.callback);
     }
 
     close(err) {
@@ -281,6 +327,13 @@ class Connection extends EventEmitter {
             });
         }
 
+        // Closed before a controller existed (during firmware detection): the
+        // opener has not been answered yet, and must get an error rather than
+        // a success ack for a port that is already gone.
+        if (!err && !this.controller) {
+            err = new Error(`Serial port "${port}" closed before the controller was ready`);
+        }
+
         if (this.isClose()) {
             this.destroy();
             this.callback(err);
@@ -292,15 +345,25 @@ class Connection extends EventEmitter {
         this.callback(err);
     }
 
-    addController = (controller) => {
-        this.controller = controller;
-
-        this.emit('serialport:open', {
+    getOpenPayload() {
+        return {
             port: this.options.port,
             baudrate: this.options.baudrate,
             controllerType: this.controllerType,
             inuse: true,
-        });
+        };
+    }
+
+    // `announce` broadcasts serialport:open to every client. Only do that when
+    // the port actually opened. A client joining an already-open port must not
+    // re-announce it: every other window treats serialport:open as "port just
+    // opened, discard state" and would blank its machine status.
+    addController = (controller, { announce = true } = {}) => {
+        this.controller = controller;
+
+        if (announce) {
+            this.emit('serialport:open', this.getOpenPayload());
+        }
     };
 
     write(data, context = { source: WRITE_SOURCE_CLIENT }) {
@@ -357,7 +420,7 @@ class Connection extends EventEmitter {
     updateOptions(options) {
         this.options = {
             ...this.options,
-            options
+            ...options,
         };
     }
 
@@ -372,9 +435,8 @@ class Connection extends EventEmitter {
 
     destroy() {
         this.stopFirmwareDetection();
-        // Reset the attempt budget with the rest of the detection state, so a
-        // reused Connection instance would start detection from scratch.
-        this.count = 0;
+        this.detection = null;
+        this.reclassified = false;
 
         if (this.controller) {
             this.controller = null;

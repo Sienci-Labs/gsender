@@ -275,6 +275,12 @@ const controllerSlice = createSlice({
             state.homingFlag = false;
             state.hasHomed = false;
         },
+        // Drop the last status report so nothing renders a previous session's
+        // activeState (e.g. a stale Alarm) before the board reports again.
+        // Positions/modal are left alone: the DRO keeps its last values.
+        clearControllerState: (state) => {
+            state.state = {};
+        },
         updateTerminalHistory: (state, action: PayloadAction<any[]>) => {
             state.terminalHistory = [
                 ...state.terminalHistory,
@@ -367,6 +373,7 @@ export const {
     updateHomingFlag,
     updateHasHomed,
     resetHoming,
+    clearControllerState,
     updateSettingsDescriptions,
     updateAlarmDescriptions,
     addSpindle,

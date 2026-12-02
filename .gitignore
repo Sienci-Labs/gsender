@@ -10,7 +10,8 @@ package-lock.json
 .idea
 electron-builder.yml
 .DS_Store
-yarn.lock
+# yarn.lock and src/yarn.lock are committed: CI installs with Yarn Classic
+# --frozen-lockfile so release builds can't drift (see .github/actions/setup-build).
 yarn-error.log
 gsender_server_log.txt
 
@@ -40,3 +41,4 @@ packages/plugin-sdk/dist
 
 /.claude
 CLAUDE.md
+android/
