@@ -725,6 +725,7 @@
     "summary_one": "{{count}} file · {{lines}} lines",
     "summary_other": "{{count}} files · {{lines}} lines",
     "reading": "Reading…",
+    "stitching": "Setting up job queue…",
     "addFiles": "Add Files",
     "clear": "Clear",
     "load": "Load Queue"

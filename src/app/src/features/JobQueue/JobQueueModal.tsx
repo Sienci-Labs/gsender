@@ -165,12 +165,13 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
     const inputRef = useRef<HTMLInputElement>(null);
     const [files, setFiles] = useState<QueueFile[]>([]);
     const [isReading, setIsReading] = useState(false);
+    const [isStitching, setIsStitching] = useState(false);
     const [isDragOver, setIsDragOver] = useState(false);
     const workflowState = useTypedSelector(
         (state) => state.controller.workflow.state,
     );
     const isIdle = workflowState === WORKFLOW_STATE_IDLE;
-    const busy = isReading || !isIdle;
+    const busy = isReading || isStitching || !isIdle;
 
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -231,15 +232,22 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
         if (files.length === 0 || busy) {
             return;
         }
-        const { gcode, manifest } = stitchQueue(files);
-        const fileName = getQueueFileName(files.length);
-
-        // Set before upload: file:load clears the queue unless the loaded
-        // file is this one
-        reduxStore.dispatch(setJobQueue({ fileName, entries: manifest }));
-        updateToolchangeContext();
-
+        setIsStitching(true);
         try {
+            // stitchQueue is synchronous and blocks the main thread on large
+            // toolpaths; wait for a paint so the stitching label shows first
+            await new Promise<void>((resolve) =>
+                requestAnimationFrame(() => setTimeout(resolve, 0)),
+            );
+
+            const { gcode, manifest } = stitchQueue(files);
+            const fileName = getQueueFileName(files.length);
+
+            // Set before upload: file:load clears the queue unless the loaded
+            // file is this one
+            reduxStore.dispatch(setJobQueue({ fileName, entries: manifest }));
+            updateToolchangeContext();
+
             await uploadGcodeFileToServer(
                 new File([gcode], fileName, { type: 'text/plain' }),
                 controller.port,
@@ -253,6 +261,8 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
         } catch (error) {
             console.error(error);
             toast.error(i18n.t('workspace:jobQueue.errors.uploadFailed'));
+        } finally {
+            setIsStitching(false);
         }
     };
 
@@ -366,7 +376,11 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
                             variant="primary"
                             onClick={handleLoad}
                             disabled={busy || files.length === 0}
-                            text={t('workspace:jobQueue.load')}
+                            text={
+                                isStitching
+                                    ? t('workspace:jobQueue.stitching')
+                                    : t('workspace:jobQueue.load')
+                            }
                         />
                     </div>
                 </div>

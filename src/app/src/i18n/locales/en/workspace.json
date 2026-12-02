@@ -682,6 +682,7 @@
     "empty": "Drop g-code files or a .zip here, or use Add Files",
     "addFiles": "Add Files",
     "reading": "Reading…",
+    "stitching": "Setting up job queue…",
     "clear": "Clear",
     "load": "Load Queue",
     "loaded_one": "Job queue loaded with {{count}} file",
