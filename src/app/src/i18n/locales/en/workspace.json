@@ -232,6 +232,10 @@
     "hideToolpath": "Hide tool {{tool}} toolpath",
     "showToolpath": "Show tool {{tool}} toolpath",
     "goToTool": "Go to tool {{tool}}, line {{line}}",
+    "hideQueueFile": "Hide {{name}} toolpath",
+    "showQueueFile": "Show {{name}} toolpath",
+    "goToQueueFile": "Go to {{name}}, line {{line}}",
+    "toolpaths": "Toolpaths",
     "tools": "Tools",
     "noTools": "No tools found in this file.",
     "modals": {
@@ -673,6 +677,34 @@
       "rapidAriaLabel": "Set to Rapid jog preset",
       "custom": "Custom",
       "customAriaLabel": "Set to Custom jog preset"
+    }
+  },
+  "jobQueue": {
+    "open": "Job Queue",
+    "title": "Job Queue",
+    "description": "Add g-code files or a zip of toolpaths and drag them into the order they should run. Before each file you'll be asked to check the bit, re-zero Z and confirm XY zero.",
+    "empty": "Drop g-code files or a .zip here, or use Add Files",
+    "addFiles": "Add Files",
+    "reading": "Reading…",
+    "stitching": "Setting up job queue…",
+    "clear": "Clear",
+    "load": "Load Queue",
+    "loaded_one": "Job queue loaded with {{count}} file",
+    "loaded_other": "Job queue loaded with {{count}} files",
+    "summary_one": "{{count}} file · {{lines}} lines",
+    "summary_other": "{{count}} files · {{lines}} lines",
+    "lineCount_one": "{{count}} line",
+    "lineCount_other": "{{count}} lines",
+    "noBitInfo": "No bit info in file",
+    "reorder": "Drag to reorder {{name}}",
+    "remove": "Remove {{name}}",
+    "notIdle": "The queue can only be loaded while no job is running.",
+    "errors": {
+      "noGcode": "No g-code files found",
+      "tooMany": "A job queue can hold at most {{max}} files",
+      "tooLarge": "These files are too large to queue together",
+      "readFailed": "Couldn't read the selected files",
+      "uploadFailed": "Couldn't load the job queue"
     }
   }
 }

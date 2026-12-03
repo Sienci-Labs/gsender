@@ -41,6 +41,11 @@ class ToolChanger {
 		}
 	}
 
+	// Ticks in a row isIdle() must hold before the callback fires. A single
+	// idle reading can be stale (taken just before the firmware picked up the
+	// lines we streamed), so require it to persist.
+	requiredIdleTicks = 2;
+
 	addInterval(cb) {
 		if (this.onIdleInterval !== null) {
 			clearInterval(this.onIdleInterval);
@@ -50,10 +55,16 @@ class ToolChanger {
 			return;
 		}
 
+		let idleTicks = 0;
 		this.onIdleInterval = setInterval(() => {
-			if (this.isSenderIdle()) {
-				cb();
+			if (!this.isSenderIdle()) {
+				idleTicks = 0;
+				return;
+			}
+			idleTicks++;
+			if (idleTicks >= this.requiredIdleTicks) {
 				this.clearInterval();
+				cb();
 			}
 		}, this.intervalTimer);
 	}

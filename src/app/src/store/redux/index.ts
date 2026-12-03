@@ -6,6 +6,7 @@ import controller from './slices/controller.slice';
 import file from './slices/fileInfo.slice';
 import gSenderInfo from './slices/gSenderInfo.slice.ts';
 import helper from './slices/helper.slice';
+import jobQueue from './slices/jobQueue.slice';
 import pluginState from './slices/pluginState.slice';
 import preferences from './slices/preferences.slice';
 import shortcuts from './slices/shortcuts.slice.ts';
@@ -23,6 +24,7 @@ export const store = configureStore({
         gSenderInfo,
         shortcuts,
         pluginState,
+        jobQueue,
     },
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware().concat(sagaMiddleware),

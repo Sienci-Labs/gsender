@@ -54,6 +54,7 @@ import {
 } from './utils/linePositionIndex';
 import {
     activeToolIndexForLine,
+    buildQueueStepperTools,
     buildStepperTools,
     buildToolFrameGroups,
 } from './utils/tools';
@@ -113,9 +114,16 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
     );
     const totalLines = lines.length || total || 0;
 
+    // A loaded job queue has its M6s commented out, so group by queued file
+    // (toolpath) instead of by toolchange. The queue is cleared whenever a
+    // different file loads, so entries here always belong to this file.
+    const jobQueue = useTypedSelector((state) => state.jobQueue);
     const tools = useMemo(
-        () => buildStepperTools(spindleToolEvents, totalLines, toolSet),
-        [spindleToolEvents, totalLines, toolSet],
+        () =>
+            jobQueue.active && jobQueue.entries.length > 0
+                ? buildQueueStepperTools(jobQueue.entries, spindleToolEvents)
+                : buildStepperTools(spindleToolEvents, totalLines, toolSet),
+        [jobQueue, spindleToolEvents, totalLines, toolSet],
     );
 
     const isRotaryFile =

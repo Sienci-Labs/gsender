@@ -31,6 +31,11 @@ interface ToolTimelineItemProps {
     handleRemap?: (number) => void;
     /** 'below' puts the nickname on its own full-width line at the bottom. */
     nicknamePlacement?: 'inline' | 'below';
+    /**
+     * 'queue' shows a job queue file: the label is the file name and the
+     * comment the recommended bit. No tool table lookups.
+     */
+    mode?: 'tools' | 'queue';
 }
 
 export function ToolTimelineItem({
@@ -47,7 +52,9 @@ export function ToolTimelineItem({
     remapDisabled = false,
     showProbeStatus = true,
     nicknamePlacement = 'inline',
+    mode = 'tools',
 }: ToolTimelineItemProps) {
+    const isQueue = mode === 'queue';
     const { t } = useAppTranslation();
     const [label, setLabel] = useState('');
 
@@ -60,11 +67,18 @@ export function ToolTimelineItem({
     const lineRange = `${tool.startLine}${tool.endLine ? `-${tool.endLine}` : ''}`;
 
     useEffect(() => {
+        if (isQueue) {
+            setLabel('');
+            return;
+        }
         const toolLookup = isRemapped ? remapValue : tool.toolNumber;
         setLabel(lookupToolName(toolLookup));
-    }, [tool, isRemapped, remapValue]);
+    }, [tool, isRemapped, remapValue, isQueue]);
 
     useEffect(() => {
+        if (isQueue) {
+            return;
+        }
         const refresh = () => {
             const toolLookup = isRemapped ? remapValue : tool.toolNumber;
             setLabel(lookupToolName(toolLookup));
@@ -78,7 +92,7 @@ export function ToolTimelineItem({
         return () => {
             tokens.forEach((token) => pubsub.unsubscribe(token));
         };
-    }, [tool, isRemapped, remapValue]);
+    }, [tool, isRemapped, remapValue, isQueue]);
 
     return (
         <div className="flex flex-col items-center">
@@ -127,6 +141,13 @@ export function ToolTimelineItem({
                                     {mappedToolLabel}
                                 </span>
                             </>
+                        ) : isQueue ? (
+                            <span
+                                className="truncate text-sm font-semibold text-gray-900 dark:text-content-primary"
+                                title={currentToolLabel}
+                            >
+                                {currentToolLabel}
+                            </span>
                         ) : (
                             <span className="font-mono text-sm font-semibold text-gray-900 dark:text-content-primary">
                                 {currentToolLabel}

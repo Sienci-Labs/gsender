@@ -154,6 +154,10 @@ const in2mm = (val: number = 0): number => val * 25.4;
 // noop
 const noop = (): void => {};
 
+// Synthetic tool numbers for job queue files, far above any real tool so a
+// queued file's colour never collides with a tool change inside the file.
+const JOB_QUEUE_TOOL_OFFSET = 100000;
+
 // The whitespace String.prototype.trim() strips. A line is one of the server
 // Sender's lines when it isn't all whitespace (it filters on `trim()`).
 export const isTrimWhitespace = (code: number): boolean =>
@@ -230,6 +234,11 @@ class GCodeVirtualizer extends EventEmitter {
     currentLine: string | null = null;
 
     collate: boolean = false;
+
+    // Set once a job queue marker is seen. From then on the markers alone set
+    // the modal tool: a queued file's own T words (e.g. a bare `T1` with no M6)
+    // would otherwise reset it and every file would draw in the same colour.
+    inJobQueue: boolean = false;
 
     // optional time estimator; fed every move, dwell and planner sync
     estimator: MotionPlanner | null = null;
@@ -929,7 +938,7 @@ class GCodeVirtualizer extends EventEmitter {
         // M6: Tool Change
         M6: (params: Record<string, any>): void => {
             this.vmState.toolchange.push(this.totalLines);
-            if (params && params.T !== undefined) {
+            if (params && params.T !== undefined && !this.inJobQueue) {
                 this.setModal({ tool: params.T });
                 // this.saveModal({ tool: params.T });
             }
@@ -976,7 +985,9 @@ class GCodeVirtualizer extends EventEmitter {
         },
         T: (tool: number): void => {
             if (tool !== undefined) {
-                this.setModal({ tool: tool });
+                if (!this.inJobQueue) {
+                    this.setModal({ tool: tool });
+                }
                 // this.saveModal({ tool: tool });
                 if (this.collate) {
                     this.vmState.tools.add(`T${tool}`);
@@ -1071,6 +1082,22 @@ class GCodeVirtualizer extends EventEmitter {
 
         const letter = letters[start];
         const rawCode = values[start];
+
+        // Job queue file boundary (`%job_queue_change <n> ;comment`): treat it
+        // as a tool change so each queued file gets its own toolpath colour.
+        // The queued files' own tool changes are commented out by the stitcher.
+        if (letter === '%') {
+            const match = /^job_queue_change\s+(\d+)/.exec(rawCode);
+            if (match) {
+                this.inJobQueue = true;
+                this.vmState.toolchange.push(this.totalLines);
+                this.setModal({
+                    tool: JOB_QUEUE_TOOL_OFFSET + Number(match[1]),
+                });
+            }
+            return;
+        }
+
         const code = normalizeCommandCode(rawCode);
         let cmd = '';
         let args: Record<string, any> | string = this.argsScratch;

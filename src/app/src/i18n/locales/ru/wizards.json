@@ -79,5 +79,29 @@
       "description": "Tool length has been probed and set. Click the button below to continue with your operation. Turn on your router if you have one.",
       "action": "Resume"
     }
+  },
+  "jobQueue": {
+    "title": "Job Queue – File {{index}} of {{total}}",
+    "fileLabel": "File {{index}}/{{total}}",
+    "checkXY": {
+      "title": "Check XY Zero",
+      "moveTitle": "Move to XY Zero",
+      "moveDescription": "Raise the bit to a safe height and move to X0 Y0, so you can check that it's over your XY origin.",
+      "goToXY": "Go to XY Zero",
+      "skipMove": "Skip Move",
+      "confirmTitle": "Confirm XY Zero",
+      "confirmDescription": "If the bit isn't over your XY origin, jog it into place and set XY zero here.",
+      "confirm": "XY Zero Is Correct",
+      "setXY": "Set XY Zero Here"
+    },
+    "start": {
+      "title": "Start File",
+      "substepTitle": "Start File {{index}} of {{total}}",
+      "description": "Restores the job's spindle and modal state, then runs {{name}}.",
+      "action": "Start File"
+    },
+    "installBitFor": "Next file: {{name}}. Install the {{bit}}.",
+    "checkBitFor": "Next file: {{name}}. Check that the right bit is installed.",
+    "intro": "Next up: file {{index}} of {{total}}, {{name}}. Check the bit, re-zero Z and confirm XY zero before it starts."
   }
 }

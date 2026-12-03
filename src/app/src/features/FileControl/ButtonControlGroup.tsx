@@ -13,13 +13,6 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from 'app/components/shadcn/AlertDialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from 'app/components/shadcn/Dropdown';
 import { Tooltip } from 'app/components/Tooltip';
 import {
     CARVING_CATEGORY,
@@ -28,6 +21,7 @@ import {
     WORKFLOW_STATE_RUNNING,
 } from 'app/constants';
 import { ReloadFileAlert } from 'app/features/FileControl/components/ReloadFileAlert.tsx';
+import JobQueueModal from 'app/features/JobQueue/JobQueueModal';
 import { updateToolchangeContext } from 'app/features/Helper/Wizard.tsx';
 import useShuttleEvents from 'app/hooks/useShuttleEvents';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
@@ -40,17 +34,16 @@ import store from 'app/store';
 import { type RootState, store as reduxStore } from 'app/store/redux';
 import { unloadFileInfo } from 'app/store/redux/slices/fileInfo.slice';
 import isElectron from 'is-electron';
+import { ListOrdered } from 'lucide-react';
 import debounce from 'lodash/debounce';
 import get from 'lodash/get';
 import throttle from 'lodash/throttle';
 import pubsub from 'pubsub-js';
 import { useEffect, useRef, useState } from 'react';
 import { FaFolderOpen } from 'react-icons/fa';
-import { MdClose, MdKeyboardArrowDown } from 'react-icons/md';
+import { MdClose } from 'react-icons/md';
 import { useSelector } from 'react-redux';
 import Divider from './components/Divider';
-import type { RecentFile } from './definitions';
-import { getRecentFiles } from './utils/recentfiles';
 
 const ButtonControlGroup = () => {
     const posthog = usePostHog();
@@ -60,7 +53,7 @@ const ButtonControlGroup = () => {
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const fileLoadedRef = useRef(false);
-    const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
+    const [jobQueueOpen, setJobQueueOpen] = useState(false);
     const { fileLoaded, path, name } = useTypedSelector((state) => state.file);
 
     useEffect(() => {
@@ -81,21 +74,10 @@ const ButtonControlGroup = () => {
     const canClick = !isRunning;
 
     useEffect(() => {
-        setRecentFiles(getRecentFiles());
-        const token = pubsub.subscribe(
-            'recent-files-updated',
-            (_: string, files: RecentFile[]) => {
-                setRecentFiles(files);
-            },
-        );
         // Always update context on store change so latest config is present
         store.on('change', () => {
             updateToolchangeContext();
         });
-
-        return () => {
-            pubsub.unsubscribe(token);
-        };
     }, []);
 
     const canRunShortcut = () => {
@@ -182,10 +164,6 @@ const ButtonControlGroup = () => {
         }
     };
 
-    const handleLoadRecentFile = (filePath: string) => {
-        (window as any).ipcRenderer?.send('load-recent-file', { filePath });
-    };
-
     const handleFileReload = debounce(() => {
         if (!fileLoaded) {
             return;
@@ -233,48 +211,16 @@ const ButtonControlGroup = () => {
             />
             <Divider />
             <div className="grid grid-cols-[60px_2px_60px_2px_60px] h-full portrait:grid-cols-[80px_2px_80px_2px_80px]">
-                <DropdownMenu>
-                    <Tooltip
-                        content={t('workspace:fileControl.viewRecentFiles')}
-                    >
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                icon={
-                                    <MdKeyboardArrowDown className="w-10 h-8" />
-                                }
-                                variant="ghost"
-                                disabled={!canClick || isCheck}
-                                className="h-full rounded-none"
-                                aria-label={t(
-                                    'workspace:fileControl.viewRecentFiles',
-                                )}
-                            />
-                        </DropdownMenuTrigger>
-                    </Tooltip>
-                    <DropdownMenuContent className="w-56 bg-white">
-                        <DropdownMenuLabel>
-                            {t('workspace:fileControl.recentFiles')}
-                        </DropdownMenuLabel>
-                        {recentFiles.map((file) => (
-                            <DropdownMenuItem
-                                key={file.filePath}
-                                onClick={() =>
-                                    handleLoadRecentFile(file.filePath)
-                                }
-                                className="flex items-center hover:bg-blue-100 transition-colors duration-200 cursor-pointer dark:hover:bg-dark-lighter"
-                            >
-                                <div className="w-full overflow-hidden">
-                                    <span
-                                        className="block truncate"
-                                        title={file.fileName}
-                                    >
-                                        {file.fileName}
-                                    </span>
-                                </div>
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <Tooltip content={t('workspace:jobQueue.open')}>
+                    <Button
+                        icon={<ListOrdered className="w-6 h-6" />}
+                        variant="ghost"
+                        onClick={() => setJobQueueOpen(true)}
+                        disabled={!canClick || isCheck}
+                        className="h-full rounded-none"
+                        aria-label={t('workspace:jobQueue.open')}
+                    />
+                </Tooltip>
 
                 <Divider />
 
@@ -318,6 +264,11 @@ const ButtonControlGroup = () => {
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
+
+                <JobQueueModal
+                    open={jobQueueOpen}
+                    onOpenChange={setJobQueueOpen}
+                />
 
                 <input
                     ref={fileInputRef}

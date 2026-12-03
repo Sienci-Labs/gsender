@@ -96,6 +96,16 @@ const WAIT = "%wait";
 const PREHOOK_COMPLETE = "%pre_complete";
 const POSTHOOK_COMPLETE = "%toolchange_complete";
 const PAUSE_START = "%pause_start";
+// Placed before each file of a stitched job queue program (see the client's
+// features/JobQueue/utils/queue.ts). Format: `%job_queue_change <index> ;<comment>`
+const JOB_QUEUE_CHANGE = "%job_queue_change";
+// Job queue boundaries always need the re-zero wizard; options that don't open
+// one fall back to the standard re-zero flow.
+const JOB_QUEUE_WIZARD_OPTIONS = [
+	"Standard Re-zero",
+	"Flexible Re-zero",
+	"Fixed Tool Sensor",
+];
 
 const log = logger("controller:Grbl");
 
@@ -189,6 +199,10 @@ class GrblController {
 	feeder = null;
 
 	feederCB = null;
+
+	// Set when the tool change post-hook (%toolchange_complete) has been fed;
+	// the job resumes once the firmware acks its closing dwell.
+	pendingToolChangeResume = false;
 
 	FOQueue = []; // feedrate override queue
 	runningFOQ = false;
@@ -306,10 +320,12 @@ class GrblController {
 						return "G4 P0.5";
 					}
 					if (line === POSTHOOK_COMPLETE) {
-						log.debug("Finished toolchange, resuming program");
-						setTimeout(() => {
-							this.workflow.resume();
-						}, 500);
+						// Resume once this dwell is acked (see ackFeeder). A timer
+						// would race the ok: the dwell only finishes after the
+						// return moves, and an ok arriving after resume gets
+						// counted against the job instead of the feeder.
+						log.debug("Finished toolchange, resuming after dwell");
+						this.pendingToolChangeResume = true;
 						return "G4 P0.5";
 					}
 					if (line === PAUSE_START) {
@@ -467,6 +483,11 @@ class GrblController {
 				const { sent, received } = this.sender.state;
 
 				if (line[0] === "%") {
+					// Job queue boundary: pause and open the queue wizard
+					if (line.startsWith(JOB_QUEUE_CHANGE)) {
+						return this.handleJobQueueChange(line, sent, commentString);
+					}
+
 					// %wait
 					if (line === WAIT) {
 						log.debug(
@@ -563,6 +584,12 @@ class GrblController {
 							const count = this.sender.incrementToolChanges();
 
 							this.toolChanger.addInterval(() => {
+								log.debug(
+									`Opening tool change wizard: line=${sent + 1}, sent=${this.sender.state.sent}, received=${this.sender.state.received}, state=${_.get(this.runner.state, "status.activeState")}`,
+								);
+								// A step callback from the previous wizard must not
+								// fire inside this one
+								this.feederCB = null;
 								// Emit the current state so latest tool info is available
 								this.runner.setTool(toolNumber); // set tool in runner state
 								this.emit("controller:state", GRBL, this.state, toolNumber); // set tool in redux
@@ -668,6 +695,10 @@ class GrblController {
 		});
 		this.workflow.on("stop", (...args) => {
 			this.emit("workflow:state", this.workflow.state);
+			this.pendingToolChangeResume = false;
+			// A wizard step callback armed for this job must not fire later
+			this.feederCB = null;
+			this.toolChanger?.clearInterval();
 			this.feeder.reset();
 			this.sender.rewind();
 		});
@@ -916,9 +947,7 @@ class GrblController {
 
 			this.emit("serialport:read", res.raw);
 
-			// Feeder
-			this.feeder.ack();
-			this.feeder.next();
+			this.ackFeeder();
 		});
 
 		this.runner.on("error", (res) => {
@@ -1023,9 +1052,7 @@ class GrblController {
 				this.emit("serialport:read", res.raw);
 			}
 
-			// Feeder
-			this.feeder.ack();
-			this.feeder.next();
+			this.ackFeeder();
 		});
 
 		this.runner.on("alarm", (res) => {
@@ -1161,6 +1188,9 @@ class GrblController {
 			// Set ready flag to true when a startup message has arrived
 			this.ready = true;
 
+			// A reset swallows any pending post-hook dwell ok
+			this.pendingToolChangeResume = false;
+
 			// Clear sender - for physical buttons
 			//this.sender.unload();
 
@@ -1182,7 +1212,15 @@ class GrblController {
 				if (!this.runner) {
 					return false;
 				}
-				return this.runner.isIdle();
+				// Idle alone is not enough: during a dwell the firmware reports
+				// Idle while the lines streamed ahead of the M6 are still
+				// queued behind it. Those lines are only acked once executed.
+				const { sent, received } = this.sender.state;
+				return (
+					this.runner.isIdle() &&
+					received >= sent &&
+					!this.feeder.hasOutstanding()
+				);
 			},
 			intervalTimer: 200,
 		});
@@ -1798,6 +1836,23 @@ class GrblController {
 		}
 	}
 
+	// Credit a firmware response to the feeder and send its next line, or
+	// resume the job if this was the tool change post-hook's closing dwell.
+	ackFeeder() {
+		this.feeder.ack();
+		if (
+			this.pendingToolChangeResume &&
+			!this.feeder.hasOutstanding() &&
+			this.feeder.size() === 0
+		) {
+			this.pendingToolChangeResume = false;
+			log.debug("Post-hook dwell complete, resuming program");
+			this.workflow.resume();
+			return;
+		}
+		this.feeder.next();
+	}
+
 	consumeFOQ() {
 		if (!this.runningFOQ) {
 			this.runningFOQ = true;
@@ -2279,6 +2334,54 @@ class GrblController {
 		}
 		this.runner.setUnits(units);
 		this.emit("controller:state", GRBL, this.runner.state);
+	}
+
+	/**
+	 * Pauses at a job queue file boundary and opens the tool change wizard in
+	 * queue mode, mirroring the M6 wizard flow. The wizard resumes the program
+	 * with %toolchange_complete like any other tool change.
+	 */
+	handleJobQueueChange(line, sent, commentString = "") {
+		const currentState = _.get(this.state, "status.activeState", "");
+		if (currentState === "Check") {
+			return "(job queue)";
+		}
+
+		const rest = line.slice(JOB_QUEUE_CHANGE.length).split(";")[0];
+		const index = Number.parseInt(rest.trim(), 10) || 0;
+		const { toolChangeOption } = this.toolChangeContext;
+		const option = JOB_QUEUE_WIZARD_OPTIONS.includes(toolChangeOption)
+			? toolChangeOption
+			: JOB_QUEUE_WIZARD_OPTIONS[0];
+
+		log.debug(
+			`Job queue change: index=${index}, line=${sent + 1}, sent=${sent}, received=${this.sender.state.received}`,
+		);
+
+		this.workflow.pause({ data: "M6", comment: commentString });
+		const count = this.sender.incrementToolChanges();
+
+		this.toolChanger.addInterval(() => {
+			log.debug(
+				`Opening job queue wizard: index=${index}, sent=${this.sender.state.sent}, received=${this.sender.state.received}`,
+			);
+			// A step callback from the previous wizard must not fire inside this one
+			this.feederCB = null;
+			this.emit(
+				"gcode:toolChange",
+				{
+					line: sent + 1,
+					count,
+					block: line,
+					tool: null,
+					option,
+					queue: { index },
+				},
+				commentString,
+			);
+		});
+
+		return "(job queue)";
 	}
 
 	/* Runs specified code segment on M6 command before alerting the UI as to what's happened */
