@@ -26,6 +26,16 @@
 ;   If the spindle is empty (T0) when no reference exists, the new tool becomes the
 ;   reference with no offset. Work Z must then be zeroed with that tool.
 ;   To force a new reference, send this in the console: #<_tc_ref_set> = 0
+;   The reference is tied to the active work offset and its Z value when it was measured.
+;   If work Z is re-zeroed or the WCS changes, the next tool change aborts until the
+;   reference is cleared.
+;
+; RECOVERING FROM AN INTERRUPTED TOOL CHANGE
+;   M6 T0 does NOT clear the reference. After a Reset or alarm during a tool change:
+;     1. Check which tool is physically in the spindle.
+;     2. Use M61 Qn to tell the controller which tool that is (M61 Q0 if empty).
+;     3. If work Z was zeroed with the tool now in the spindle, clear the reference
+;        (#<_tc_ref_set> = 0) so it is measured again. Otherwise re-zero work Z first.
 ;
 ; NOTES
 ;   - If a probe move does not trigger, grblHAL raises a probe-fail alarm and stops.
@@ -53,6 +63,11 @@ o100 if [EXISTS[#<_tc_ref_set>] EQ 0]
   #<_tc_ref_set> = 0
 o100 endif
 
+; A reference without a stored work offset (older macro version) is not trusted
+o101 if [EXISTS[#<_tc_ref_wcs_z>] EQ 0]
+  #<_tc_ref_set> = 0
+o101 endif
+
 o110 if [#<sel> EQ #<cur>]
   (debug, Tool #<sel> already loaded, tool change skipped)
 o110 else
@@ -76,6 +91,13 @@ o110 else
       (abort, ATCI:2|Tool Change Aborted|The probe input is already triggered. Check the tool length sensor and its wiring and try again.)
     o124 endif
   o123 endif
+
+  ; The stored reference is only valid with the work Z zero it was measured against
+  o125 if [[#<_tc_ref_set> EQ 1] AND [#<sel> NE 0]]
+    o126 if [[#5220 NE #<_tc_ref_wcs>] OR [ABS[#[5203 + [#5220 * 20]] - #<_tc_ref_wcs_z>] GT 0.001]]
+      (abort, ATCI:2|Tool Change Aborted|Work Z zero or the work offset changed after the reference tool was measured. Make sure the tool in the spindle was used to zero work Z, then set the _tc_ref_set parameter to 0 in the console to measure a new reference.)
+    o126 endif
+  o125 endif
   G4 P0
 
   ; ************ SETUP ************
@@ -115,6 +137,10 @@ o110 else
   ; With no reference yet, measure the tool in the spindle. It was used to zero work Z.
   o200 if [[#<_tc_ref_set> EQ 0] AND [#<cur> NE 0]]
     (debug, No reference length, measuring current tool #<cur>)
+    G4 P0
+    (print, ATCI:0|Measure Reference Tool|No reference tool length is stored. The tool in the spindle will be measured as the reference. Make sure it is tool #<cur> and that it was used to zero work Z. Select "Resume" to measure it, or "Reset" to stop.)
+    G4 P0
+    M0
     G53 G0 Z[#<safe_z>]
     G53 G0 X[#5381] Y[#5382]
     G53 G0 Z[#<probe_start_z>]
@@ -125,6 +151,8 @@ o110 else
     G90
 
     #<_tc_ref_z> = [#[5203 + [#5220 * 20]] + #5063]
+    #<_tc_ref_wcs> = #5220
+    #<_tc_ref_wcs_z> = #[5203 + [#5220 * 20]]
     #<_tc_ref_set> = 1
     (debug, Reference length set from tool #<cur> at machine Z #<_tc_ref_z>)
 
@@ -175,6 +203,8 @@ o110 else
     o410 if [#<_tc_ref_set> EQ 0]
       ; Spindle was empty, so the new tool becomes the reference
       #<_tc_ref_z> = #<new_z>
+      #<_tc_ref_wcs> = #5220
+      #<_tc_ref_wcs_z> = #[5203 + [#5220 * 20]]
       #<_tc_ref_set> = 1
       G49
       G4 P0
