@@ -1,0 +1,37 @@
+{
+  "id": "com.sienci.grblhal-tc-setup",
+  "name": "grblHAL Tool Change Setup",
+  "description": "Set the tool length sensor and manual tool change positions, then upload a configured tc.macro to the controller SD card for M6 manual tool changes.",
+  "version": "0.1.0",
+  "engine": ">=1.6.0",
+  "ui": {
+    "entry": "ui/index.html",
+    "contributions": [
+      {
+        "slot": "tools-page",
+        "route": "grblhal-tc-setup",
+        "label": "Tool Change Setup"
+      }
+    ]
+  },
+  "permissions": [
+    "machine:read",
+    "machine:write",
+    "machine:parse",
+    "machine:query",
+    "redux:read"
+  ],
+  "capabilities": {
+    "requestTypes": [
+      "machine:get:context",
+      "machine:command",
+      "machine:parser:register",
+      "machine:parser:unregister",
+      "machine:query",
+      "machine:busy:set",
+      "redux:get:state"
+    ],
+    "topics": ["controller", "redux"],
+    "allowedFunctions": ["machine", "useTypedSelector"]
+  }
+}
