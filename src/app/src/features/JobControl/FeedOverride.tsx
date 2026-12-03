@@ -1,9 +1,6 @@
 import RangeSlider from 'app/components/RangeSlider';
-import {
-    METRIC_UNITS,
-    OVERRIDE_VALUE_RANGES,
-    SPINDLE_MODE,
-} from '../../constants';
+import { METRIC_UNITS, OVERRIDE_VALUE_RANGES } from '../../constants';
+import { isLaserMode } from 'app/lib/laserMode';
 import controller from 'app/lib/controller';
 import debounce from 'lodash/debounce';
 import { useEffect, useState } from 'react';
@@ -61,9 +58,7 @@ const Overrides: React.FC<OverridesProps> = ({
         store.get('workspace.spindleFunctions'),
     );
     const [spindleOverrideLabel, setSpindleOverrideLabel] = useState(
-        store.get('widgets.spindle.mode') === SPINDLE_MODE
-            ? 'Spindle'
-            : 'Laser',
+        isLaserMode() ? 'Laser' : 'Spindle',
     );
     const [localOvF, setLocalOvF] = useState(ovF);
     const [localOvS, setLocalOvS] = useState(ovS);
@@ -76,11 +71,7 @@ const Overrides: React.FC<OverridesProps> = ({
 
     const handleStoreChange = () => {
         setShowSpindleOverride(store.get('workspace.spindleFunctions'));
-        setSpindleOverrideLabel(
-            store.get('widgets.spindle.mode', SPINDLE_MODE) === SPINDLE_MODE
-                ? 'Spindle'
-                : 'Laser',
-        );
+        setSpindleOverrideLabel(isLaserMode() ? 'Laser' : 'Spindle');
     };
 
     useEffect(() => {
