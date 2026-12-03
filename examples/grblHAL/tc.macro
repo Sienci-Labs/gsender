@@ -1,0 +1,211 @@
+; =======================================================================================
+; tc.macro - Basic manual tool change with fixed tool length sensor (TLS) for grblHAL
+; =======================================================================================
+; Called automatically by grblHAL on M6 when this file is in the root of the SD card or
+; flash file system.
+;
+; REQUIREMENTS
+;   - grblHAL built with NGC expressions and an SD card
+;   - Tool change macro handling enabled. Suggested: $675=3 - run on M6T0 and fail M6 if
+;     tc.macro is missing.
+;   - Machine homed before the first tool change.
+;   - G59.3 (P9) = tool length sensor location, in machine coordinates.
+;       X/Y = centre of the sensor.
+;       Z   = height to start probing from. It must be above the sensor for the
+;             longest tool. 0 means start probing from safe Z.
+;       Example: jog over the sensor, then run G10 L20 P9 X0 Y0 Z0.
+;   - G59.2 (P8) = location for the manual tool change, in machine coordinates.
+;       X/Y = where to swap the tool.
+;       Z   = height to swap at. 0 means stay at safe Z.
+;
+; TOOL LENGTH REFERENCE
+;   The first tool change after a reset or power cycle measures the tool in the spindle
+;   before it is removed. This should be the tool used to zero work Z, and its length
+;   becomes the reference. Each new tool is measured, and the difference from the
+;   reference is applied with G43.1, so the work Z zero stays valid.
+;   If the spindle is empty (T0) when no reference exists, the new tool becomes the
+;   reference with no offset. Work Z must then be zeroed with that tool.
+;   To force a new reference, send this in the console: #<_tc_ref_set> = 0
+;
+; NOTES
+;   - If a probe move does not trigger, grblHAL raises a probe-fail alarm and stops.
+;   - Keep G92 the same between tool changes. The reference is stored in machine
+;     coordinates through the active work offset, and G92 is not included.
+;   - User dialogs use the gSender ATCI message format:
+;       ATCI:0 = Resume / Reset, ATCI:1 = OK, ATCI:2 = abort with Reset
+; =======================================================================================
+
+; ************ USER CONFIGURATION ************
+#<safe_z>     = -5    ; Machine Z for travel moves, mm. Must be below Z home.
+#<seek_dist>  = -100  ; Maximum fast probe travel, mm, negative
+#<seek_feed>  = 300   ; Fast probe feed, mm/min
+#<retract>    = 2     ; Retract between probes, mm
+#<set_dist>   = -5    ; Maximum slow probe travel, mm, negative
+#<set_feed>   = 40    ; Slow probe feed, mm/min
+
+; ************ LOCAL VARIABLES ************
+; M61 clears _selected_tool, so cache it first
+#<sel> = #<_selected_tool>
+#<cur> = #<_current_tool>
+
+; Create the reference flag the first time this runs after a reset
+o100 if [EXISTS[#<_tc_ref_set>] EQ 0]
+  #<_tc_ref_set> = 0
+o100 endif
+
+o110 if [#<sel> EQ #<cur>]
+  (debug, Tool #<sel> already loaded, tool change skipped)
+o110 else
+
+  ; ************ VALIDATION ************
+  G4 P0
+  o120 if [#<_homed_state> NE 1]
+    (abort, ATCI:2|Tool Change Aborted|Machine is not homed. Please home your machine and try again.)
+  o120 endif
+
+  o121 if [[#5381 EQ 0] AND [#5382 EQ 0]]
+    (abort, ATCI:2|Tool Change Aborted|The tool length sensor location is not set. Store the sensor position in G59.3 and try again.)
+  o121 endif
+
+  o122 if [[#5361 EQ 0] AND [#5362 EQ 0]]
+    (abort, ATCI:2|Tool Change Aborted|The tool change location is not set. Store the tool change position in G59.2 and try again.)
+  o122 endif
+
+  o123 if [EXISTS[#<_probe_state>]]
+    o124 if [#<_probe_state> EQ 1]
+      (abort, ATCI:2|Tool Change Aborted|The probe input is already triggered. Check the tool length sensor and its wiring and try again.)
+    o124 endif
+  o123 endif
+  G4 P0
+
+  ; ************ SETUP ************
+  M5
+  M9
+  (debug, Spindle and coolant turned off)
+
+  ; Save units and distance mode
+  o130 if [#<_metric> EQ 0]
+    #<return_units> = 20
+  o130 else
+    #<return_units> = 21
+  o130 endif
+  #<return_incremental> = #<_incremental>
+
+  G21 G90
+
+  ; Save start position
+  #<start_x> = #<_abs_x>
+  #<start_y> = #<_abs_y>
+  (debug, Start position X#<start_x> Y#<start_y>)
+
+  ; Feed override off
+  M50 P0
+
+  ; Clear any tool length offset so probe readings are not shifted
+  G49
+
+  ; Probe start height
+  o140 if [#5383 EQ 0]
+    #<probe_start_z> = #<safe_z>
+  o140 else
+    #<probe_start_z> = #5383
+  o140 endif
+
+  ; ************ REFERENCE CAPTURE ************
+  ; With no reference yet, measure the tool in the spindle. It was used to zero work Z.
+  o200 if [[#<_tc_ref_set> EQ 0] AND [#<cur> NE 0]]
+    (debug, No reference length, measuring current tool #<cur>)
+    G53 G0 Z[#<safe_z>]
+    G53 G0 X[#5381] Y[#5382]
+    G53 G0 Z[#<probe_start_z>]
+
+    G38.2 G91 Z[#<seek_dist>] F[#<seek_feed>]
+    G0 G91 Z[#<retract>]
+    G38.2 G91 Z[#<set_dist>] F[#<set_feed>]
+    G90
+
+    #<_tc_ref_z> = [#[5203 + [#5220 * 20]] + #5063]
+    #<_tc_ref_set> = 1
+    (debug, Reference length set from tool #<cur> at machine Z #<_tc_ref_z>)
+
+    G53 G0 Z[#<safe_z>]
+  o200 endif
+
+  ; ************ MANUAL TOOL CHANGE ************
+  G53 G0 Z[#<safe_z>]
+  G53 G0 X[#5361] Y[#5362]
+  o300 if [#5363 NE 0]
+    G53 G0 Z[#5363]
+  o300 endif
+
+  o310 if [#<sel> EQ 0]
+    G4 P0
+    (print, ATCI:0|Remove Tool #<cur>|Remove tool #<cur> from the spindle. Select "Resume" to continue, or "Reset" to stop.)
+    G4 P0
+    M0
+  o310 elseif [#<cur> EQ 0]
+    G4 P0
+    (print, ATCI:0|Load Tool #<sel>|Insert tool #<sel> into the spindle. Select "Resume" to measure the tool, or "Reset" to stop.)
+    G4 P0
+    M0
+  o310 else
+    G4 P0
+    (print, ATCI:0|Change to Tool #<sel>|Remove tool #<cur> and insert tool #<sel> into the spindle. Select "Resume" to measure the tool, or "Reset" to stop.)
+    G4 P0
+    M0
+  o310 endif
+
+  G53 G0 Z[#<safe_z>]
+
+  ; ************ MEASURE NEW TOOL ************
+  o400 if [#<sel> NE 0]
+    G53 G0 X[#5381] Y[#5382]
+    G53 G0 Z[#<probe_start_z>]
+
+    G38.2 G91 Z[#<seek_dist>] F[#<seek_feed>]
+    G0 G91 Z[#<retract>]
+    G38.2 G91 Z[#<set_dist>] F[#<set_feed>]
+    G90
+
+    #<new_z> = [#[5203 + [#5220 * 20]] + #5063]
+    (debug, Tool #<sel> measured at machine Z #<new_z>)
+
+    G53 G0 Z[#<safe_z>]
+
+    o410 if [#<_tc_ref_set> EQ 0]
+      ; Spindle was empty, so the new tool becomes the reference
+      #<_tc_ref_z> = #<new_z>
+      #<_tc_ref_set> = 1
+      G49
+      G4 P0
+      (print, ATCI:1|Reference Tool Set|Tool #<sel> is now the reference tool and has no length offset. Make sure work Z zero is set with this tool.)
+      G4 P0
+      M0
+    o410 else
+      #<tlo> = [#<new_z> - #<_tc_ref_z>]
+      G43.1 Z[#<tlo>]
+      (debug, Tool #<sel> length offset #<tlo> applied)
+    o410 endif
+  o400 endif
+
+  ; ************ FINISH ************
+  M61 Q[#<sel>]
+  G4 P0
+
+  ; Return to start XY at safe height
+  G53 G0 Z[#<safe_z>]
+  G53 G0 X[#<start_x>] Y[#<start_y>]
+
+  ; Restore units and distance mode
+  G[#<return_units>]
+  o500 if [#<return_incremental> EQ 1]
+    G91
+  o500 endif
+
+  ; Feed override on
+  M50 P1
+
+  (debug, Tool change complete)
+o110 endif
+
+M99
