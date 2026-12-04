@@ -66,8 +66,8 @@ afterEach(() => {
 describe('StepThroughStatus', () => {
     it('formats position in mm for metric units', () => {
         render(<StepThroughStatus {...baseProps} />);
-        expect(screen.getByText('12.346')).toBeInTheDocument();
-        expect(screen.getByText('-1.000')).toBeInTheDocument();
+        expect(screen.getByText('12.35')).toBeInTheDocument();
+        expect(screen.getByText('-1.00')).toBeInTheDocument();
     });
 
     it('converts position to inches for imperial units', () => {
@@ -78,7 +78,7 @@ describe('StepThroughStatus', () => {
                 position={{ x: 25.4, y: 0, z: 0, a: 0 }}
             />,
         );
-        expect(screen.getByText('1.000')).toBeInTheDocument();
+        expect(screen.getByText('1.00')).toBeInTheDocument();
     });
 
     it('only renders the A axis readout when showAAxis is true', () => {
@@ -93,7 +93,7 @@ describe('StepThroughStatus', () => {
             />,
         );
         expect(screen.getByText('A')).toBeInTheDocument();
-        expect(screen.getByText('45.000°')).toBeInTheDocument();
+        expect(screen.getByText('45.00°')).toBeInTheDocument();
     });
 
     it("shows a placeholder when modalState hasn't been computed yet", () => {
