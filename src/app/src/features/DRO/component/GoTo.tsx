@@ -5,7 +5,7 @@ import {
     PopoverTrigger,
 } from 'app/components/shadcn/Popover';
 import Tooltip from 'app/components/Tooltip';
-import { UnitInput } from 'app/components/UnitInput';
+import { MathUnitInput } from 'app/components/MathUnitInput';
 import { METRIC_UNITS } from 'app/constants';
 import type { DROPosition } from 'app/features/DRO/utils/DRO';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
@@ -162,9 +162,8 @@ export function GoTo({ units, wpos, disabled }: GotoProps) {
         controller.command('gcode:safe', code, unitModal);
     }
 
-    function onValueEdit(e: React.ChangeEvent<HTMLInputElement>, axis: string) {
-        const value = e.target.value;
-        setMovementPos({ ...movementPos, [axis]: value });
+    function onValueEdit(value: number, axis: string) {
+        setMovementPos((prev) => ({ ...prev, [axis]: value }));
     }
 
     function onPopoverOpen(open: boolean) {
@@ -244,30 +243,30 @@ export function GoTo({ units, wpos, disabled }: GotoProps) {
                             );
                         })}
                     </div>
-                    <UnitInput
+                    <MathUnitInput
                         units={units}
                         label="X"
                         value={movementPos.x}
-                        onChange={(v) => onValueEdit(v, 'x')}
+                        onValueChange={(v) => onValueEdit(v, 'x')}
                     />
-                    <UnitInput
+                    <MathUnitInput
                         units={units}
                         label="Y"
                         value={movementPos.y}
-                        onChange={(v) => onValueEdit(v, 'y')}
+                        onValueChange={(v) => onValueEdit(v, 'y')}
                         disabled={!yAxisIsAvailable}
                     />
-                    <UnitInput
+                    <MathUnitInput
                         units={units}
                         label="Z"
                         value={movementPos.z}
-                        onChange={(v) => onValueEdit(v, 'z')}
+                        onValueChange={(v) => onValueEdit(v, 'z')}
                     />
-                    <UnitInput
+                    <MathUnitInput
                         units="deg"
                         label="A"
                         value={movementPos.a}
-                        onChange={(v) => onValueEdit(v, 'a')}
+                        onValueChange={(v) => onValueEdit(v, 'a')}
                         disabled={!aAxisIsAvailable}
                     />
 
@@ -282,5 +281,4 @@ export function GoTo({ units, wpos, disabled }: GotoProps) {
             </PopoverContent>
         </Popover>
     );
-    Ï;
 }
