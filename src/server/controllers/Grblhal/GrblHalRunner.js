@@ -505,8 +505,9 @@ class GrblHalRunner extends events.EventEmitter {
 			if (!_.isEqual(this.settings.version, nextSettings.version)) {
 				this.settings = nextSettings; // enforce change
 			}
-			// Should no longer need to do this here for redundancy
-			this.emit("startup", payload, semver);
+			// [VER:] is part of every $I reply, not a reset - see 'startup'
+			// for the banner. The controller reads the semver from settings.
+			this.emit("version", payload, semver);
 			return;
 		}
 		if (type === GrblHalLineParserResultCode) {

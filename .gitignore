@@ -10,7 +10,7 @@ package-lock.json
 .idea
 electron-builder.yml
 .DS_Store
-yarn.lock
+# yarn.lock and src/yarn.lock are committed so dependency versions can't drift.
 yarn-error.log
 gsender_server_log.txt
 
@@ -39,11 +39,14 @@ plugins/*/ui
 plugins/**/ui/*
 packages/plugin-sdk/dist
 
+#TS build
+**/tsconfig.tsbuildinfo
+
+# AI
 /.claude
 CLAUDE.md
 */CLAUDE.md
 .agents
 skills-lock.json
 
-**/tsconfig.tsbuildinfo
 **/tsconfig.node.tsbuildinfo

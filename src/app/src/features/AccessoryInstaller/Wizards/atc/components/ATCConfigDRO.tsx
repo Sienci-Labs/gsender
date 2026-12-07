@@ -19,7 +19,7 @@ export function ATCConfigDRO() {
         (state) => state.controller.workflow.state,
     );
     const activeState = useTypedSelector(
-        (state) => state.controller.state.status.activeState,
+        (state) => state.controller.state.status?.activeState,
     );
     const isConnected = useTypedSelector(
         (state) => state.connection.isConnected,

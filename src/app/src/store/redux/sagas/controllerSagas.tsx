@@ -134,6 +134,7 @@ import {
 import {
     addSDCardFileToList,
     addSpindle,
+    clearControllerState,
     clearSpindles,
     resetHoming,
     updateAlarmDescriptions,
@@ -800,6 +801,10 @@ export function* initialize(): Generator<null, void, unknown> {
                 ipcRenderer.send('reconnect-main', options);
             }
 
+            // The server sends serialport:open before replaying state to a
+            // joining client, so anything held now is from an earlier session.
+            reduxStore.dispatch(clearControllerState());
+
             reduxStore.dispatch(
                 openConnection({
                     port: options.port,
@@ -815,7 +820,24 @@ export function* initialize(): Generator<null, void, unknown> {
 
     controller.addListener(
         'serialport:openController',
-        (controllerType: FIRMWARE_TYPES_T) => {
+        (
+            controllerType: FIRMWARE_TYPES_T,
+            detection?: {
+                type: FIRMWARE_TYPES_T;
+                method: string;
+                verified: boolean;
+            } | null,
+        ) => {
+            // The board never identified itself (silent through the 0x87/?
+            // probes and one soft reset), so this controller type is the
+            // user's fallback setting, not a detection.
+            if (detection && detection.verified === false) {
+                toast.info(
+                    `Controller did not identify its firmware - using fallback firmware: ${controllerType}`,
+                    { position: 'bottom-right' },
+                );
+            }
+
             const machineProfile: MachineProfile = store.get(
                 'workspace.machineProfile',
             );
@@ -868,6 +890,7 @@ export function* initialize(): Generator<null, void, unknown> {
             reduxStore.dispatch(clearSpindles());
             // Reset homing run flag to prevent rapid position without running homing
             reduxStore.dispatch(resetHoming());
+            reduxStore.dispatch(clearControllerState());
             reduxStore.dispatch(closeConnection());
             // So a reconnect re-baselines cleanly from the next $I/NEWOPT response.
             accessoryBaselineConnected = {};
@@ -1270,6 +1293,8 @@ export function* initialize(): Generator<null, void, unknown> {
         },
     );
 
+    // the worker draws laser and spindle toolpaths differently (isLaser)
+    // so a loaded file has to be parsed again when the mode is toggled
     pubsub.subscribe('spindle:mode', () => {
         const state = reduxStore.getState();
         const content: string | undefined = _get(state, 'file.content');

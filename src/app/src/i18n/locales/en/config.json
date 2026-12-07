@@ -11,7 +11,7 @@
     },
     "firmwareFallback": {
       "label": "Firmware fallback",
-      "description": "The firmware gSender will resort to using if automatic detection fails."
+      "description": "gSender detects Grbl and grblHAL automatically. This firmware is only used if the controller never identifies itself on connect."
     },
     "baudRate": {
       "label": "Baud rate",

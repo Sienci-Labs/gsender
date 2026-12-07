@@ -37,6 +37,7 @@
     "sleep": "Ruhezustand",
     "alarm": "Alarm",
     "disconnected": "Getrennt",
+    "connecting": "Verbinden...",
     "toolChange": "Werkzeugwechsel",
     "door": "Tür"
   },

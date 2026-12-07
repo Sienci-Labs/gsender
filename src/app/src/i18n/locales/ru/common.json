@@ -37,6 +37,7 @@
     "sleep": "Сон",
     "alarm": "Тревога",
     "disconnected": "Отключено",
+    "connecting": "Подключение...",
     "toolChange": "Смена инструмента",
     "door": "Дверь"
   },
