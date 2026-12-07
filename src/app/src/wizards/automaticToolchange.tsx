@@ -26,7 +26,10 @@ import { getProbeSettings, getToolString } from 'app/lib/toolChangeUtils';
 import store from 'app/store';
 import { store as reduxStore } from 'app/store/redux';
 import get from 'lodash/get';
-import type { WizardInstructions } from './definitions';
+import type {
+    ToolchangeWizardOptions,
+    WizardInstructions,
+} from './definitions';
 
 // $132 is max z travel, if soft limits ($20) enabled we need to make sure probe distance will not exceed max limits
 const calculateMaxZProbeDistance = (_zProbeDistance = 30) => {
@@ -76,12 +79,12 @@ const getProbeInitialToolStep = () => [
     },
 ];
 
-const getMoveToToolchangePositionSubstep = () => ({
+const getMoveToToolchangePositionSubstep = (toolString?: string) => ({
     title: i18n.t('wizards:toolchange.changeTool'),
     description: () => (
         <div>
             {i18n.t('wizards:automaticToolchange.changeTool.description', {
-                tool: getToolString(),
+                tool: toolString ?? getToolString(),
             })}
         </div>
     ),
@@ -102,7 +105,10 @@ const getMoveToToolchangePositionSubstep = () => ({
     ],
 });
 
-const createWizard = (count: number): WizardInstructions => {
+const createWizard = (
+    count: number,
+    { toolString }: Pick<ToolchangeWizardOptions, 'toolString'> = {},
+): WizardInstructions => {
     const hasManualToolchangePosition = store.get(
         'workspace.toolChange.moveToManualPosition',
         false,
@@ -168,7 +174,7 @@ const createWizard = (count: number): WizardInstructions => {
                 ),
                 substeps: [
                     ...(hasManualToolchangePosition
-                        ? [getMoveToToolchangePositionSubstep()]
+                        ? [getMoveToToolchangePositionSubstep(toolString)]
                         : []),
                     {
                         title: i18n.t(
@@ -179,11 +185,17 @@ const createWizard = (count: number): WizardInstructions => {
                                 {hasManualToolchangePosition
                                     ? i18n.t(
                                           'wizards:automaticToolchange.measureNewTool.description',
-                                          { tool: getToolString() },
+                                          {
+                                              tool:
+                                                  toolString ?? getToolString(),
+                                          },
                                       )
                                     : i18n.t(
                                           'wizards:automaticToolchange.measureNewTool.descriptionWithSafety',
-                                          { tool: getToolString() },
+                                          {
+                                              tool:
+                                                  toolString ?? getToolString(),
+                                          },
                                       )}
                             </div>
                         ),

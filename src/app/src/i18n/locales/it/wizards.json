@@ -83,22 +83,37 @@
   "jobQueue": {
     "title": "Job Queue – File {{index}} of {{total}}",
     "fileLabel": "File {{index}}/{{total}}",
+    "introReferenceOnly": "Up first: file {{index}} of {{total}}, {{name}}. Using the bit that's already installed: set the Z reference, then confirm XY zero before it starts.",
+    "bitForFile": "the bit for {{name}}",
+    "firstFile": {
+      "title": "First Job Queue File",
+      "question": "Is the bit for {{name}} already installed?",
+      "questionBit": "Is the {{bit}} for {{name}} already installed?",
+      "content": "If it is, you only need to set the Z reference before the first file starts. Otherwise, run the full bit change routine.",
+      "confirm": "Set Z Reference Only",
+      "cancel": "Change Bit"
+    },
     "checkXY": {
       "title": "Check XY Zero",
       "moveTitle": "Move to XY Zero",
       "moveDescription": "Raise the bit to a safe height and move to X0 Y0, so you can check that it's over your XY origin.",
       "goToXY": "Go to XY Zero",
+      "goToXYButton": "Move",
       "skipMove": "Skip Move",
+      "skipMoveButton": "Skip",
       "confirmTitle": "Confirm XY Zero",
       "confirmDescription": "If the bit isn't over your XY origin, jog it into place and set XY zero here.",
       "confirm": "XY Zero Is Correct",
-      "setXY": "Set XY Zero Here"
+      "confirmButton": "Confirm",
+      "setXY": "Set XY Zero Here",
+      "setXYButton": "Set"
     },
     "start": {
       "title": "Start File",
       "substepTitle": "Start File {{index}} of {{total}}",
       "description": "Restores the job's spindle and modal state, then runs {{name}}.",
-      "action": "Start File"
+      "action": "Start File",
+      "button": "Start"
     },
     "installBitFor": "Next file: {{name}}. Install the {{bit}}.",
     "checkBitFor": "Next file: {{name}}. Check that the right bit is installed.",

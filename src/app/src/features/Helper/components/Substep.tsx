@@ -28,6 +28,7 @@ import Actions from './Actions';
 
 interface WizardAction {
     label: string;
+    buttonLabel?: string;
     gcodeLines: string[];
 }
 

@@ -87,12 +87,17 @@ import store from 'app/store';
 import { store as reduxStore } from 'app/store/redux';
 import type { WizardInstructions } from 'app/wizards/definitions';
 import { clearJobQueue } from 'app/store/redux/slices/jobQueue.slice';
+import automaticToolChange from 'app/wizards/automaticToolchange';
 import {
     adaptForJobQueue,
     getQueueComment,
     getQueueToolLabel,
+    getQueueToolString,
+    type JobQueueWizardInfo,
 } from 'app/wizards/jobQueueChange';
 import manualToolChange from 'app/wizards/manualToolchange';
+import probeToolLength from 'app/wizards/probeToolLength';
+import { showQueueFirstFilePrompt } from 'app/wizards/queueFirstFilePrompt';
 import semiautoToolChange from 'app/wizards/semiautoToolchange';
 import {
     setActiveVisualizeJobId,
@@ -967,25 +972,21 @@ export function* initialize(): Generator<null, void, unknown> {
             } else {
                 let title: string, instructions: WizardInstructions;
 
-                if (option === 'Standard Re-zero') {
-                    title = i18n.t('wizards:manualToolchange.title');
-                    instructions = manualToolChange();
-                } else if (option === 'Flexible Re-zero') {
-                    title = i18n.t('wizards:semiautoToolchange.title');
-                    instructions = semiautoToolChange(count as number);
-                } else if (option === 'Fixed Tool Sensor') {
-                    title = i18n.t('wizards:automaticToolchange.title');
-                    instructions = await determineFixedSensorInstructions(
-                        count as number,
-                        comment,
-                    );
-                } else {
+                if (
+                    option !== 'Standard Re-zero' &&
+                    option !== 'Flexible Re-zero' &&
+                    option !== 'Fixed Tool Sensor'
+                ) {
                     console.error('Invalid toolchange option passed');
                     return;
                 }
 
                 // Job queue file boundary: same wizard, reworded for the next
                 // file, with an XY zero check instead of the return move
+                let queueInfo: JobQueueWizardInfo | null = null;
+                // First file with its bit already installed: only take the Z
+                // reference, skipping the bit change
+                let referenceOnly = false;
                 if (context.queue) {
                     const { entries } = reduxStore.getState().jobQueue;
                     const index =
@@ -998,20 +999,70 @@ export function* initialize(): Generator<null, void, unknown> {
                         bitLabel: '',
                         toolNumber: null,
                     };
-                    const info = {
+                    queueInfo = {
                         entry,
                         index,
                         total: Math.max(entries.length, index),
                     };
-                    instructions = adaptForJobQueue(instructions, info);
-                    title = i18n.t('wizards:jobQueue.title', {
-                        index: info.index,
-                        total: info.total,
+
+                    if (index === 1) {
+                        const probeLengthOnly =
+                            option === 'Fixed Tool Sensor' &&
+                            store.get(
+                                'workspace.toolChange.firstToolBehaviour',
+                            ) === 'Always probe length only';
+                        referenceOnly =
+                            probeLengthOnly ||
+                            (await showQueueFirstFilePrompt(entry));
+                    }
+                }
+                const wizardOptions = queueInfo
+                    ? {
+                          toolString: getQueueToolString(queueInfo),
+                          referenceOnly,
+                      }
+                    : {};
+
+                if (option === 'Standard Re-zero') {
+                    title = i18n.t('wizards:manualToolchange.title');
+                    instructions = manualToolChange(wizardOptions);
+                } else if (option === 'Flexible Re-zero') {
+                    title = i18n.t('wizards:semiautoToolchange.title');
+                    instructions = semiautoToolChange(
+                        count as number,
+                        wizardOptions,
+                    );
+                } else {
+                    title = i18n.t('wizards:automaticToolchange.title');
+                    if (!queueInfo) {
+                        instructions = await determineFixedSensorInstructions(
+                            count as number,
+                            comment,
+                        );
+                    } else if (referenceOnly) {
+                        instructions = probeToolLength();
+                    } else {
+                        // The queue asked about the first bit already; skip
+                        // the first-tool setting's own prompt
+                        instructions = automaticToolChange(
+                            count as number,
+                            wizardOptions,
+                        );
+                    }
+                }
+
+                if (queueInfo) {
+                    instructions = adaptForJobQueue(instructions, queueInfo, {
+                        referenceOnly,
                     });
-                    payload.comment = getQueueComment(info);
+                    title = i18n.t('wizards:jobQueue.title', {
+                        index: queueInfo.index,
+                        total: queueInfo.total,
+                    });
+                    payload.comment = getQueueComment(queueInfo);
                     payload.context = {
                         ...context,
-                        queueLabel: getQueueToolLabel(info),
+                        queueLabel: getQueueToolLabel(queueInfo),
                     };
                 }
 
