@@ -96,12 +96,17 @@ const FLASH_MS = 700;
  * that span different column counts (the pendant's 4/4/3) still read cleanly.
  * A line that changes the group gets an orange wash and value, and a brief
  * flash as it lands.
+ *
+ * `detailed` (the pendant) is left-aligned with a plain-language meaning
+ * beside the code. `compact` (the desktop's status bar) keeps the original
+ * small centred label-over-code cell so all eleven groups fit in one strip.
  */
 export const ModalReadout: React.FC<{
     label: string;
     value: string;
-    meaning: string | null;
+    meaning?: string | null;
     changed: boolean;
+    variant?: 'detailed' | 'compact';
     /**
      * The card the wells sit on. On a raised card they darken it; on a card
      * that's already the darkest surface (the desktop's dark theme) there's
@@ -109,7 +114,16 @@ export const ModalReadout: React.FC<{
      */
     surface?: 'raised' | 'sunken';
     className?: string;
-}> = ({ label, value, meaning, changed, surface = 'raised', className }) => {
+}> = ({
+    label,
+    value,
+    meaning = null,
+    changed,
+    variant = 'detailed',
+    surface = 'raised',
+    className,
+}) => {
+    const compact = variant === 'compact';
     const flashRef = useRef<HTMLSpanElement>(null);
 
     // Flash each time a changed value lands, including stepping from one
@@ -133,7 +147,8 @@ export const ModalReadout: React.FC<{
         <div
             data-changed={changed || undefined}
             className={cn(
-                'relative flex min-w-0 flex-col rounded px-2 py-1',
+                'relative flex min-w-0 flex-col rounded',
+                compact ? 'items-center px-1 py-0.5' : 'px-2 py-1',
                 // Darkens whatever card it sits on, so it reads as recessed on
                 // both the desktop's and the pendant's card colours. Orange,
                 // not blue, when changed: the toolpath and controls around
@@ -153,21 +168,31 @@ export const ModalReadout: React.FC<{
                     className="pointer-events-none absolute inset-0 rounded bg-orange-500/30 opacity-0 dark:bg-yellow-400/25"
                 />
             )}
-            <span className="relative truncate text-[10px] uppercase leading-tight tracking-wide text-gray-500 dark:text-content-disabled">
+            <span
+                className={cn(
+                    'relative max-w-full truncate text-[10px] uppercase tracking-wide',
+                    compact
+                        ? 'text-gray-600 dark:text-content-muted'
+                        : 'leading-tight text-gray-500 dark:text-content-disabled',
+                )}
+            >
                 {label}
             </span>
-            <span className="relative flex min-w-0 items-baseline gap-1.5">
+            <span className="relative flex min-w-0 max-w-full items-baseline gap-1.5">
                 <span
                     className={cn(
-                        'shrink-0 font-mono text-[15px] leading-tight tabular-nums',
+                        'shrink-0 font-mono tabular-nums',
+                        compact ? 'text-sm' : 'text-[15px] leading-tight',
                         changed
                             ? 'font-bold text-orange-600 dark:text-yellow-300'
-                            : 'font-semibold text-gray-800 dark:text-content-primary',
+                            : compact
+                              ? 'text-gray-700 dark:text-content-secondary'
+                              : 'font-semibold text-gray-800 dark:text-content-primary',
                     )}
                 >
                     {value}
                 </span>
-                {meaning && (
+                {!compact && meaning && (
                     <span className="truncate text-[11px] leading-tight text-gray-500 dark:text-content-muted">
                         {meaning}
                     </span>

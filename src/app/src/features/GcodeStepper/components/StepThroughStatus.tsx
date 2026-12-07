@@ -27,7 +27,7 @@ import { cn } from 'app/lib/utils';
 import { Eye, EyeOff } from 'lucide-react';
 import type React from 'react';
 import type { LineModalState, StepPosition } from '../definitions';
-import ModalReadout, { modalMeaning } from './ModalReadout';
+import ModalReadout from './ModalReadout';
 
 const MM_PER_INCH = 25.4;
 
@@ -195,13 +195,13 @@ export const StepThroughStatus: React.FC<StepThroughStatusProps> = ({
                         —
                     </span>
                 ) : (
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-1">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1">
                         {MODAL_LABELS.map(([key, label]) => (
                             <ModalReadout
                                 key={key}
                                 label={translateKey(label)}
                                 value={current[key]}
-                                meaning={modalMeaning(key, current, t)}
+                                variant="compact"
                                 surface="sunken"
                                 changed={
                                     previous !== null &&
