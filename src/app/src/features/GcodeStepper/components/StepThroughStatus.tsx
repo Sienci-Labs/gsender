@@ -27,6 +27,7 @@ import { cn } from 'app/lib/utils';
 import { Eye, EyeOff } from 'lucide-react';
 import type React from 'react';
 import type { LineModalState, StepPosition } from '../definitions';
+import ModalReadout, { modalMeaning } from './ModalReadout';
 
 const MM_PER_INCH = 25.4;
 
@@ -82,50 +83,8 @@ const AxisReadout: React.FC<{ label: string; value: string }> = ({
     </div>
 );
 
-/**
- * One modal group. `changed` marks a value this line actually altered, so
- * stepping onto a toolchange or a feed change is visible at a glance.
- */
-const ModalCell: React.FC<{
-    label: string;
-    value: string;
-    changed: boolean;
-}> = ({ label, value, changed }) => (
-    <div
-        className={cn(
-            'flex flex-col items-center rounded border px-1 py-0.5 transition-colors',
-            // The whole cell lights up, not just the value — a single bolded code
-            // among eleven is easy to miss while stepping.
-            changed
-                ? 'border-blue-500 bg-blue-500/20'
-                : 'border-gray-200 dark:border-outline/70',
-        )}
-    >
-        <span
-            className={cn(
-                'text-[10px] uppercase tracking-wide',
-                changed
-                    ? 'text-blue-700 dark:text-blue-200'
-                    : 'text-gray-600 dark:text-content-muted',
-            )}
-        >
-            {label}
-        </span>
-        <span
-            className={cn(
-                'font-mono text-sm tabular-nums',
-                changed
-                    ? 'font-bold text-blue-700 dark:text-blue-200'
-                    : 'text-gray-700 dark:text-content-secondary',
-            )}
-        >
-            {value}
-        </span>
-    </div>
-);
-
 /** A number the file may never have set — NaN and null both mean "unset". */
-const isSet = (value: number | null | undefined): value is number =>
+export const isSet = (value: number | null | undefined): value is number =>
     value !== null && value !== undefined && Number.isFinite(value);
 
 // Feed/speed can arrive with long float-conversion tails (e.g. an imperial
@@ -141,7 +100,7 @@ const roundModalNumber = (value: number): number => Number(value.toFixed(2));
  * `M5 M9 T0 F0 S0` at power-on. Substituting those keeps every group present
  * instead of having cells appear and disappear as the file progresses.
  */
-function grblModals(state: LineModalState | null) {
+export function grblModals(state: LineModalState | null) {
     if (!state) {
         return null;
     }
@@ -161,9 +120,9 @@ function grblModals(state: LineModalState | null) {
     };
 }
 
-type GrblModals = NonNullable<ReturnType<typeof grblModals>>;
+export type GrblModals = NonNullable<ReturnType<typeof grblModals>>;
 
-const MODAL_LABELS: [keyof GrblModals, string][] = [
+export const MODAL_LABELS: [keyof GrblModals, string][] = [
     ['motion', tk('workspace:gcodeStepper.modals.motion')],
     ['coordinateSystem', tk('workspace:gcodeStepper.modals.wcs')],
     ['plane', tk('workspace:gcodeStepper.modals.plane')],
@@ -236,12 +195,14 @@ export const StepThroughStatus: React.FC<StepThroughStatusProps> = ({
                         —
                     </span>
                 ) : (
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-1">
                         {MODAL_LABELS.map(([key, label]) => (
-                            <ModalCell
+                            <ModalReadout
                                 key={key}
                                 label={translateKey(label)}
                                 value={current[key]}
+                                meaning={modalMeaning(key, current, t)}
+                                surface="sunken"
                                 changed={
                                     previous !== null &&
                                     previous[key] !== current[key]

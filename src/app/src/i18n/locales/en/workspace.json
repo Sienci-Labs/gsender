@@ -254,7 +254,32 @@
     "workPosition": "Position (Work, {{units}})",
     "modalsLabel": "Modals",
     "showPriorLines": "Show prior lines",
-    "hidePriorLines": "Hide prior lines"
+    "hidePriorLines": "Hide prior lines",
+    "meaning": {
+      "rapid": "Rapid",
+      "linear": "Linear",
+      "arcCw": "Arc CW",
+      "arcCcw": "Arc CCW",
+      "planeXY": "XY",
+      "planeXZ": "XZ",
+      "planeYZ": "YZ",
+      "inches": "Inches",
+      "millimetres": "mm",
+      "absolute": "Absolute",
+      "incremental": "Incremental",
+      "inverseTime": "Inverse time",
+      "perMinute": "Per min",
+      "clockwise": "CW",
+      "counterClockwise": "CCW",
+      "off": "Off",
+      "mist": "Mist",
+      "flood": "Flood",
+      "workOffset": "P{{slot}}",
+      "noTool": "None",
+      "inPerMin": "in/min",
+      "mmPerMin": "mm/min",
+      "rpm": "RPM"
+    }
   },
   "jobControl": {
     "atcValidation": {
