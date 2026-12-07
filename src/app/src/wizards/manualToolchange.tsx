@@ -22,9 +22,13 @@
  */
 import { i18n } from 'app/i18n';
 import { getProbeSettings, getToolString } from 'app/lib/toolChangeUtils';
-import type { WizardInstructions } from './definitions';
+import type {
+    ToolchangeWizardOptions,
+    WizardInstructions,
+    WizardStep,
+} from './definitions';
 
-const createWizard = (): WizardInstructions => ({
+const buildWizard = (toolString?: string): WizardInstructions => ({
     intro: {
         icon: 'fas fa-caution',
         description: i18n.t('wizards:toolchange.intro'),
@@ -72,7 +76,7 @@ const createWizard = (): WizardInstructions => ({
                         i18n.t(
                             'wizards:manualToolchange.changeBit.description',
                             {
-                                tool: getToolString(),
+                                tool: toolString ?? getToolString(),
                             },
                         ),
                     overlay: false,
@@ -147,5 +151,20 @@ const createWizard = (): WizardInstructions => ({
         },
     ],
 });
+
+const createWizard = ({
+    toolString,
+    referenceOnly = false,
+}: ToolchangeWizardOptions = {}): WizardInstructions => {
+    const wizard = buildWizard(toolString);
+    if (referenceOnly) {
+        // Drop "Starting Off" (safety + bit change); keep Reset Z and Resume
+        wizard.steps = wizard.steps.filter(
+            (step: WizardStep) =>
+                !step.substeps.some((substep) => substep.toolBanner),
+        );
+    }
+    return wizard;
+};
 
 export default createWizard;

@@ -80,6 +80,7 @@ import { dispatchCommand } from "../shared/commands";
 import {
 	GRBL,
 	GRBL_ACTIVE_STATE_ALARM,
+	GRBL_ACTIVE_STATE_CHECK,
 	GRBL_ACTIVE_STATE_HOLD,
 	GRBL_ACTIVE_STATE_HOME,
 	GRBL_ACTIVE_STATE_IDLE,
@@ -172,7 +173,11 @@ class GrblController {
 
 	timePaused = null;
 
-	waitingForStatus = false;
+	// $$ is waiting for a machine state that accepts $ commands
+	initPending = false;
+
+	// $$ has been sent for this connection (or since the last reset)
+	settingsRequested = false;
 
 	actionMask = {
 		queryParserState: {
@@ -808,7 +813,6 @@ class GrblController {
 			const { raw } = data;
 			if (raw) {
 				this.ready = true;
-				this.waitingForStatus = false;
 			}
 
 			// feed() already swallows everything; this is the second belt so a
@@ -821,12 +825,8 @@ class GrblController {
 		});
 
 		this.runner.on("status", (res) => {
-			if (
-				!this.runner.hasSettings() &&
-				res.activeState === GRBL_ACTIVE_STATE_IDLE
-			) {
-				this.initialized = true;
-				this.initController();
+			if (this.initPending && this.canRunStartupCommands()) {
+				this.requestInit();
 			}
 
 			if (this.homingStarted) {
@@ -854,18 +854,6 @@ class GrblController {
 			if (this.actionMask.replyStatusReport) {
 				this.actionMask.replyStatusReport = false;
 				this.emit("serialport:read", res.raw);
-			}
-
-			if (this.waitingForStatus) {
-				this.ready = true;
-				this.waitingForStatus = false;
-				if (res.activeState === GRBL_ACTIVE_STATE_ALARM) {
-					log.debug("System is alarm locked. Soft resetting");
-					this.write("\x18");
-				} else {
-					log.debug("Status found. Getting version info");
-					this.write("$I");
-				}
 			}
 
 			// Check if the receive buffer is available in the status report
@@ -1194,12 +1182,11 @@ class GrblController {
 			// Clear sender - for physical buttons
 			//this.sender.unload();
 
-			//Init if no settings or not initialized
-			if (!this.initialized || !this.runner.hasSettings()) {
-				this.initialized = true;
-
-				// Initialize controller
-				this.initController();
+			// A reset: settings may have changed (e.g. $RST), so ask again once
+			// the controller accepts $ commands.
+			if (!this.runner.hasSettings()) {
+				this.settingsRequested = false;
+				this.requestInit();
 			}
 		});
 
@@ -1365,12 +1352,40 @@ class GrblController {
 		// Load file if it exists in CNC engine (AKA it was loaded before connection
 	}
 
+	// Grbl 1.1 rejects $ commands (error:8) outside Idle, Alarm and Check.
+	canRunStartupCommands() {
+		const activeState = _.get(this.runner, "state.status.activeState");
+		return (
+			activeState === GRBL_ACTIVE_STATE_IDLE ||
+			activeState === GRBL_ACTIVE_STATE_ALARM ||
+			activeState === GRBL_ACTIVE_STATE_CHECK
+		);
+	}
+
+	// Send $$ now if the machine state allows it, otherwise once a status
+	// report says it does. At most once per connection/reset.
+	requestInit() {
+		this.initialized = true;
+		if (this.settingsRequested) {
+			return;
+		}
+		if (!this.canRunStartupCommands()) {
+			this.initPending = true;
+			return;
+		}
+		this.initPending = false;
+		this.settingsRequested = true;
+		this.initController();
+	}
+
 	async initController() {
 		// $13=0 (report in mm)
 		// $13=1 (report in inches)
 		this.writeln("$$");
 		await delay(50);
-		this.event.trigger(CONTROLLER_READY);
+		if (this.event) {
+			this.event.trigger(CONTROLLER_READY);
+		}
 	}
 
 	populateContext(context = {}) {
@@ -1560,7 +1575,9 @@ class GrblController {
 		};
 	}
 
-	open(port, baudrate, refresh, callback = noop) {
+	// detection: Connection's firmware detection result for a fresh open; its
+	// lines (banner, status report) are replayed so they are not lost.
+	open(port, baudrate, refresh, callback = noop, detection = null) {
 		if (!refresh) {
 			this.connection.on("data", this.connectionEventListener.data);
 			this.connection.on("close", this.connectionEventListener.close);
@@ -1584,18 +1601,16 @@ class GrblController {
 		// Clear action values
 		this.clearActionValues();
 
-		// set timeout to wait for connection
-		this.waitForInfo();
-	}
+		// No soft reset here: firmware detection already established the board
+		// is responsive (or sent its one reset if it was silent), and a reset
+		// on connect would abort a running job.
+		this.initialized = false;
+		this.settingsRequested = false;
+		this.initPending = true;
+		const lines = (detection && detection.lines) || [];
+		lines.forEach((line) => this.runner.parse(line));
 
-	waitForInfo() {
-		// We need to query version after waiting for connection, so wait 0.5 seconds and query $I
-		// We set controller ready if version found
-		setTimeout(() => {
-			if (!this.ready && this.connection) {
-				this.write("\x18");
-			}
-		}, 500);
+		this.requestInit();
 	}
 
 	close(callback, currentLineRunning) {
@@ -1624,6 +1639,8 @@ class GrblController {
 
 		// Clear initialized flag
 		this.initialized = false;
+		this.initPending = false;
+		this.settingsRequested = false;
 
 		// Flush any open plugin blocks with complete:false, so a subscriber that
 		// was waiting on a block the disconnect made impossible to finish gets a
@@ -1648,7 +1665,7 @@ class GrblController {
 	}
 
 	isOpen() {
-		return this.connection && this.connection.isOpen;
+		return !!this.connection && !!this.connection.isOpen();
 	}
 
 	isClose() {

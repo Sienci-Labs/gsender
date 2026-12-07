@@ -1,7 +1,7 @@
 import { usePostHog } from '@posthog/react';
 import { Button } from 'app/components/shadcn/Button';
-import { LASER_MODE } from 'app/constants';
 import { i18n, useAppTranslation } from 'app/i18n';
+import { isLaserMode } from 'app/lib/laserMode';
 import { getZUpTravel } from 'app/lib/SoftLimits.js';
 import { toast } from 'app/lib/toaster';
 import store from 'app/store';
@@ -46,8 +46,7 @@ export const runOutline = (
                 'widgets.spindle.laser.laserOnOutline',
                 false,
             );
-            const spindleMode = store.get('widgets.spindle.mode');
-            const isLaser = laserOnOutline && spindleMode === LASER_MODE;
+            const isLaser = laserOnOutline && isLaserMode();
             const outlineSpeed = store.get('workspace.outlineSpeed', null);
             const settings = get(
                 reduxStore.getState(),

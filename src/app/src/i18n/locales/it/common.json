@@ -37,6 +37,7 @@
     "sleep": "Sospensione",
     "alarm": "Allarme",
     "disconnected": "Disconnesso",
+    "connecting": "Connessione...",
     "toolChange": "Cambio utensile",
     "door": "Sportello"
   },

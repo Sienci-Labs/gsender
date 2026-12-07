@@ -35,6 +35,7 @@ import { useSelector } from 'react-redux';
 
 interface WizardAction {
     label: string;
+    buttonLabel?: string;
     gcodeLines: string[];
 }
 
@@ -291,7 +292,8 @@ const Actions = ({ actions = [], stepIndex, substepIndex }: ActionsProps) => {
                                                 onClick={cbWithCompletion}
                                                 className="ml-3 shrink-0 text-sm font-medium px-3 py-1 rounded bg-blue-600 dark:bg-blue-700 hover:bg-blue-700 dark:hover:bg-blue-600 text-white disabled:opacity-35 disabled:pointer-events-none transition-colors"
                                             >
-                                                {t('helper:wizard.run')}
+                                                {action.buttonLabel ??
+                                                    t('helper:wizard.run')}
                                             </button>
                                         </div>
                                         {tooltip?.index === index && (

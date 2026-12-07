@@ -37,6 +37,7 @@
     "sleep": "Sleep",
     "alarm": "Alarm",
     "disconnected": "Disconnected",
+    "connecting": "Connecting...",
     "toolChange": "Tool Change",
     "door": "Door"
   },

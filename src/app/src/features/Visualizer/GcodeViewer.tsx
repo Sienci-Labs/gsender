@@ -56,7 +56,6 @@ import {
     GRBL_ACTIVE_STATE_CHECK,
     GRBL_ACTIVE_STATE_RUN,
     GRBLHAL,
-    LASER_MODE,
     MARLIN,
     METRIC_UNITS,
     OUTLINE_MODE_RAPIDLESS_SQUARE,
@@ -1427,8 +1426,7 @@ class GcodeViewer extends Component<Props> {
                 'widgets.spindle.laser.laserOnOutline',
                 false,
             );
-            const spindleMode = store.get('widgets.spindle.mode');
-            const isLaser = laserOnOutline && spindleMode === LASER_MODE;
+            const isLaser = laserOnOutline && isLaserMode();
 
             const outlineMode = store.get('workspace.outlineMode', 'Detailed');
             const outlineSpeed = store.get('workspace.outlineSpeed', null);

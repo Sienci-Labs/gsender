@@ -112,6 +112,17 @@ You can both run gSender locally using the public code-base as well as compile i
 <details>
 <summary>Expand to see all version notes</summary>
 
+### 1.6.6 (December 2, 2026)
+- Probe corner returns and again persists across runs
+- Fixed dependency issue breaking auto reconnect functionality
+- Firmware settings now have minimum and maximum values, preventing you from setting an out-of-bounds value
+- The diagnostics PDF has an improved layout when displaying the config settings
+- Park, Go To Location, Quick Movement, and the TLS manual tool change position now raise Z by the pull-off distance ($27) when the $22 bit 3 is off, instead of a fixed Z-1
+- An issue with unit conversion on manual and semi-automatic tool change when $13 is enabled
+- The diagnostics PDF was reporting stale firmware values previously
+- An issue with surfacing plunging into the board when selecting the center start position has been resolved by running the Z retraction move before the X and Y axis move to the starting position
+- General bug fixes and stability improvements
+
 ### 1.6.4 (September 15, 2026)
 - Removed corner selection on probing feature entirely.  All corners have been reset to bottom left.
 - Flexible tool change routine again working as expected and not just silently completing each step.

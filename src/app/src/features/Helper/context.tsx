@@ -126,6 +126,7 @@ const initialAPI: {
         toolBanner?: boolean;
         actions?: {
             label: string;
+            buttonLabel?: string;
             gcodeLines?: string[];
             cb?: () => void;
         }[];

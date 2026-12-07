@@ -34,7 +34,6 @@ import {
 import { useAppTranslation } from 'app/i18n';
 import cx from 'classnames';
 import get from 'lodash/get';
-import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import {
     GRBL_ACTIVE_STATE_ALARM,
@@ -85,11 +84,10 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
 }) => {
     const isPortOpen = isConnected || !!port;
     const { t } = useAppTranslation();
-    const [hasFreshControllerState, setHasFreshControllerState] = useState(
-        isPortOpen && !!activeState,
-    );
-    const displayActiveState =
-        isPortOpen && hasFreshControllerState ? activeState : null;
+    // Redux controller state is cleared on serialport:open/close, so any
+    // activeState present while the port is open belongs to this session.
+    const displayActiveState = isPortOpen ? activeState : null;
+    const isAwaitingFirstStatus = isPortOpen && !activeState;
 
     // A plugin-asserted busy latch shows a stable label across the whole operation
     // instead of letting the pill alternate "Running"/label as the feeder drains
@@ -102,37 +100,6 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
             displayActiveState === GRBL_ACTIVE_STATE_RUN ||
             displayActiveState === GRBL_ACTIVE_STATE_JOG ||
             displayActiveState === GRBL_ACTIVE_STATE_CHECK);
-
-    useEffect(() => {
-        if (!isPortOpen) {
-            setHasFreshControllerState(false);
-        }
-    }, [isPortOpen]);
-
-    useEffect(() => {
-        const handlePortOpen = () => {
-            setHasFreshControllerState(false);
-        };
-        const handlePortClose = () => {
-            setHasFreshControllerState(false);
-        };
-        const handleControllerState = () => {
-            setHasFreshControllerState(true);
-        };
-
-        controller.addListener('serialport:open', handlePortOpen);
-        controller.addListener('serialport:close', handlePortClose);
-        controller.addListener('controller:state', handleControllerState);
-
-        return () => {
-            controller.removeListener('serialport:open', handlePortOpen);
-            controller.removeListener('serialport:close', handlePortClose);
-            controller.removeListener(
-                'controller:state',
-                handleControllerState,
-            );
-        };
-    }, []);
 
     const unlock = (): void => {
         if (displayActiveState === GRBL_ACTIVE_STATE_ALARM) {
@@ -271,7 +238,9 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
                         </>
                     ) : (
                         <h1 className="flex w-full font-light text-3xl max-sm:text-base mb-1 justify-center">
-                            {t('common:machineState.disconnected')}
+                            {isAwaitingFirstStatus
+                                ? t('common:machineState.connecting')
+                                : t('common:machineState.disconnected')}
                         </h1>
                     )}
                 </div>

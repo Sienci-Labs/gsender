@@ -71,6 +71,20 @@ export const getQueueToolLabel = ({
         ? `T${entry.toolNumber}`
         : i18n.t('wizards:jobQueue.fileLabel', { index, total });
 
+/**
+ * What the bit change text calls the next bit. A queue boundary isn't an M6,
+ * so the controller's modal tool (what the wizards normally show) is stale.
+ */
+export const getQueueToolString = ({ entry }: JobQueueWizardInfo): string => {
+    if (entry.toolNumber !== null && entry.toolNumber !== undefined) {
+        return `T${entry.toolNumber}`;
+    }
+    return (
+        entry.bitLabel ||
+        i18n.t('wizards:jobQueue.bitForFile', { name: entry.name })
+    );
+};
+
 export const getQueueComment = ({ entry }: JobQueueWizardInfo): string =>
     [entry.name, entry.bitLabel].filter(Boolean).join('\n');
 
@@ -93,6 +107,9 @@ const getXYCheckStep = (): WizardStep => ({
             actions: [
                 {
                     label: i18n.t('wizards:jobQueue.checkXY.goToXY'),
+                    buttonLabel: i18n.t(
+                        'wizards:jobQueue.checkXY.goToXYButton',
+                    ),
                     gcodeLines: [
                         '(Job queue: moving to XY zero)',
                         'G21',
@@ -102,6 +119,9 @@ const getXYCheckStep = (): WizardStep => ({
                 },
                 {
                     label: i18n.t('wizards:jobQueue.checkXY.skipMove'),
+                    buttonLabel: i18n.t(
+                        'wizards:jobQueue.checkXY.skipMoveButton',
+                    ),
                     gcodeLines: ['(Job queue: XY zero move skipped)'],
                 },
             ],
@@ -113,10 +133,14 @@ const getXYCheckStep = (): WizardStep => ({
             actions: [
                 {
                     label: i18n.t('wizards:jobQueue.checkXY.confirm'),
+                    buttonLabel: i18n.t(
+                        'wizards:jobQueue.checkXY.confirmButton',
+                    ),
                     gcodeLines: ['(Job queue: XY zero confirmed)'],
                 },
                 {
                     label: i18n.t('wizards:jobQueue.checkXY.setXY'),
+                    buttonLabel: i18n.t('wizards:jobQueue.checkXY.setXYButton'),
                     gcodeLines: [
                         '(Job queue: setting XY zero)',
                         'G10 L20 P0 X0 Y0',
@@ -146,6 +170,7 @@ const getStartFileStep = ({
             actions: [
                 {
                     label: i18n.t('wizards:jobQueue.start.action'),
+                    buttonLabel: i18n.t('wizards:jobQueue.start.button'),
                     gcodeLines: [
                         '(Job queue: starting next file)',
                         // No return move: the next file starts from its own
@@ -167,10 +192,13 @@ const getStartFileStep = ({
  * - the bit-change substeps say which file is next and which bit it wants
  * - the final "resume job" step, which returns to where the job paused, is
  *   replaced by an XY zero check and a "start file" step
+ * `referenceOnly` marks a base built without the bit change (first file, bit
+ * already installed); only the intro changes.
  */
 export const adaptForJobQueue = (
     base: WizardInstructions,
     info: JobQueueWizardInfo,
+    { referenceOnly = false }: { referenceOnly?: boolean } = {},
 ): WizardInstructions => {
     const { entry, index, total } = info;
     const nextFileText = entry.bitLabel
@@ -203,11 +231,16 @@ export const adaptForJobQueue = (
         ...base,
         intro: {
             ...base.intro,
-            description: i18n.t('wizards:jobQueue.intro', {
-                index,
-                total,
-                name: entry.name,
-            }),
+            description: i18n.t(
+                referenceOnly
+                    ? 'wizards:jobQueue.introReferenceOnly'
+                    : 'wizards:jobQueue.intro',
+                {
+                    index,
+                    total,
+                    name: entry.name,
+                },
+            ),
         },
         steps: [...steps, getXYCheckStep(), getStartFileStep(info)],
     };

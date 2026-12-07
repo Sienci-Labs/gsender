@@ -24,7 +24,10 @@ import { i18n } from 'app/i18n';
 import { getProbeSettings, getToolString } from 'app/lib/toolChangeUtils';
 import { store as reduxStore } from 'app/store/redux';
 import get from 'lodash/get';
-import type { WizardInstructions } from './definitions';
+import type {
+    ToolchangeWizardOptions,
+    WizardInstructions,
+} from './definitions';
 
 const getMoveAmount = () => {
     const $13 = get(
@@ -92,7 +95,12 @@ const getProbeInitialToolStep = () => [
     },
 ];
 
-const createWizard = (count: number): WizardInstructions => {
+const createWizard = (
+    count: number,
+    { toolString, referenceOnly = false }: ToolchangeWizardOptions = {},
+): WizardInstructions => {
+    // Reference only: probe the installed bit to record its offset, no change
+    const probeInitialTool = count === 1 || referenceOnly;
     return {
         intro: {
             icon: 'fas fa-caution',
@@ -132,7 +140,7 @@ const createWizard = (count: number): WizardInstructions => {
                         title: i18n.t('wizards:toolchange.safetyFirst'),
                         description: () => (
                             <div>
-                                {count === 1
+                                {probeInitialTool
                                     ? i18n.t(
                                           'wizards:semiautoToolchange.safetyFirst.descriptionProbeLocation',
                                       )
@@ -145,54 +153,61 @@ const createWizard = (count: number): WizardInstructions => {
                     },
                 ],
             },
-            ...(count === 1 ? getProbeInitialToolStep() : []),
-            {
-                title: i18n.t('wizards:toolchange.probeNewTool'),
-                substeps: [
-                    {
-                        title: i18n.t('wizards:toolchange.changeTool'),
-                        description: () => {
-                            const values = {
-                                tool: getToolString(),
-                                amount: getMoveAmount(),
-                            };
+            ...(probeInitialTool ? getProbeInitialToolStep() : []),
+            // Reference only: the installed bit stays, so no change/re-probe
+            ...(referenceOnly
+                ? []
+                : [
+                      {
+                          title: i18n.t('wizards:toolchange.probeNewTool'),
+                          substeps: [
+                              {
+                                  title: i18n.t(
+                                      'wizards:toolchange.changeTool',
+                                  ),
+                                  description: () => {
+                                      const values = {
+                                          tool: toolString ?? getToolString(),
+                                          amount: getMoveAmount(),
+                                      };
 
-                            return (
-                                <div>
-                                    {count === 1
-                                        ? i18n.t(
-                                              'wizards:semiautoToolchange.changeTool.descriptionFirst',
-                                              values,
-                                          )
-                                        : i18n.t(
-                                              'wizards:semiautoToolchange.changeTool.description',
-                                              values,
-                                          )}
-                                </div>
-                            );
-                        },
-                        overlay: false,
-                        toolBanner: true,
-                        actions: [
-                            {
-                                label: i18n.t(
-                                    'wizards:toolchange.probeChangedTool',
-                                ),
-                                gcodeLines: [
-                                    'G91 G21',
-                                    'G38.2 Z-[global.toolchange.PROBE_DISTANCE] F[global.toolchange.PROBE_FEEDRATE]',
-                                    'G0 Z[global.toolchange.RETRACT]',
-                                    'G38.2 Z-15 F[global.toolchange.PROBE_SLOW_FEEDRATE]',
-                                    '(Set Z to Tool offset and wait)',
-                                    'G4 P0.3',
-                                    'G10 L20 P0 Z[global.toolchange.TOOL_OFFSET]',
-                                    'G0 Z[global.toolchange.RETRACT]',
-                                ],
-                            },
-                        ],
-                    },
-                ],
-            },
+                                      return (
+                                          <div>
+                                              {count === 1
+                                                  ? i18n.t(
+                                                        'wizards:semiautoToolchange.changeTool.descriptionFirst',
+                                                        values,
+                                                    )
+                                                  : i18n.t(
+                                                        'wizards:semiautoToolchange.changeTool.description',
+                                                        values,
+                                                    )}
+                                          </div>
+                                      );
+                                  },
+                                  overlay: false,
+                                  toolBanner: true,
+                                  actions: [
+                                      {
+                                          label: i18n.t(
+                                              'wizards:toolchange.probeChangedTool',
+                                          ),
+                                          gcodeLines: [
+                                              'G91 G21',
+                                              'G38.2 Z-[global.toolchange.PROBE_DISTANCE] F[global.toolchange.PROBE_FEEDRATE]',
+                                              'G0 Z[global.toolchange.RETRACT]',
+                                              'G38.2 Z-15 F[global.toolchange.PROBE_SLOW_FEEDRATE]',
+                                              '(Set Z to Tool offset and wait)',
+                                              'G4 P0.3',
+                                              'G10 L20 P0 Z[global.toolchange.TOOL_OFFSET]',
+                                              'G0 Z[global.toolchange.RETRACT]',
+                                          ],
+                                      },
+                                  ],
+                              },
+                          ],
+                      },
+                  ]),
             {
                 title: i18n.t('wizards:toolchange.resumeJob'),
                 substeps: [
