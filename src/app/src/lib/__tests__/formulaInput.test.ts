@@ -1,4 +1,8 @@
-import { formatFormula, toFormulaInput } from 'app/lib/formulaInput';
+import {
+    formatFormula,
+    nudgeNumber,
+    toFormulaInput,
+} from 'app/lib/formulaInput';
 
 describe('formatFormula', () => {
     it.each([
@@ -23,7 +27,8 @@ describe('formatFormula', () => {
 describe('toFormulaInput', () => {
     it.each([
         // [next, previous, caret, expected text, expected caret]
-        ['=', '165.59', 1, '= 165.59', 8],
+        // "=" over a selected value replaces it
+        ['=', '165.59', 1, '= ', 2],
         ['=', '', 1, '= ', 2],
         ['=50+100', '', 7, '= 50 + 100', 10],
         ['165.59+', '165.59', 7, '= 165.59 + ', 11],
@@ -58,5 +63,21 @@ describe('toFormulaInput', () => {
         ['= 50', '= 50 '],
     ])('"%s" (was "%s") stays as typed', (next, previous) => {
         expect(toFormulaInput(next, previous, next.length)).toBeNull();
+    });
+});
+
+describe('nudgeNumber', () => {
+    it.each([
+        ['12.30', 1, '13.30'],
+        ['12.30', -1, '11.30'],
+        ['5', 1, '6'],
+        ['0.50', -1, '-0.50'],
+        ['-1.00', 1, '0.00'],
+    ])('%s %+d -> %s', (text, delta, expected) => {
+        expect(nudgeNumber(text, delta)).toBe(expected);
+    });
+
+    it.each(['', '= 50 + 1', 'abc'])('leaves "%s" alone', (text) => {
+        expect(nudgeNumber(text, 1)).toBeNull();
     });
 });

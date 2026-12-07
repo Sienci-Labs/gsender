@@ -1,10 +1,8 @@
 import { type RefObject, useLayoutEffect, useState } from 'react';
 
-/**
- * Shrinks an input's font size so its text fits inside the field instead of
- * overflowing it. Returns the font size (px) to apply; it stays at maxPx
- * while the text fits and never goes below minPx.
- */
+// Shrinks an input's font size so its text fits inside the field instead of
+// overflowing it. Returns the font size (px) to apply; it stays at maxPx
+// while the text fits and never goes below minPx.
 export function useFitFontSize(
     ref: RefObject<HTMLInputElement>,
     text: string,

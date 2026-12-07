@@ -1,14 +1,12 @@
-/**
- * Small, safe arithmetic evaluator for numeric input fields.
- *
- * Like a spreadsheet, a value starting with "=" is treated as a formula:
- *   "=50 + 100"      -> 150
- *   "=(10 - 4) / 2"  -> 3
- *   "=2^3 * -1"      -> -8
- *
- * Supports + - * / ^ (power), parentheses, unary +/- and decimals.
- * Never uses eval/Function, so arbitrary code can't be run from an input.
- */
+// Small, safe arithmetic evaluator for numeric input fields.
+//
+// Like a spreadsheet, a value starting with "=" is treated as a formula:
+//   "=50 + 100"      -> 150
+//   "=(10 - 4) / 2"  -> 3
+//   "=2^3 * -1"      -> -8
+//
+// Supports + - * / ^ (power), parentheses, unary +/- and decimals.
+// Never uses eval/Function, so arbitrary code can't be run from an input.
 
 export const MATH_PREFIX = '=';
 
@@ -16,8 +14,8 @@ export function isMathExpression(value: unknown): boolean {
     return typeof value === 'string' && value.trimStart().startsWith('=');
 }
 
-/** The expression without its leading "=". */
-export function stripMathPrefix(value: string): string {
+// The expression without its leading "=".
+function stripMathPrefix(value: string): string {
     return value.trimStart().replace(/^=/, '');
 }
 
@@ -77,14 +75,12 @@ function tokenize(input: string): Token[] | null {
     return tokens;
 }
 
-/**
- * Recursive descent parser:
- *   expr   := term (('+' | '-') term)*
- *   term   := unary (('*' | '/') unary)*
- *   unary  := ('+' | '-') unary | power
- *   power  := atom ('^' unary)?
- *   atom   := number | '(' expr ')'
- */
+// Recursive descent parser:
+//   expr   := term (('+' | '-') term)*
+//   term   := unary (('*' | '/') unary)*
+//   unary  := ('+' | '-') unary | power
+//   power  := atom ('^' unary)?
+//   atom   := number | '(' expr ')'
 function parse(tokens: Token[]): number | null {
     let pos = 0;
     const peek = () => tokens[pos];
@@ -159,13 +155,21 @@ function parse(tokens: Token[]): number | null {
     }
 }
 
-/** Results are kept to this many decimal places, e.g. =10/3 -> 3.333 */
-export const MATH_DECIMALS = 3;
+// The largest value a controller can report back. grblHAL prints the whole
+// number part of positions and offsets as a 32-bit unsigned integer, so
+// anything bigger comes back capped at 4294967295 and the controller and
+// gSender would show different values.
+export const MAX_REPORTABLE_VALUE = 4294967295;
 
-/**
- * Rounds to MATH_DECIMALS places, which also clears floating point noise
- * such as 0.1 + 0.2 = 0.30000000000000004.
- */
+export function isReportable(n: number): boolean {
+    return Number.isFinite(n) && Math.abs(n) <= MAX_REPORTABLE_VALUE;
+}
+
+// Results are kept to this many decimal places, e.g. =10/3 -> 3.333
+const MATH_DECIMALS = 3;
+
+// Rounds to MATH_DECIMALS places, which also clears floating point noise
+// such as 0.1 + 0.2 = 0.30000000000000004.
 function tidy(n: number): number {
     const factor = 10 ** MATH_DECIMALS;
     // toPrecision first so values like 1.0005 aren't nudged down by float error
@@ -175,42 +179,46 @@ function tidy(n: number): number {
     return rounded === 0 ? 0 : rounded;
 }
 
-/**
- * Evaluates an arithmetic expression (with or without a leading "=").
- * The result is rounded to MATH_DECIMALS (3) decimal places.
- * Returns null when the expression is empty, malformed, or not finite
- * (e.g. division by zero).
- */
-export function evaluateMathExpression(input: string): number | null {
+export type FormulaResult =
+    | { value: number; error?: undefined }
+    | { value?: undefined; error: 'formula' | 'range' };
+
+// Evaluates an arithmetic expression (with or without a leading "=").
+// The result is rounded to MATH_DECIMALS (3) decimal places. The error is
+// 'formula' when the expression is empty, malformed or not finite (e.g.
+// division by zero), and 'range' when the result is beyond
+// MAX_REPORTABLE_VALUE.
+export function evaluateFormula(input: string): FormulaResult {
     const body = stripMathPrefix(String(input ?? ''));
     if (body.trim() === '') {
-        return null;
+        return { error: 'formula' };
     }
     const tokens = tokenize(body);
     if (!tokens || tokens.length === 0) {
-        return null;
+        return { error: 'formula' };
     }
     const result = parse(tokens);
     if (result === null || !Number.isFinite(result)) {
-        return null;
+        return { error: 'formula' };
     }
-    return tidy(result);
+    if (!isReportable(result)) {
+        return { error: 'range' };
+    }
+    return { value: tidy(result) };
 }
 
-/**
- * Converts a field value into a number: formulas starting with "=" are
- * evaluated, anything else goes through Number(). Returns null if invalid.
- */
-export function resolveNumericInput(value: string | number): number | null {
-    if (typeof value === 'number') {
-        return Number.isFinite(value) ? value : null;
+// Reads what was typed into a numeric field: a formula is evaluated, plain
+// text is read as a number. Returns null when there is nothing usable to
+// commit (blank, or plain text that isn't a number), so the field can go
+// back to its value; otherwise the value or why it can't be used.
+export function evaluateEntry(text: string): FormulaResult | null {
+    if (isMathExpression(text)) {
+        return evaluateFormula(text);
     }
-    if (isMathExpression(value)) {
-        return evaluateMathExpression(value);
-    }
-    if (String(value).trim() === '') {
+    const trimmed = text.trim();
+    const n = Number(trimmed);
+    if (trimmed === '' || !Number.isFinite(n)) {
         return null;
     }
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
+    return isReportable(n) ? { value: n } : { error: 'range' };
 }

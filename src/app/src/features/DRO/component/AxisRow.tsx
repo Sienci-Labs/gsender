@@ -12,6 +12,7 @@ import {
     AlertDialogTrigger,
 } from 'app/components/shadcn/AlertDialog';
 import { WCSInput } from 'app/features/DRO/component/WCSInput.tsx';
+import type { AxisRange } from 'app/lib/valueRange';
 import {
     type Axis,
     handleManualOffset,
@@ -30,6 +31,8 @@ interface AxisRowProps {
     homingMode: boolean;
     disablePositionUpdate?: boolean;
     disableGotoZero?: boolean;
+    // Work positions the DRO field accepts, in the units shown
+    zeroRange?: AxisRange | null;
 }
 
 export function AxisRow({
@@ -41,6 +44,7 @@ export function AxisRow({
     homingMode,
     disablePositionUpdate,
     disableGotoZero,
+    zeroRange,
 }: AxisRowProps) {
     const { t } = useAppTranslation();
     const { shouldWarnZero } = useWorkspaceState();
@@ -143,6 +147,7 @@ export function AxisRow({
                 value={disablePositionUpdate ? undefined : (wpos as string)}
                 axis={axis}
                 movementHandler={handleManualOffset}
+                range={zeroRange}
             />
 
             <span

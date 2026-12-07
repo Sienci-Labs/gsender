@@ -1,10 +1,12 @@
 import {
-    evaluateMathExpression,
+    evaluateEntry,
+    evaluateFormula,
     isMathExpression,
-    resolveNumericInput,
 } from 'app/lib/mathExpression';
 
-describe('evaluateMathExpression', () => {
+const evaluate = (input: string) => evaluateFormula(input).value ?? null;
+
+describe('evaluateFormula values', () => {
     it.each([
         ['=50 + 100', 150],
         ['=50+100', 150],
@@ -27,8 +29,10 @@ describe('evaluateMathExpression', () => {
         ['=1.0005', 1.001],
         ['=1.23449', 1.234],
         ['=-0.0001', 0],
+        ['=4294967295', 4294967295],
+        ['=-4294967295', -4294967295],
     ])('%s -> %s', (input, expected) => {
-        expect(evaluateMathExpression(input)).toBe(expected);
+        expect(evaluate(input)).toBe(expected);
     });
 
     it.each([
@@ -42,8 +46,21 @@ describe('evaluateMathExpression', () => {
         '=1 / 0',
         '=alert(1)',
         '=1 2',
+        // beyond what the controller can report back
+        '=4294967296',
+        '=-4294967296',
+        '=1145384810510000',
+        '=10^21',
     ])('%s is invalid', (input) => {
-        expect(evaluateMathExpression(input)).toBeNull();
+        expect(evaluate(input)).toBeNull();
+    });
+});
+
+describe('evaluateFormula', () => {
+    it('tells a bad formula from one that is too large', () => {
+        expect(evaluateFormula('=1 +')).toEqual({ error: 'formula' });
+        expect(evaluateFormula('=2^40')).toEqual({ error: 'range' });
+        expect(evaluateFormula('=2^31')).toEqual({ value: 2147483648 });
     });
 });
 
@@ -56,13 +73,17 @@ describe('isMathExpression', () => {
     });
 });
 
-describe('resolveNumericInput', () => {
-    it('handles numbers, numeric strings and formulas', () => {
-        expect(resolveNumericInput(3)).toBe(3);
-        expect(resolveNumericInput('3.5')).toBe(3.5);
-        expect(resolveNumericInput('=1+2')).toBe(3);
-        expect(resolveNumericInput('')).toBeNull();
-        expect(resolveNumericInput('abc')).toBeNull();
-        expect(resolveNumericInput('=1+')).toBeNull();
+describe('evaluateEntry', () => {
+    it('reads plain numbers and formulas', () => {
+        expect(evaluateEntry('3.5')).toEqual({ value: 3.5 });
+        expect(evaluateEntry('=1+2')).toEqual({ value: 3 });
+        expect(evaluateEntry('=1+')).toEqual({ error: 'formula' });
+        expect(evaluateEntry('4294967296')).toEqual({ error: 'range' });
+    });
+
+    it('has nothing to commit for blank or non-numeric text', () => {
+        expect(evaluateEntry('')).toBeNull();
+        expect(evaluateEntry('  ')).toBeNull();
+        expect(evaluateEntry('abc')).toBeNull();
     });
 });
