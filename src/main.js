@@ -347,6 +347,16 @@ const main = () => {
             splashScreen.loadFile(
                 path.join(__dirname, 'app/assets/splash.html'),
             );
+            // A missing splash page never fires did-finish-load, so the
+            // splash silently never shows; make that visible in the log
+            splashScreen.webContents.on(
+                'did-fail-load',
+                (_e, code, description, failedUrl) => {
+                    log.error(
+                        `[startup] splash failed to load: ${code} ${description} ${failedUrl}`,
+                    );
+                },
+            );
             const splashProgress = createSplashProgress(splashScreen);
             splashProgress.report('splash');
             splashScreen.webContents.on('did-finish-load', () => {
