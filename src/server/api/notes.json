@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.6.6",
+    "date": "December 2, 2026",
+    "notes": [
+      "Probe corner returns and again persists across runs",
+      "Fixed dependency issue breaking auto reconnect functionality",
+      "Firmware settings now have minimum and maximum values, preventing you from setting an out-of-bounds value",
+      "The diagnostics PDF has an improved layout when displaying the config settings",
+      "Park, Go To Location, Quick Movement, and the TLS manual tool change position now raise Z by the pull-off distance ($27) when the $22 bit 3 is off, instead of a fixed Z-1",
+      "An issue with unit conversion on manual and semi-automatic tool change when $13 is enabled",
+      "The diagnostics PDF was reporting stale firmware values previously",
+      "An issue with surfacing plunging into the board when selecting the center start position has been resolved by running the Z retraction move before the X and Y axis move to the starting position",
+      "General bug fixes and stability improvements"
+    ]
+  },
+  {
     "version": "1.6.4",
     "date": "September 15, 2026",
     "notes": [
@@ -50,32 +65,6 @@
       "Fixed toggling single-axis homing on and then off in the on-state not showing the original \"go to\" buttons.",
       "Fixed backwards logic on the park shortcut, allowing usage when homed.",
       "Fixed job progress not updating correctly after a tool change was handled via one of the wizard strategies."
-    ]
-  },
-  {
-    "version": "1.6.2",
-    "date": "May 26, 2026",
-    "notes": [
-      "Updated firmware defaults to better account for TLS/probe misconfiguration scenarios",
-      "Various firmware default updates and compatibility improvements for newer firmware versions",
-      "Uploading to SD cards over ethernet is working correctly again",
-      "Laser power slider now behaves as expected on newer firmware",
-      "Spindle selector now works correctly on newer firmware",
-      "Laser offsets now map correctly to the updated Config key structure",
-      "Flash utility will now automatically select grblHAL firmware when `SLB_DFU` is detected",
-      "Exiting rotary mode will once again properly restore previous machine values",
-      "Spindle commands are no longer sent when the spindle list is empty",
-      "Non-enabled spindles will no longer appear in the spindle dropdown list",
-      "Spindle dropdown will now attempt to refresh itself automatically if empty in the Spindle/Laser drawer",
-      "Numerous visual and workflow improvements to the tool change wizard",
-      "Tool change wizard will now resume the spindle before returning to the previous XY position",
-      "Tool change wizard and tool timeline now display annotation comments when no ATC nickname is set",
-      "Removed probed/unprobed status on firmware versions without a tool table",
-      "ATC Config will now send default values on first install",
-      "ATC config will now warn when unable to read the stored configuration values.",
-      "Squaring and motor tuning workflows now share the same jog popover for a more consistent experience",
-      "Spindle delay behaviour has been updated and is now an explicit configurable option for forced insertion when needed",
-      "Macros can now send realtime commands"
     ]
   }
 ]
