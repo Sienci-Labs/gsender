@@ -45,9 +45,8 @@ import StepThroughVisualizer, {
     type StepThroughVisualizerHandle,
 } from './components/StepThroughVisualizer';
 import ToolVisibilityPanel from './components/ToolVisibilityPanel';
-import type { LinePositionIndex } from './definitions';
+import { useLinePositionIndex } from './hooks/useLinePositionIndex';
 import {
-    buildLinePositionIndex,
     senderLineCountAt,
     modalsAtLine,
     positionAtLine,
@@ -90,8 +89,6 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
 
     const [currentLine, setCurrentLine] = useState(1);
     const [hiddenTools, setHiddenTools] = useState<Set<number>>(new Set());
-    const [index, setIndex] = useState<LinePositionIndex | null>(null);
-    const [indexProgress, setIndexProgress] = useState(0);
     const [geometry, setGeometry] = useState<WorkerSegmentsData | null>(null);
     // True only while the scrubber thumb is held. Drives the source panel's
     // deferred re-centring; everything else still tracks the drag live.
@@ -167,36 +164,7 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
     }, [open]);
 
     // Walk the file once per open to learn the position at every line.
-    useEffect(() => {
-        if (!open || lines.length === 0) {
-            return;
-        }
-
-        let cancelled = false;
-        setIndex(null);
-        setIndexProgress(0);
-
-        buildLinePositionIndex(lines, {
-            onProgress: (processed, count) => {
-                if (!cancelled) {
-                    setIndexProgress(count > 0 ? processed / count : 1);
-                }
-            },
-            shouldAbort: () => cancelled,
-        })
-            .then((built) => {
-                if (!cancelled && built) {
-                    setIndex(built);
-                }
-            })
-            .catch((err) =>
-                console.error('step-through line index failed', err),
-            );
-
-        return () => {
-            cancelled = true;
-        };
-    }, [open, lines, content]);
+    const { index, progress: indexProgress } = useLinePositionIndex(lines);
 
     const position = useMemo(
         () => positionAtLine(index, currentLine),
