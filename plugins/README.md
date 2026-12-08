@@ -21,6 +21,7 @@ Then restart gSender.
 | `example-viewer/` | Plain JS + Vite | Embedded G-code preview — `GCodeViewer`, `gsender.gcode.loadToVisualizer`, `navigation.navigateToCarve`, `navigation.navigate`, `file.openSaveDialog` |
 | `basic-cam/` | React + TypeScript + Vite + Tailwind | Full reference CAM plugin — combines all SDK entry points |
 | `corner-finder/` | React + TypeScript + Vite | Host visualizer bridge — `gsender.viewer.*` (picking, camera, overlay markers) + `machine.setBusy` |
+| `panel-demo/` | Plain JS + Vite | Visualizer-overlay panel sizing — buttons for every `panel.*` method (setSize/maximize/resetSize/close) plus live `onBoundsChange` output, for QA |
 | `storage-test/` | Plain JS + Vite | Namespaced plugin storage — buttons for every `storage.*` method (get/set/delete/getAll/setAll/clear), for QA |
 | `parser-demo/` | Plain JS + Vite | Firmware response parsers — manifest line/block parsers, runtime `registerParser`, `onLine`, `machine.query`, plus a command sender to drive them |
 | `controller-events-demo/` | React + TypeScript + Vite | `machine.addListener` — a live log of controller events (job start/stop, connection, etc.), plus Start/Stop buttons (`gcode.loadToVisualizer` + `machine.command`) to trigger a test job without leaving the page |
@@ -447,7 +448,64 @@ Optional contribution fields:
 `width` and `height` are always capped to the visualizer bounds (minus a 1rem
 margin each side), so the drawer shrinks on small windows — design your UI to
 flex or scroll. Values that aren't positive numbers are ignored and the default
-is used.
+is used. These are the panel's **starting** size; a plugin can resize it at
+runtime with the `panel` API below.
+
+#### Runtime panel sizing (`panel`)
+
+`width`/`height` in the manifest are fixed for the whole session. To resize the
+drawer at runtime (e.g. grow into a large preview, collapse to a compact
+readout), import `panel`:
+
+```ts
+import { panel } from "@sienci/gsender-plugin-sdk";
+
+const bounds = await panel.getBounds();
+// { open, width, height, maxWidth, maxHeight, minWidth, minHeight }
+
+await panel.setSize({ width: 480, height: 300 }); // clamped to [min, max]
+await panel.setSize({ height: "full" });          // stretch to visualizer height
+await panel.maximize();                           // fill the visualizer
+await panel.resetSize();                          // back to the manifest size
+await panel.close();                              // dismiss the overlay
+
+const off = panel.onBoundsChange((b) => console.log(b.maxWidth, b.maxHeight));
+```
+
+| Method | Description |
+|--------|-------------|
+| `panel.setSize({ width?, height? })` | Resize the panel. Omitted axes are unchanged; `height: 'full'` stretches to the visualizer height. Each axis is clamped to `[min, max]`. Resolves to the `PanelBounds` actually applied. |
+| `panel.getBounds()` | Current size plus min/max limits. `open: false` (sizes `0`) when the overlay isn't open. |
+| `panel.resetSize()` | Restore the manifest `width`/`height` (or the defaults). |
+| `panel.maximize()` | Max width and full height. |
+| `panel.close()` | Close the overlay, same as the user pressing its close button. |
+| `panel.onBoundsChange(cb)` | Fires immediately and whenever the panel opens/closes/resizes or the visualizer's size changes (window resize, layout change). Returns an unsubscribe function. |
+
+React plugins can use the hook instead of `onBoundsChange`:
+
+```tsx
+import { usePanelBounds } from "@sienci/gsender-plugin-sdk/react";
+
+const bounds = usePanelBounds(); // undefined until the host's first push
+```
+
+Notes:
+
+- `maxWidth`/`maxHeight` are the visualizer area minus the drawer's 1rem inset on
+  each side. If the visualizer later shrinks below the size you set, the drawer is
+  capped by CSS and `width`/`height` in `PanelBounds` report the capped values.
+- Everything except `getBounds` **rejects** with `Visualizer panel is not open`
+  when your overlay isn't open. Any of your plugin's views can call the API, for
+  example a `tools-tab` view.
+- Runtime sizes are **not** persisted. Every time the user opens the overlay it
+  starts from the manifest size. If you want to remember a size, keep it in
+  `storage` and re-apply it on mount.
+- Importing `panel` (or `usePanelBounds`) adds the `ui:panel` permission, the
+  `panel:*` request types and the `panel` topic to the scanned grant. A plugin
+  installed before it used `panel` has to be reinstalled to pick up the grant.
+  Hand-authored default plugins list them in `capabilities` directly:
+  `"requestTypes": ["panel:get:bounds", "panel:set:size", "panel:reset:size", "panel:maximize", "panel:close"]`,
+  `"topics": ["panel"]`.
 
 #### API
 

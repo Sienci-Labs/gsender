@@ -192,3 +192,45 @@ describe("mergeManifestParserGrant", () => {
 		).toHaveLength(1);
 	});
 });
+
+describe("panel permissions", () => {
+	const PANEL_TYPES = [
+		"panel:get:bounds",
+		"panel:set:size",
+		"panel:reset:size",
+		"panel:maximize",
+		"panel:close",
+	];
+
+	it("grants every panel request type and the panel topic for a 'panel' import", () => {
+		const grant = buildGrantFromScan(["panel"]);
+
+		expect(grant.permissions).toEqual(["ui:panel"]);
+		expect(grant.capabilities.requestTypes).toEqual(PANEL_TYPES);
+		expect(grant.capabilities.topics).toEqual(["panel"]);
+	});
+
+	it("grants the panel topic and getBounds for a 'usePanelBounds' import", () => {
+		const grant = buildGrantFromScan(["usePanelBounds"]);
+
+		expect(grant.permissions).toEqual(["ui:panel"]);
+		expect(grant.capabilities.requestTypes).toEqual(["panel:get:bounds"]);
+		expect(grant.capabilities.topics).toEqual(["panel"]);
+	});
+
+	it("includes panel requests in the 'gsender' aggregate grant", () => {
+		const grant = buildGrantFromScan(["gsender"]);
+
+		expect(grant.permissions).toContain("ui:panel");
+		expect(grant.capabilities.requestTypes).toEqual(
+			expect.arrayContaining(PANEL_TYPES),
+		);
+	});
+
+	it("does not grant panel access from unrelated imports", () => {
+		const grant = buildGrantFromScan(["viewer", "machine"]);
+
+		expect(grant.permissions).not.toContain("ui:panel");
+		expect(grant.capabilities.topics).not.toContain("panel");
+	});
+});
