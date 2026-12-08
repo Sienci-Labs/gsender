@@ -347,6 +347,14 @@ class Controller {
         this.socket && this.socket.disconnect();
         this.socket = this.io(host, options).connect();
 
+        // A join requested before the socket existed (a pop-out asks to join
+        // as soon as it mounts, while sign-in is still in flight). socket.io
+        // buffers the emit until the connection is up.
+        if (this.pendingClientPort) {
+            this.socket.emit('addclient', this.pendingClientPort);
+            this.pendingClientPort = null;
+        }
+
         this.socket.on('disconnect', (reason) => {
             if (reason !== 'io client disconnect') {
                 this.reconnect();
@@ -531,10 +539,18 @@ class Controller {
         this.socket && this.socket.emit('list', callback);
     }
 
-    // Adds client to the connection
-    // @param {string} port The path of the serial port you want to close. For example, `dev/tty.XXX` on Mac and Linux, or `COM1` on Windows.
+    private pendingClientPort: string | null = null;
+
+    // Joins this window to an already-open port. Called before connect() has
+    // created the socket, the join is held and sent once it exists rather
+    // than dropped - otherwise the window never receives the port's output.
+    // @param {string} port The path of the serial port. For example, `dev/tty.XXX` on Mac and Linux, or `COM1` on Windows.
     addClient(port: string): void {
-        this.socket && this.socket.emit('addclient', port);
+        if (!this.socket) {
+            this.pendingClientPort = port;
+            return;
+        }
+        this.socket.emit('addclient', port);
     }
 
     //Send an event to get list of available IP addresses in the computer
