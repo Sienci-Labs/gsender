@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { useDispatch } from 'react-redux';
 import cx from 'classnames';
 
 import { Button } from 'app/components/Button';
@@ -23,6 +24,7 @@ import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import store from 'app/store';
 import { Tooltip } from 'app/components/Tooltip';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
+import { setCurrentVisualizer } from 'app/store/redux/slices/visualizer.slice';
 
 import { RotarySurfacingOptions } from './definitions';
 import { GcodeViewer } from '../Surfacing/components/GcodeViewer';
@@ -33,6 +35,7 @@ import { DEFAULT_VALUES_MM } from './constants';
 
 const RotarySurfacing = () => {
     const navigate = useNavigate();
+    const dispatch = useDispatch();
     const { units } = useWorkspaceState();
     const [surfacingState, setSurfacingState] =
         useState<RotarySurfacingOptions>(getInitialState());
@@ -106,6 +109,11 @@ const RotarySurfacing = () => {
 
     const handleLoadToMainVisualizer = async () => {
         const file = new File([gcode], 'gSender_Rotary_Surfacing');
+
+        // set to the primary visualizer here so there's no race condition.
+        // if the file is small, it will load faster than the VisualizerPreview will dismount,
+        // meaning it will load to the secondary and not primary
+        dispatch(setCurrentVisualizer(VISUALIZER_PRIMARY));
 
         await uploadGcodeFileToServer(
             file,
