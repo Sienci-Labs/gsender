@@ -62,7 +62,7 @@ import { store as reduxStore } from 'app/store/redux';
 import { setJobQueue } from 'app/store/redux/slices/jobQueue.slice';
 import cx from 'classnames';
 import { GripVertical, ListOrdered, Trash2, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { type SyntheticEvent, useRef, useState } from 'react';
 import {
     GCODE_EXTENSIONS,
     getQueueFileName,
@@ -100,32 +100,39 @@ const QueueRow = ({
         isDragging,
     } = useSortable({ id: file.id, disabled });
 
+    // Stops a press on a control inside the row from starting a drag
+    const stopDrag = (e: SyntheticEvent) => e.stopPropagation();
+
     return (
+        // The whole row is the drag handle so it's easy to grab on touch
+        // screens. touch-manipulation (not touch-none) keeps the list
+        // scrollable; the TouchSensor's press-and-hold delay starts the drag.
         <li
             ref={setNodeRef}
             style={{
                 transform: CSS.Transform.toString(transform),
                 transition,
+                WebkitTouchCallout: 'none',
             }}
             className={cx(
-                'flex items-center gap-3 rounded-md border bg-white px-2 py-2 dark:bg-surface-raised dark:border-outline',
+                'flex touch-manipulation select-none items-center gap-3 rounded-md border bg-white px-2 py-2 dark:bg-surface-raised dark:border-outline',
+                disabled ? 'cursor-not-allowed' : 'cursor-grab',
                 isDragging
-                    ? 'relative z-10 border-blue-500 shadow-lg'
+                    ? 'relative z-10 cursor-grabbing border-blue-500 shadow-lg'
                     : 'border-gray-200',
             )}
+            {...attributes}
+            {...listeners}
+            aria-label={t('workspace:jobQueue.reorder', {
+                name: file.name,
+            })}
         >
-            <button
-                type="button"
-                className="flex h-8 w-6 cursor-grab touch-none items-center justify-center text-gray-400 hover:text-gray-700 disabled:cursor-not-allowed dark:text-content-muted"
-                aria-label={t('workspace:jobQueue.reorder', {
-                    name: file.name,
-                })}
-                disabled={disabled}
-                {...attributes}
-                {...listeners}
+            <span
+                aria-hidden
+                className="flex h-8 w-6 shrink-0 items-center justify-center text-gray-400 dark:text-content-muted"
             >
                 <GripVertical className="h-4 w-4" />
-            </button>
+            </span>
             {/* Matches the colour this file is drawn in by the visualizer */}
             <div
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-bold"
@@ -155,16 +162,23 @@ const QueueRow = ({
                     count: file.lineCount,
                 })}
             </span>
-            <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => onRemove(file.id)}
-                disabled={disabled}
-                aria-label={t('workspace:jobQueue.remove', {
-                    name: file.name,
-                })}
-                icon={<Trash2 className="h-4 w-4" />}
-            />
+            <span
+                className="shrink-0 cursor-default"
+                onMouseDown={stopDrag}
+                onTouchStart={stopDrag}
+                onKeyDown={stopDrag}
+            >
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onRemove(file.id)}
+                    disabled={disabled}
+                    aria-label={t('workspace:jobQueue.remove', {
+                        name: file.name,
+                    })}
+                    icon={<Trash2 className="h-4 w-4" />}
+                />
+            </span>
         </li>
     );
 };
@@ -195,7 +209,9 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
         useSensor(TouchSensor, {
-            activationConstraint: { delay: 200, tolerance: 5 },
+            // Press-and-hold to pick up a row; small finger wobble is allowed,
+            // a bigger move scrolls the list instead.
+            activationConstraint: { delay: 200, tolerance: 8 },
         }),
         useSensor(KeyboardSensor, {
             coordinateGetter: sortableKeyboardCoordinates,
