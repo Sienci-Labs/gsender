@@ -151,3 +151,48 @@ describe('reference only (first file, bit installed)', () => {
         );
     });
 });
+
+describe('use existing zero (first file, bit installed, XYZ zero set)', () => {
+    const first = { ...info, index: 1 };
+
+    it('Standard Re-zero goes straight to starting the file', () => {
+        const base = manualToolChange({ referenceOnly: true });
+        const adapted = adaptForJobQueue(base, first, {
+            referenceOnly: true,
+            useExistingZero: true,
+            skipBaseSteps: true,
+        });
+
+        expect(adapted.steps).toHaveLength(1);
+        const lines = allLines(adapted);
+        // No probing, zeroing or moves
+        expect(lines.some((line) => line.startsWith('G38.2'))).toBe(false);
+        expect(lines.some((line) => line.startsWith('G10'))).toBe(false);
+        expect(lines).not.toContain('G90 G0 X0 Y0');
+        expect(lines[lines.length - 1]).toBe('%toolchange_complete');
+        // onStart still saves the modals the start step restores
+        expect(adapted.onStart).toBe(base.onStart);
+    });
+
+    it('tool length modes still record the bit length but skip the XY check', () => {
+        const base = semiautoToolChange(1, { referenceOnly: true });
+        const adapted = adaptForJobQueue(base, first, {
+            referenceOnly: true,
+            useExistingZero: true,
+        });
+
+        const lines = allLines(adapted);
+        expect(lines).toContain('%global.toolchange.TOOL_OFFSET=posz');
+        // Recording the length doesn't touch the work zero
+        expect(lines.some((line) => line.startsWith('G10'))).toBe(false);
+        expect(lines).not.toContain('G90 G0 X0 Y0');
+        expect(lines[lines.length - 1]).toBe('%toolchange_complete');
+    });
+
+    it('skipBaseSteps does nothing without useExistingZero', () => {
+        const base = manualToolChange();
+        expect(
+            adaptForJobQueue(base, info, { skipBaseSteps: true }).steps,
+        ).toHaveLength(adaptForJobQueue(base, info).steps.length);
+    });
+});

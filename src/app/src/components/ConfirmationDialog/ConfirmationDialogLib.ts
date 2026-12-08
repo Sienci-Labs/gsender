@@ -37,6 +37,9 @@ interface ConfirmOptions {
     onConfirm?: () => void;
     confirmLabel?: string;
     cancelLabel?: string;
+    // Optional third button, between cancel and confirm
+    altLabel?: string;
+    onAlt?: () => void;
     hideClose?: boolean;
     show?: boolean;
 }
@@ -50,6 +53,8 @@ export const Confirm = (options: ConfirmOptions = {}): void => {
         onConfirm = null,
         confirmLabel = i18n.t('common:actions.confirm'),
         cancelLabel = i18n.t('common:actions.cancel'),
+        altLabel = null,
+        onAlt = null,
         show = true,
         hideClose = false,
         hideConfirm,
@@ -63,6 +68,8 @@ export const Confirm = (options: ConfirmOptions = {}): void => {
         onConfirm,
         confirmLabel,
         cancelLabel,
+        altLabel,
+        onAlt,
         hideClose,
         show,
     });

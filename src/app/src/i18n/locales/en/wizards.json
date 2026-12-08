@@ -84,6 +84,8 @@
     "title": "Job Queue – File {{index}} of {{total}}",
     "intro": "Next up: file {{index}} of {{total}}, {{name}}. Check the bit, re-zero Z and confirm XY zero before it starts.",
     "introReferenceOnly": "Up first: file {{index}} of {{total}}, {{name}}. Using the bit that's already installed: set the Z reference, then confirm XY zero before it starts.",
+    "introExistingZero": "Up first: file {{index}} of {{total}}, {{name}}. Using the bit that's already installed and your current XYZ zero.",
+    "introExistingZeroToolLength": "Up first: file {{index}} of {{total}}, {{name}}. Your current XYZ zero stays as it is. Measure the installed bit so later bit changes can carry Z over.",
     "bitForFile": "the bit for {{name}}",
     "firstFile": {
       "title": "First Job Queue File",
@@ -91,7 +93,10 @@
       "questionBit": "Is the {{bit}} for {{name}} already installed?",
       "content": "If it is, you only need to set the Z reference before the first file starts. Otherwise, run the full bit change routine.",
       "confirm": "Set Z Reference Only",
-      "cancel": "Change Bit"
+      "cancel": "Change Bit",
+      "existing": "If your XYZ zero is already set too, use it as is and start right away.",
+      "existingToolLength": "If your XYZ zero is already set too, keep it: the installed bit is still measured so later bit changes can carry Z over, but your zero won't change.",
+      "useExisting": "Use Current Zero"
     },
     "fileLabel": "File {{index}}/{{total}}",
     "installBitFor": "Next file: {{name}}. Install the {{bit}}.",
