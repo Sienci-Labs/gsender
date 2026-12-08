@@ -903,6 +903,11 @@ const main = () => {
             });
 
             ipcMain.on('open-new-window', (msg, route) => {
+                // One pop-out per route - a repeat request focuses it.
+                if (windowManager.focusChildWindow(route)) {
+                    return;
+                }
+
                 const factor = screen.getPrimaryDisplay().scaleFactor;
                 const childOptions = {
                     width: 550 / factor,
@@ -924,6 +929,7 @@ const main = () => {
                     null,
                     shouldMaximize,
                     isChild,
+                    route,
                 );
             });
 
@@ -937,13 +943,13 @@ const main = () => {
                     ) {
                         shouldReconnect =
                             !event.sender.browserWindowOptions.parent &&
-                            windowManager.childWindows.length > 0;
+                            windowManager.getChildWindows().length > 0;
                     }
                 } catch (err) {
                     log.error(err);
                 }
                 if (shouldReconnect) {
-                    windowManager.childWindows.forEach((window) => {
+                    windowManager.getChildWindows().forEach((window) => {
                         window.webContents.send('reconnect', options);
                     });
                 }
@@ -955,7 +961,7 @@ const main = () => {
 
             ipcMain.on('receive-data', (event, msg) => {
                 const { widget, data } = msg;
-                windowManager.childWindows.forEach((window) => {
+                windowManager.getChildWindows().forEach((window) => {
                     window.webContents.send('recieve-data-' + widget, data);
                 });
             });
