@@ -119,6 +119,15 @@ class Feeder extends events.EventEmitter {
 		this.emit("change");
 	}
 
+	// Forget lines sent to the firmware that will never be acknowledged (for
+	// example their ok was lost to a reset), keeping anything still queued.
+	clearInFlight() {
+		this.state.pending = false;
+		this.state.outstanding = 0;
+		this.state.outstandingCommands = [];
+		this.emit("change");
+	}
+
 	size() {
 		return this.state.queue.length;
 	}
