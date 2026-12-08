@@ -26,6 +26,7 @@ import {
     DndContext,
     type DragEndEvent,
     KeyboardSensor,
+    type Modifier,
     MouseSensor,
     TouchSensor,
     useSensor,
@@ -83,6 +84,25 @@ interface QueueRowProps {
     disabled: boolean;
 }
 
+// Rows only move up and down, and never past the ends of the list, so a
+// drag can't push the dialog sideways or add a scroll bar.
+const restrictToList: Modifier = ({
+    transform,
+    draggingNodeRect,
+    containerNodeRect,
+}) => {
+    const vertical = { ...transform, x: 0 };
+    if (!draggingNodeRect || !containerNodeRect) {
+        return vertical;
+    }
+    const minY = containerNodeRect.top - draggingNodeRect.top;
+    const maxY = containerNodeRect.bottom - draggingNodeRect.bottom;
+    return {
+        ...vertical,
+        y: Math.min(Math.max(vertical.y, minY), maxY),
+    };
+};
+
 const QueueRow = ({
     file,
     index,
@@ -115,11 +135,13 @@ const QueueRow = ({
                 WebkitTouchCallout: 'none',
             }}
             className={cx(
-                'flex touch-manipulation select-none items-center gap-3 rounded-md border bg-white px-2 py-2 dark:bg-surface-raised dark:border-outline',
+                'flex touch-manipulation select-none items-center gap-3 rounded-md border px-2 py-2 transition-[background-color,box-shadow]',
                 disabled ? 'cursor-not-allowed' : 'cursor-grab',
+                // The row being dragged lifts off the list: tinted, outlined
+                // and shadowed so it's clear which one is moving
                 isDragging
-                    ? 'relative z-10 cursor-grabbing border-blue-500 shadow-lg'
-                    : 'border-gray-200',
+                    ? 'relative z-10 cursor-grabbing border-blue-500 bg-blue-50 shadow-xl ring-2 ring-blue-500/40 dark:border-blue-400 dark:bg-blue-950/60'
+                    : 'border-gray-200 bg-white dark:border-outline dark:bg-surface-raised',
             )}
             {...attributes}
             {...listeners}
@@ -317,7 +339,7 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
 
                 <div
                     className={cx(
-                        'flex h-[min(360px,40vh)] shrink-0 flex-col gap-2 overflow-y-auto rounded-md border-2 border-dashed p-2',
+                        'flex h-[min(360px,40vh)] shrink-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-md border-2 border-dashed p-2',
                         isDragOver
                             ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
                             : 'border-gray-200 dark:border-outline',
@@ -350,6 +372,7 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
                         <DndContext
                             sensors={sensors}
                             collisionDetection={closestCenter}
+                            modifiers={[restrictToList]}
                             onDragEnd={handleDragEnd}
                         >
                             <SortableContext
