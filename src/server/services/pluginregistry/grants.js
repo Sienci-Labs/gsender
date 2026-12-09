@@ -49,6 +49,11 @@ const ALL_REQUEST_TYPES = [
 	"viewer:overlay:set",
 	"app:navigate",
 	"file:save",
+	"panel:get:bounds",
+	"panel:set:size",
+	"panel:reset:size",
+	"panel:maximize",
+	"panel:close",
 ];
 
 const VIEWER_REQUEST_TYPES = [
@@ -59,6 +64,14 @@ const VIEWER_REQUEST_TYPES = [
 	"viewer:pick:arm",
 	"viewer:pick:disarm",
 	"viewer:overlay:set",
+];
+
+const PANEL_REQUEST_TYPES = [
+	"panel:get:bounds",
+	"panel:set:size",
+	"panel:reset:size",
+	"panel:maximize",
+	"panel:close",
 ];
 
 const STORAGE_REQUEST_TYPES = [
@@ -82,6 +95,7 @@ export const permissionsMap = new Map([
 			"workspace:read",
 			"redux:read",
 			"app:navigate",
+			"ui:panel",
 		],
 	],
 	["machine", ["machine:read", "machine:write", "machine:parse", "machine:query"]],
@@ -106,6 +120,8 @@ export const permissionsMap = new Map([
 	["useTypedSelector", ["redux:read"]],
 	["storage", ["storage"]],
 	["navigation", ["app:navigate"]],
+	["panel", ["ui:panel"]],
+	["usePanelBounds", ["ui:panel"]],
 ]);
 
 export const requestTypesMap = new Map([
@@ -138,6 +154,8 @@ export const requestTypesMap = new Map([
 	["storage", STORAGE_REQUEST_TYPES],
 	["navigation", ["app:navigate"]],
 	["file", ["file:save"]],
+	["panel", PANEL_REQUEST_TYPES],
+	["usePanelBounds", ["panel:get:bounds"]],
 ]);
 
 export const topicsMap = new Map([
@@ -154,6 +172,8 @@ export const topicsMap = new Map([
 	["viewer", "viewer"],
 	["useVisualizerPick", "viewer"],
 	["machine", "controller"],
+	["panel", "panel"],
+	["usePanelBounds", "panel"],
 ]);
 
 // The import specifiers the permission scanner looks for in a plugin's built

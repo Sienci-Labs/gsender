@@ -8,6 +8,7 @@ import {
 
 import {
     getTopicSnapshot,
+    type PanelBounds,
     type PluginBridgeTopic,
     subscribeTopic,
     type ViewerPickEvent,
@@ -28,6 +29,14 @@ const useTopicSnapshot = <T>(topic: PluginBridgeTopic): T | undefined => {
 
     return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 };
+
+/**
+ * Your visualizer-overlay panel's live size and min/max limits, re-rendering
+ * when the panel opens, closes, is resized, or the visualizer's size changes.
+ * `undefined` until the host's first push; use `panel.setSize` to resize.
+ */
+export const usePanelBounds = (): PanelBounds | undefined =>
+    useTopicSnapshot<PanelBounds>('panel') ?? undefined;
 
 /**
  * Live gSender workspace state (units, machine profile, tools, etc.).
