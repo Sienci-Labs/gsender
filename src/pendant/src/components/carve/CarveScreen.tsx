@@ -2,7 +2,7 @@ import type { ToolEntry } from 'app/features/ToolsPage/registry';
 import GcodeEditor from 'app/features/Visualizer/GcodeEditor';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import type { RootState } from 'app/store/redux';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GCODE_ACCEPT, useFileActions } from '../../hooks/useFileActions';
 import { useAlarmMessage } from '../../hooks/useAlarmMessage';
 import { isHomingAlarm } from './carveMode';
@@ -15,9 +15,10 @@ import ReadOnlyConsole from './run/ReadOnlyConsole';
 import RunProgress from './run/RunProgress';
 import JogArea from './setup/JogArea';
 import SetupTabs, { type SetupTab } from './setup/SetupTabs';
+import StepperSheet from './setup/StepperSheet';
 import TcLeft from './toolchange/TcLeft';
 import TcRight from './toolchange/TcRight';
-import VizStage from './viz/VizStage';
+import VizStage, { type StepPreview } from './viz/VizStage';
 
 const LOCKED_TABS = 'File, Position, Tools, Prep, Console, Macros and jogging';
 
@@ -73,9 +74,21 @@ export default function CarveScreen({
         fileLoaded ? 'Position' : 'File',
     );
     const [editorOpen, setEditorOpen] = useState(false);
+    const [stepperOpen, setStepperOpen] = useState(false);
+    const [stepPreview, setStepPreview] = useState<StepPreview | null>(null);
 
     const isSetup = mode === 'setup' || mode === 'disconnected';
     const isRun = mode === 'running' || mode === 'holdJob';
+    const stepping = stepperOpen && fileLoaded && isSetup;
+
+    // Stepping is a setup-time tool: a job, alarm, hold or toolchange - or the
+    // file going away - closes it, so the crosshair goes back to the machine.
+    useEffect(() => {
+        if (!isSetup || !fileLoaded) setStepperOpen(false);
+    }, [isSetup, fileLoaded]);
+    useEffect(() => {
+        if (!stepperOpen) setStepPreview(null);
+    }, [stepperOpen]);
 
     return (
         <div className="relative flex flex-1 flex-col min-h-0 bg-surface-base font-sans text-content-primary">
@@ -87,7 +100,11 @@ export default function CarveScreen({
                 onChange={fileActions.handleFileChange}
             />
 
-            <VizStage mode={mode} onOpenTool={onOpenTool} />
+            <VizStage
+                mode={mode}
+                onOpenTool={onOpenTool}
+                stepPreview={stepping ? stepPreview : null}
+            />
 
             {/* Full-width progress; overrides and console sit below */}
             {isRun && <RunProgress />}
@@ -105,7 +122,14 @@ export default function CarveScreen({
                             activeTab={activeTab}
                             onTabChange={setActiveTab}
                             fileActions={fileActions}
-                            onOpenEditor={() => setEditorOpen(true)}
+                            onOpenEditor={() => {
+                                setStepperOpen(false);
+                                setEditorOpen(true);
+                            }}
+                            onOpenStepper={() => {
+                                setEditorOpen(false);
+                                setStepperOpen(true);
+                            }}
                         />
                     </div>
                     {isRun && <RunLeft />}
@@ -142,6 +166,17 @@ export default function CarveScreen({
                     )}
                     {mode === 'toolchange' && <TcRight />}
                 </div>
+
+                {stepping && (
+                    // Full-height sheet over both columns; the stage above
+                    // stays visible and tracks the stepped line
+                    <div className="absolute inset-0 z-30 flex flex-col bg-surface-base">
+                        <StepperSheet
+                            onClose={() => setStepperOpen(false)}
+                            onPreviewChange={setStepPreview}
+                        />
+                    </div>
+                )}
 
                 {editorOpen && fileLoaded && (
                     // Full-height sheet over both columns

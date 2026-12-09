@@ -267,11 +267,18 @@ viewer.focusToModel();
 | `storage.getAll(defaultValue?)` | Read this plugin's entire namespaced storage object |
 | `storage.setAll(value)` | Replace this plugin's entire namespaced storage object |
 | `storage.clear()` | Clear this plugin's entire namespaced storage object |
+| `panel.setSize({ width?, height? })` | Resize this plugin's visualizer-overlay panel (clamped to min/max; `height: 'full'` stretches) |
+| `panel.getBounds()` | Panel size plus min/max limits (`open: false` when not open) |
+| `panel.resetSize()` | Restore the manifest `width`/`height` |
+| `panel.maximize()` | Fill the visualizer area |
+| `panel.close()` | Close this plugin's overlay panel |
+| `panel.onBoundsChange(cb)` | Live panel size/limits; fires on open/close/resize and when the visualizer resizes |
 | `subscribeWorkspaceState(cb)` | Live workspace updates |
 | `subscribeSelector(selector, cb, equalityFn?)` | Live Redux slice |
 | `useWorkspaceState()` | React hook for workspace |
 | `useTypedSelector(selector, equalityFn?)` | React hook for Redux slice |
 | `useParsed(id)` | React hook for a parser's latest result |
+| `usePanelBounds()` | React hook for the overlay panel's live size and limits |
 
 Plugins run in an iframe; the SDK posts messages on the `gsender:plugin-bridge` channel to the parent window. gSender mirrors dark mode onto the iframe as `html.dark` — style plugins with class-based dark mode, not `prefers-color-scheme`.
 

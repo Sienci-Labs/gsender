@@ -77,6 +77,7 @@ import {
 	Y_AXIS_COMMANDS,
 } from "../constants";
 import { dispatchCommand } from "../shared/commands";
+import { getJogBlockReason } from "../shared/jogGate";
 import {
 	GRBL,
 	GRBL_ACTIVE_STATE_ALARM,
@@ -109,6 +110,10 @@ const JOB_QUEUE_WIZARD_OPTIONS = [
 ];
 
 const log = logger("controller:Grbl");
+
+// How long a force stop waits for the controller to come back from its reset
+// before running the program end event anyway.
+const PROGRAM_END_FALLBACK_MS = 3000;
 
 const noop = _.noop;
 
@@ -450,6 +455,8 @@ class GrblController {
 				source: WRITE_SOURCE_FEEDER,
 			});
 
+			// The jog gate uses this to spot a feeder line whose ok was lost
+			this.feederLastWriteAt = Date.now();
 			this.connection.write(line + "\n", {
 				...context,
 				source: WRITE_SOURCE_FEEDER,
@@ -748,11 +755,7 @@ class GrblController {
 			// nobody else is waiting on one. Deliberately not gated on an idle
 			// workflow: jogging while a job is paused for a tool change is
 			// exactly when an operator reaches for the jog controls.
-			canStream: () =>
-				this.isOpen() &&
-				this.workflow.state !== WORKFLOW_STATE_RUNNING &&
-				!this.feeder.hasOutstanding() &&
-				this.sender.state.received >= this.sender.state.sent,
+			getBlockReason: () => getJogBlockReason(this, { log }),
 			lineFilter: (line) => this.applyRotaryTranslation(line),
 			rxBufferSize: 128,
 			log,
@@ -781,6 +784,9 @@ class GrblController {
 			announceJog(summary);
 		});
 		this.jogStreamer.on("feedrate", ({ summary }) => {
+			announceJog(summary);
+		});
+		this.jogStreamer.on("refused", ({ summary }) => {
 			announceJog(summary);
 		});
 		this.jogStreamer.on("stop", () => {
@@ -1176,8 +1182,11 @@ class GrblController {
 			// Set ready flag to true when a startup message has arrived
 			this.ready = true;
 
-			// A reset swallows any pending post-hook dwell ok
-			this.pendingToolChangeResume = false;
+			// Nothing sent before a reset will be acknowledged: end any job and
+			// forget what was in flight, or a lost feeder ok (or the post-hook
+			// dwell ok) blocks jogging and tool change resume until a reconnect.
+			this.workflow.stop();
+			this.clearInFlightState("reset");
 
 			// Clear sender - for physical buttons
 			//this.sender.unload();
@@ -1188,6 +1197,9 @@ class GrblController {
 				this.settingsRequested = false;
 				this.requestInit();
 			}
+
+			// A force stop holds back its end-of-program event until now
+			this.triggerPendingProgramEnd();
 		});
 
 		this.runner.on("others", (res) => {
@@ -1499,6 +1511,37 @@ class GrblController {
 		});
 	}
 
+	// Forget everything waiting on the firmware: after a reset or stop none of
+	// it will be acknowledged.
+	clearInFlightState(jogReason) {
+		this.feeder.reset();
+		this.feederCB = null;
+		this.pendingToolChangeResume = false;
+		this.toolChanger?.clearInterval();
+		this.jogStreamer?.abort(jogReason);
+		this.sender.rewind();
+	}
+
+	deferProgramEnd() {
+		this.pendingProgramEnd = true;
+		clearTimeout(this.programEndTimeout);
+		// Fallback in case the startup message never shows up
+		this.programEndTimeout = setTimeout(
+			() => this.triggerPendingProgramEnd(),
+			PROGRAM_END_FALLBACK_MS,
+		);
+	}
+
+	triggerPendingProgramEnd() {
+		if (!this.pendingProgramEnd) {
+			return;
+		}
+		this.pendingProgramEnd = false;
+		clearTimeout(this.programEndTimeout);
+		this.programEndTimeout = null;
+		this.event.trigger(PROGRAM_END);
+	}
+
 	clearActionValues() {
 		this.actionMask.queryParserState.state = false;
 		this.actionMask.queryParserState.reply = false;
@@ -1512,6 +1555,9 @@ class GrblController {
 
 	destroy() {
 		this.jogStreamer?.abort("destroy");
+		clearTimeout(this.programEndTimeout);
+		this.programEndTimeout = null;
+		this.pendingProgramEnd = false;
 
 		if (this.queryTimer) {
 			clearInterval(this.queryTimer);
@@ -2113,6 +2159,9 @@ class GrblController {
 			// @param {boolean} [options.force] Whether to force stop a G-code program. Defaults to false.
 			"gcode:stop": async () => {
 				this.workflow.stop();
+				// Also covers a stop during a job's start-up commands (start
+				// event, start-from-line preamble), before the workflow runs
+				this.clearInFlightState("workflow");
 
 				const [options] = args;
 				const { force = false } = { ...options };
@@ -2130,14 +2179,18 @@ class GrblController {
 
 					await delay(700); // delay 700ms
 					this.write("\x18"); // ^x
+					// Program end commands sent while the controller reboots
+					// would be lost (and leave the feeder waiting on them), so
+					// run them once its startup message arrives.
+					this.deferProgramEnd();
 					// Handle resetting workspace after stop back to selected one
 					if (wcs !== "G54") {
 						await delay(200);
 						this.writeln(wcs);
 					}
+				} else {
+					this.event.trigger(PROGRAM_END);
 				}
-				// Moved this to end so it triggers AFTER the reset on force stop
-				this.event.trigger(PROGRAM_END);
 			},
 			"gcode:pause": async () => {
 				if (this.event.hasEnabledEvent(PROGRAM_PAUSE)) {

@@ -268,9 +268,11 @@ function HoldCloseButton({ onClose }: { onClose: () => void }) {
 function LoadedFile({
     actions,
     onOpenEditor,
+    onOpenStepper,
 }: {
     actions: FileActions;
     onOpenEditor: () => void;
+    onOpenStepper: () => void;
 }) {
     const file = useTypedSelector((s: RootState) => s.file);
     const workflowState = useTypedSelector(
@@ -338,6 +340,18 @@ function LoadedFile({
                 </button>
             </InfoRow>
             <InfoRow
+                title="Step through"
+                sub="Inspect positions and modals line by line"
+            >
+                <button
+                    type="button"
+                    className={SMALL_BTN}
+                    onClick={onOpenStepper}
+                >
+                    Open
+                </button>
+            </InfoRow>
+            <InfoRow
                 title="Start from line"
                 sub="Resume without re-running finished passes"
             >
@@ -364,16 +378,22 @@ function LoadedFile({
 export default function FileTab({
     actions,
     onOpenEditor,
+    onOpenStepper,
 }: {
     actions: FileActions;
     onOpenEditor: () => void;
+    onOpenStepper: () => void;
 }) {
     const fileLoaded = useTypedSelector((s: RootState) => s.file.fileLoaded);
 
     return (
         <div className="flex flex-col flex-1 min-h-0 gap-2 px-2.5 py-[9px] overflow-auto">
             {fileLoaded ? (
-                <LoadedFile actions={actions} onOpenEditor={onOpenEditor} />
+                <LoadedFile
+                    actions={actions}
+                    onOpenEditor={onOpenEditor}
+                    onOpenStepper={onOpenStepper}
+                />
             ) : (
                 <NoFile actions={actions} />
             )}

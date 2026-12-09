@@ -1010,6 +1010,9 @@ export function* initialize(): Generator<null, void, unknown> {
                 // First file with its bit already installed: only take the Z
                 // reference, skipping the bit change
                 let referenceOnly = false;
+                // First file with XYZ zero already set: no zeroing at all
+                // (tool length modes still measure the installed bit)
+                let useExistingZero = false;
                 if (context.queue) {
                     const { entries } = reduxStore.getState().jobQueue;
                     const index =
@@ -1034,9 +1037,14 @@ export function* initialize(): Generator<null, void, unknown> {
                             store.get(
                                 'workspace.toolChange.firstToolBehaviour',
                             ) === 'Always probe length only';
-                        referenceOnly =
-                            probeLengthOnly ||
-                            (await showQueueFirstFilePrompt(entry));
+                        const choice = probeLengthOnly
+                            ? 'reference'
+                            : await showQueueFirstFilePrompt(entry, {
+                                  needsToolLength:
+                                      option !== 'Standard Re-zero',
+                              });
+                        useExistingZero = choice === 'existing';
+                        referenceOnly = choice !== 'change';
                     }
                 }
                 const wizardOptions = queueInfo
@@ -1077,6 +1085,10 @@ export function* initialize(): Generator<null, void, unknown> {
                 if (queueInfo) {
                     instructions = adaptForJobQueue(instructions, queueInfo, {
                         referenceOnly,
+                        useExistingZero,
+                        // Standard Re-zero carries nothing between bit
+                        // changes; the others need the bit's length recorded
+                        skipBaseSteps: option === 'Standard Re-zero',
                     });
                     title = i18n.t('wizards:jobQueue.title', {
                         index: queueInfo.index,

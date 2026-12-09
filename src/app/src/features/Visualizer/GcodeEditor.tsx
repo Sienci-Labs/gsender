@@ -813,229 +813,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                 </div>
             </div>
 
-            <div
-                ref={scrollContainerRef}
-                className="relative w-full flex-1 overflow-auto line-container bg-gray-100 dark:bg-surface-raised"
-                onScroll={handleScroll}
-                onClick={handleContainerClick}
-                // biome-ignore lint/a11y/noNoninteractiveTabindex: <>
-                tabIndex={0}
-                style={{
-                    scrollbarColor: 'grey transparent',
-                }}
-            >
-                <div
-                    className={`fixed bottom-20 right-8 z-[8999] transition-opacity ${scrollTop > 500 ? 'pointer-events-auto' : 'pointer-events-none'}`}
-                    style={{
-                        opacity: scrollTop > 500 ? 1 : 0,
-                        transform:
-                            scrollTop > 500
-                                ? 'translateY(0)'
-                                : 'translateY(1rem)',
-                        transition: 'opacity 300ms, transform 300ms',
-                    }}
-                    aria-hidden={scrollTop <= 500}
-                >
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => {
-                            const currentLine = Math.floor(
-                                (scrollContainerRef.current?.scrollTop ?? 0) /
-                                    LINE_HEIGHT,
-                            );
-                            scrollContainerRef.current?.scrollTo({
-                                top: 0,
-                                behavior:
-                                    currentLine > SMOOTH_SCROLL_THRESHOLD
-                                        ? 'auto'
-                                        : 'smooth',
-                            });
-                        }}
-                        disabled={isJobRunning}
-                        icon={<ArrowUp className="h-4 w-4" />}
-                        tooltip={{
-                            content: t(
-                                'workspace:visualizer.editor.scrollToTop',
-                            ),
-                        }}
-                    />
-                </div>
-
-                {isSearchOpen && (
-                    <div className="fixed top-20 right-6 z-[8999] flex items-center gap-2 bg-gray-100 dark:bg-surface-raised border border-gray-300 dark:border-outline p-3 rounded">
-                        <Input
-                            name="search-gcode-lines"
-                            sizing="sm"
-                            value={searchQuery}
-                            placeholder={t(
-                                'workspace:visualizer.editor.searchPlaceholder',
-                            )}
-                            ref={searchInputRef}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                    e.preventDefault();
-                                    handleSearchNext();
-                                } else if (e.key === 'Enter' && e.shiftKey) {
-                                    e.preventDefault();
-                                    handleSearchPrevious();
-                                }
-                            }}
-                        />
-                        <span className="text-xs text-gray-600 dark:text-content-muted whitespace-nowrap">
-                            {matchIndices.length > 0
-                                ? `${currentMatchIndex + 1}/${matchIndices.length}`
-                                : '0/0'}
-                        </span>
-                        <Button
-                            size="icon"
-                            onClick={handleSearchPrevious}
-                            disabled={matchIndices.length === 0}
-                            className="h-6 w-6"
-                            icon={<ChevronUp className="h-3 w-3" />}
-                            tooltip={{
-                                content: t(
-                                    'workspace:visualizer.editor.previousMatch',
-                                ),
-                            }}
-                        />
-                        <Button
-                            size="icon"
-                            onClick={handleSearchNext}
-                            disabled={matchIndices.length === 0}
-                            className="h-6 w-6"
-                            icon={<ChevronDown className="h-3 w-3" />}
-                            tooltip={{
-                                content: t(
-                                    'workspace:visualizer.editor.nextMatch',
-                                ),
-                            }}
-                        />
-                        <Button
-                            size="icon"
-                            onClick={() => {
-                                setSearchQuery('');
-                                setIsSearchOpen(false);
-                            }}
-                            className="h-6 w-6"
-                            icon={<X className="h-3 w-3" />}
-                            tooltip={{
-                                content: t(
-                                    'workspace:visualizer.editor.closeSearch',
-                                ),
-                            }}
-                        />
-                    </div>
-                )}
-                {isJumpOpen && (
-                    <div className="fixed top-20 right-6 z-[8999] flex items-center gap-2 bg-gray-100 dark:bg-surface-raised border border-gray-300 dark:border-outline p-3 rounded">
-                        <span className="text-xs text-gray-600 dark:text-content-muted whitespace-nowrap">
-                            {t('workspace:visualizer.editor.jumpToLineLabel')}
-                        </span>
-                        <Input
-                            name="jump-gcode-lines"
-                            sizing="sm"
-                            type="number"
-                            value={jumpQuery}
-                            ref={jumpInputRef}
-                            onChange={(e) => setJumpQuery(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    handleJumpToLine();
-                                }
-                            }}
-                        />
-                        <span className="text-xs text-gray-600 dark:text-content-muted whitespace-nowrap">
-                            {`${Math.floor(
-                                (scrollContainerRef.current?.scrollTop ?? 0) /
-                                    LINE_HEIGHT +
-                                    scrollContainerRef.current?.clientHeight /
-                                        2 /
-                                        LINE_HEIGHT,
-                            )}/${gcodeLines.length}`}
-                        </span>
-                        <Button
-                            size="icon"
-                            onClick={handleJumpToLine}
-                            disabled={jumpQuery === null}
-                            className="h-6 w-6"
-                            icon={<VscDebugStart className="h-3 w-3" />}
-                            tooltip={{
-                                content: t(
-                                    'workspace:visualizer.editor.jumpToLine',
-                                ),
-                            }}
-                        />
-                        <Button
-                            size="icon"
-                            onClick={() => {
-                                setJumpQuery(null);
-                                setIsJumpOpen(false);
-                            }}
-                            className="h-6 w-6"
-                            icon={<X className="h-3 w-3" />}
-                            tooltip={{
-                                content: t(
-                                    'workspace:visualizer.editor.closeJumpToLine',
-                                ),
-                            }}
-                        />
-                    </div>
-                )}
-                <div
-                    style={{ height: totalHeight, position: 'relative' }}
-                    className="font-mono text-sm flex-1"
-                >
-                    {gcodeLines
-                        .slice(visibleRange.start, visibleRange.end)
-                        .map((line, relativeIndex) => {
-                            const index = visibleRange.start + relativeIndex;
-                            const isSelected = selectedLines.has(index);
-                            const isMatch = matchIndices.includes(index);
-                            const isCurrentMatch =
-                                isMatch &&
-                                currentMatchIndex >= 0 &&
-                                matchIndices[currentMatchIndex] === index;
-
-                            let lineStatus: LineStatus = 'none';
-                            if (isJobRunning && currentLineRunning >= 0) {
-                                if (index < currentLineRunning) {
-                                    lineStatus = 'processed';
-                                } else if (
-                                    index >= currentLineRunning &&
-                                    index <= currentLineRunning + 2
-                                ) {
-                                    lineStatus = 'current';
-                                } else if (index > currentLineRunning + 2) {
-                                    lineStatus = 'upcoming';
-                                }
-                            }
-
-                            return (
-                                <GcodeEditorLine
-                                    key={index}
-                                    line={line}
-                                    index={index}
-                                    isSelected={isSelected}
-                                    isMatch={isMatch}
-                                    isCurrentMatch={isCurrentMatch}
-                                    lineStatus={lineStatus}
-                                    isEditing={editingLineIndex === index}
-                                    isJobRunning={isJobRunning}
-                                    isScrolling={isScrolling}
-                                    enableDarkMode={enableDarkMode}
-                                    lineInputsRef={lineInputsRef}
-                                    handleCheckboxClick={handleCheckboxClick}
-                                    handleLineChange={handleLineChange}
-                                    setEditingLineIndex={setEditingLineIndex}
-                                />
-                            );
-                        })}
-                </div>
-            </div>
-            <div className="flex gap-4 p-3 justify-end border-t border-gray-300 dark:border-outline">
+            <div className="flex gap-4 p-3 justify-end border-b border-gray-300 dark:border-outline">
                 <Button
                     variant={isJumpOpen ? 'primary' : 'outline'}
                     size="icon"
@@ -1140,6 +918,236 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                             : t('workspace:visualizer.editor.save'),
                     }}
                 />
+            </div>
+
+            <div className="relative flex-1 min-h-0 flex flex-col">
+                <div
+                    className={`absolute bottom-4 right-6 z-[8999] transition-opacity ${scrollTop > 500 ? 'pointer-events-auto' : 'pointer-events-none'}`}
+                    style={{
+                        opacity: scrollTop > 500 ? 1 : 0,
+                        transform:
+                            scrollTop > 500
+                                ? 'translateY(0)'
+                                : 'translateY(1rem)',
+                        transition: 'opacity 300ms, transform 300ms',
+                    }}
+                    aria-hidden={scrollTop <= 500}
+                >
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => {
+                            const currentLine = Math.floor(
+                                (scrollContainerRef.current?.scrollTop ?? 0) /
+                                    LINE_HEIGHT,
+                            );
+                            scrollContainerRef.current?.scrollTo({
+                                top: 0,
+                                behavior:
+                                    currentLine > SMOOTH_SCROLL_THRESHOLD
+                                        ? 'auto'
+                                        : 'smooth',
+                            });
+                        }}
+                        disabled={isJobRunning}
+                        icon={<ArrowUp className="h-4 w-4" />}
+                        tooltip={{
+                            content: t(
+                                'workspace:visualizer.editor.scrollToTop',
+                            ),
+                        }}
+                    />
+                </div>
+
+                {isSearchOpen && (
+                    <div className="absolute top-3 right-6 z-[8999] flex items-center gap-2 bg-gray-100 dark:bg-surface-raised border border-gray-300 dark:border-outline p-3 rounded">
+                        <Input
+                            name="search-gcode-lines"
+                            sizing="sm"
+                            value={searchQuery}
+                            placeholder={t(
+                                'workspace:visualizer.editor.searchPlaceholder',
+                            )}
+                            ref={searchInputRef}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSearchNext();
+                                } else if (e.key === 'Enter' && e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSearchPrevious();
+                                }
+                            }}
+                        />
+                        <span className="text-xs text-gray-600 dark:text-content-muted whitespace-nowrap">
+                            {matchIndices.length > 0
+                                ? `${currentMatchIndex + 1}/${matchIndices.length}`
+                                : '0/0'}
+                        </span>
+                        <Button
+                            size="icon"
+                            onClick={handleSearchPrevious}
+                            disabled={matchIndices.length === 0}
+                            className="h-6 w-6"
+                            icon={<ChevronUp className="h-3 w-3" />}
+                            tooltip={{
+                                content: t(
+                                    'workspace:visualizer.editor.previousMatch',
+                                ),
+                            }}
+                        />
+                        <Button
+                            size="icon"
+                            onClick={handleSearchNext}
+                            disabled={matchIndices.length === 0}
+                            className="h-6 w-6"
+                            icon={<ChevronDown className="h-3 w-3" />}
+                            tooltip={{
+                                content: t(
+                                    'workspace:visualizer.editor.nextMatch',
+                                ),
+                            }}
+                        />
+                        <Button
+                            size="icon"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setIsSearchOpen(false);
+                            }}
+                            className="h-6 w-6"
+                            icon={<X className="h-3 w-3" />}
+                            tooltip={{
+                                content: t(
+                                    'workspace:visualizer.editor.closeSearch',
+                                ),
+                            }}
+                        />
+                    </div>
+                )}
+                {isJumpOpen && (
+                    <div className="absolute top-3 right-6 z-[8999] flex items-center gap-2 bg-gray-100 dark:bg-surface-raised border border-gray-300 dark:border-outline p-3 rounded">
+                        <span className="text-xs text-gray-600 dark:text-content-muted whitespace-nowrap">
+                            {t('workspace:visualizer.editor.jumpToLineLabel')}
+                        </span>
+                        <Input
+                            name="jump-gcode-lines"
+                            sizing="sm"
+                            type="number"
+                            value={jumpQuery}
+                            ref={jumpInputRef}
+                            onChange={(e) => setJumpQuery(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleJumpToLine();
+                                }
+                            }}
+                        />
+                        <span className="text-xs text-gray-600 dark:text-content-muted whitespace-nowrap">
+                            {`${Math.floor(
+                                (scrollContainerRef.current?.scrollTop ?? 0) /
+                                    LINE_HEIGHT +
+                                    scrollContainerRef.current?.clientHeight /
+                                        2 /
+                                        LINE_HEIGHT,
+                            )}/${gcodeLines.length}`}
+                        </span>
+                        <Button
+                            size="icon"
+                            onClick={handleJumpToLine}
+                            disabled={jumpQuery === null}
+                            className="h-6 w-6"
+                            icon={<VscDebugStart className="h-3 w-3" />}
+                            tooltip={{
+                                content: t(
+                                    'workspace:visualizer.editor.jumpToLine',
+                                ),
+                            }}
+                        />
+                        <Button
+                            size="icon"
+                            onClick={() => {
+                                setJumpQuery(null);
+                                setIsJumpOpen(false);
+                            }}
+                            className="h-6 w-6"
+                            icon={<X className="h-3 w-3" />}
+                            tooltip={{
+                                content: t(
+                                    'workspace:visualizer.editor.closeJumpToLine',
+                                ),
+                            }}
+                        />
+                    </div>
+                )}
+                <div
+                    ref={scrollContainerRef}
+                    className="relative w-full flex-1 overflow-auto line-container bg-gray-100 dark:bg-surface-raised"
+                    onScroll={handleScroll}
+                    onClick={handleContainerClick}
+                    // biome-ignore lint/a11y/noNoninteractiveTabindex: <>
+                    tabIndex={0}
+                    style={{
+                        scrollbarColor: 'grey transparent',
+                    }}
+                >
+                    <div
+                        style={{ height: totalHeight, position: 'relative' }}
+                        className="font-mono text-sm flex-1"
+                    >
+                        {gcodeLines
+                            .slice(visibleRange.start, visibleRange.end)
+                            .map((line, relativeIndex) => {
+                                const index =
+                                    visibleRange.start + relativeIndex;
+                                const isSelected = selectedLines.has(index);
+                                const isMatch = matchIndices.includes(index);
+                                const isCurrentMatch =
+                                    isMatch &&
+                                    currentMatchIndex >= 0 &&
+                                    matchIndices[currentMatchIndex] === index;
+
+                                let lineStatus: LineStatus = 'none';
+                                if (isJobRunning && currentLineRunning >= 0) {
+                                    if (index < currentLineRunning) {
+                                        lineStatus = 'processed';
+                                    } else if (
+                                        index >= currentLineRunning &&
+                                        index <= currentLineRunning + 2
+                                    ) {
+                                        lineStatus = 'current';
+                                    } else if (index > currentLineRunning + 2) {
+                                        lineStatus = 'upcoming';
+                                    }
+                                }
+
+                                return (
+                                    <GcodeEditorLine
+                                        key={index}
+                                        line={line}
+                                        index={index}
+                                        isSelected={isSelected}
+                                        isMatch={isMatch}
+                                        isCurrentMatch={isCurrentMatch}
+                                        lineStatus={lineStatus}
+                                        isEditing={editingLineIndex === index}
+                                        isJobRunning={isJobRunning}
+                                        isScrolling={isScrolling}
+                                        enableDarkMode={enableDarkMode}
+                                        lineInputsRef={lineInputsRef}
+                                        handleCheckboxClick={
+                                            handleCheckboxClick
+                                        }
+                                        handleLineChange={handleLineChange}
+                                        setEditingLineIndex={
+                                            setEditingLineIndex
+                                        }
+                                    />
+                                );
+                            })}
+                    </div>
+                </div>
             </div>
         </div>
     );

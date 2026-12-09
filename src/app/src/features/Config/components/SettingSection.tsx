@@ -93,8 +93,17 @@ export const SettingSection = React.memo(
                     {settings.map((setting, index) => {
                         return (
                             <SettingRow
+                                // Wizard/EEPROM rows have no globalIndex or key; fall
+                                // back to a stable id so filtering never reuses one
+                                // setting's instance for a different setting.
                                 key={
-                                    setting.globalIndex ?? setting.key ?? index
+                                    setting.globalIndex ??
+                                    setting.key ??
+                                    ('eID' in setting
+                                        ? setting.eID
+                                        : undefined) ??
+                                    setting.label ??
+                                    index
                                 }
                                 setting={setting}
                                 changeHandler={changeHandler}

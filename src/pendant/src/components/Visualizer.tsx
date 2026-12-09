@@ -46,6 +46,9 @@ interface VisualizerProps {
     /** Fires whenever tap-to-jog is armed/disarmed, so an overlay button can
      * reflect the pressed state. */
     onJogArmedChange?: (armed: boolean) => void;
+    /** While set, the crosshair shows this work position (e.g. a line being
+     * stepped through) instead of following the machine. */
+    previewPosition?: { x: number; y: number; z: number } | null;
 }
 
 const MACHINE_NOT_READY_MESSAGE = 'Machine must be connected and idle to move';
@@ -123,7 +126,7 @@ const selectWposKey = (s: RootState): string => {
 };
 
 function VisualizerImpl(
-    { onJogArmedChange }: VisualizerProps,
+    { onJogArmedChange, previewPosition = null }: VisualizerProps,
     ref: ForwardedRef<VisualizerHandle>,
 ) {
     const viewerRef = useRef<GCodeViewerHandle>(null);
@@ -162,9 +165,20 @@ function VisualizerImpl(
     const [moveHold, setMoveHold] = useState<MoveHold | null>(null);
     const lastPositionRef = useRef({ x: 0, y: 0, z: 0 });
 
+    const previewing = previewPosition !== null;
+
     const options = useMemo<Partial<GCodeViewerOptions>>(
         () => ({
             ...BASE_OPTIONS,
+            // A previewed point is drawn in the stepper's marker colour, a
+            // little larger, so it can't be mistaken for the live machine
+            bit: previewing
+                ? {
+                      ...BASE_OPTIONS.bit,
+                      color: WORKSHOP_VISUALIZER_COLORS.stepMarker,
+                      size: 34,
+                  }
+                : BASE_OPTIONS.bit,
             units: units === METRIC_UNITS ? 'mm' : 'in',
             machineBed: buildMachineBedOptions({ ignoreUserToggle: true }),
             render: {
@@ -175,7 +189,7 @@ function VisualizerImpl(
         }),
         // buildMachineBedOptions reads the store; the key tracks its inputs.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [machineBedKey, units],
+        [machineBedKey, units, previewing],
     );
 
     // The gviewer handle throws until its viewer exists.
@@ -415,18 +429,32 @@ function VisualizerImpl(
 
     useEffect(() => {
         withViewer((v) => {
-            v.setBitVisible(isConnected);
+            // A previewed position is shown even with no machine connected
+            v.setBitVisible(isConnected || previewing);
             // Show where work zero sits even before a file is loaded - only
             // meaningful with a machine connected
             v.setOriginVisible(isConnected);
         });
-    }, [isConnected]);
+    }, [isConnected, previewing]);
 
+    // The crosshair follows the preview while there is one, and snaps back
+    // to the machine's position as soon as it's cleared.
+    const previewKey = previewPosition
+        ? `${previewPosition.x},${previewPosition.y},${previewPosition.z}`
+        : '';
     useEffect(() => {
+        if (previewKey) {
+            const [x, y, z] = previewKey.split(',').map(Number);
+            lastPositionRef.current = { x, y, z };
+            withViewer((v) =>
+                v.setBitPosition({ x, y, z }, { immediate: true }),
+            );
+            return;
+        }
         const [x, y, z] = wposKey.split(',').map(Number);
         lastPositionRef.current = { x, y, z };
         withViewer((v) => v.setBitPosition({ x, y, z }));
-    }, [wposKey]);
+    }, [wposKey, previewKey]);
 
     return (
         // touch-none/select-none: a held press must not turn into a browser

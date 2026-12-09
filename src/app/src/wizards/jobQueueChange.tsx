@@ -192,13 +192,27 @@ const getStartFileStep = ({
  * - the bit-change substeps say which file is next and which bit it wants
  * - the final "resume job" step, which returns to where the job paused, is
  *   replaced by an XY zero check and a "start file" step
- * `referenceOnly` marks a base built without the bit change (first file, bit
- * already installed); only the intro changes.
+ * First file options:
+ * - `referenceOnly`: the base was built without the bit change (bit already
+ *   installed); only the intro changes.
+ * - `useExistingZero`: XYZ zero is already set, so drop the XY zero check.
+ * - `skipBaseSteps`: with `useExistingZero`, also drop the base wizard's
+ *   steps, leaving only "start file". Only safe for modes that carry nothing
+ *   from one bit change to the next (Standard Re-zero); the tool length modes
+ *   must still record the installed bit's length for later changes.
  */
 export const adaptForJobQueue = (
     base: WizardInstructions,
     info: JobQueueWizardInfo,
-    { referenceOnly = false }: { referenceOnly?: boolean } = {},
+    {
+        referenceOnly = false,
+        useExistingZero = false,
+        skipBaseSteps = false,
+    }: {
+        referenceOnly?: boolean;
+        useExistingZero?: boolean;
+        skipBaseSteps?: boolean;
+    } = {},
 ): WizardInstructions => {
     const { entry, index, total } = info;
     const nextFileText = entry.bitLabel
@@ -208,7 +222,9 @@ export const adaptForJobQueue = (
           })
         : i18n.t('wizards:jobQueue.checkBitFor', { name: entry.name });
 
-    const steps = base.steps.slice(0, -1).map((step) => ({
+    const skipSteps = useExistingZero && skipBaseSteps;
+    const baseSteps = skipSteps ? [] : base.steps.slice(0, -1);
+    const steps = baseSteps.map((step) => ({
         ...step,
         substeps: step.substeps.map((substep) => {
             if (!substep.toolBanner) {
@@ -227,21 +243,29 @@ export const adaptForJobQueue = (
         }),
     }));
 
+    let introKey = 'wizards:jobQueue.intro';
+    if (useExistingZero) {
+        introKey = skipSteps
+            ? 'wizards:jobQueue.introExistingZero'
+            : 'wizards:jobQueue.introExistingZeroToolLength';
+    } else if (referenceOnly) {
+        introKey = 'wizards:jobQueue.introReferenceOnly';
+    }
+
     return {
         ...base,
         intro: {
             ...base.intro,
-            description: i18n.t(
-                referenceOnly
-                    ? 'wizards:jobQueue.introReferenceOnly'
-                    : 'wizards:jobQueue.intro',
-                {
-                    index,
-                    total,
-                    name: entry.name,
-                },
-            ),
+            description: i18n.t(introKey, {
+                index,
+                total,
+                name: entry.name,
+            }),
         },
-        steps: [...steps, getXYCheckStep(), getStartFileStep(info)],
+        steps: [
+            ...steps,
+            ...(useExistingZero ? [] : [getXYCheckStep()]),
+            getStartFileStep(info),
+        ],
     };
 };

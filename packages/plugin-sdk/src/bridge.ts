@@ -26,14 +26,20 @@ export type PluginBridgeRequestType =
     | 'viewer:pick:disarm'
     | 'viewer:overlay:set'
     | 'app:navigate'
-    | 'file:save';
+    | 'file:save'
+    | 'panel:get:bounds'
+    | 'panel:set:size'
+    | 'panel:reset:size'
+    | 'panel:maximize'
+    | 'panel:close';
 
 export type PluginBridgeTopic =
     | 'workspace'
     | 'redux'
     | 'parser'
     | 'viewer'
-    | 'controller';
+    | 'controller'
+    | 'panel';
 
 /** A relayed controller event, as pushed over the `"controller"` topic. `args`
  * are the exact arguments the host's own `controller.addListener` callback
@@ -71,6 +77,33 @@ export type ViewerPickEvent =
       }
     // 0..1 while a press-and-hold pick is in progress
     | { kind: 'hold-progress'; t: number };
+
+// --- Panel bridge types -------------------------------------------------------
+// Shared shapes for the `panel:*` surface. The host defines identical types in
+// src/app/src/features/Plugins/types.ts — keep them in sync.
+
+/**
+ * Your visualizer-overlay panel's size and the limits it can be resized within,
+ * in CSS px. `max*` is the visualizer area minus the panel's inset gutters, so
+ * it changes when the window/sidebar/orientation changes. When the panel is not
+ * open, `open` is false and the sizes are 0.
+ */
+export type PanelBounds = {
+    open: boolean;
+    width: number;
+    height: number;
+    maxWidth: number;
+    maxHeight: number;
+    minWidth: number;
+    minHeight: number;
+};
+
+/** A resize request. Omitted axes are left unchanged; `height: 'full'`
+ * stretches the panel to the visualizer's full height. */
+export type PanelSizeRequest = {
+    width?: number;
+    height?: number | 'full';
+};
 
 export type PluginBridgeRequest = {
     id: string;

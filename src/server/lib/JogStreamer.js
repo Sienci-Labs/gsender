@@ -38,6 +38,7 @@ const JOG_STOP_REASONS = {
 	destroy: "connection closed",
 	error: "the machine reported an error",
 	preconditions: "the machine was busy",
+	reset: "the controller was reset",
 	watchdog: "no response from the machine",
 	workflow: "a job started",
 	abort: null,
@@ -280,6 +281,9 @@ export default class JogStreamer extends events.EventEmitter {
 		getStatus,
 		getHomingFlag = () => false,
 		canStream = () => true,
+		// Returns null when a jog may run, or a plain-language reason it may
+		// not. Takes precedence over canStream, which only says yes or no.
+		getBlockReason = null,
 		lineFilter = (line) => line,
 		softLimitsEnabled,
 		log = null,
@@ -294,7 +298,9 @@ export default class JogStreamer extends events.EventEmitter {
 		this.getSettings = getSettings;
 		this.getStatus = getStatus;
 		this.getHomingFlag = getHomingFlag;
-		this.canStream = canStream;
+		this.getBlockReason =
+			getBlockReason ||
+			(() => (canStream() ? null : "preconditions not met"));
 		this.lineFilter = lineFilter;
 		this.softLimitsEnabled =
 			softLimitsEnabled || ((settings) => settings.$20 === "1");
@@ -352,8 +358,7 @@ export default class JogStreamer extends events.EventEmitter {
 	 * @param {object} axes  direction vector; only the sign of each axis matters
 	 */
 	start({ axes = {}, feedrate = 1000, units = "mm" } = {}) {
-		if (!this.canStream()) {
-			this._warn("Refusing to start a jog stream: preconditions not met");
+		if (this._refuseIfBlocked()) {
 			return false;
 		}
 
@@ -451,8 +456,7 @@ export default class JogStreamer extends events.EventEmitter {
 		const starting = this.state !== JOG_STATE_STREAMING;
 
 		if (starting) {
-			if (!this.canStream()) {
-				this._warn("Refusing to start a jog stream: preconditions not met");
+			if (this._refuseIfBlocked()) {
 				return false;
 			}
 			this._resetState();
@@ -607,6 +611,20 @@ export default class JogStreamer extends events.EventEmitter {
 
 	// ---- internals --------------------------------------------------------
 
+	// Returns true (and says why) when a new jog may not start.
+	_refuseIfBlocked() {
+		const reason = this.getBlockReason();
+		if (!reason) {
+			return false;
+		}
+		this._warn(`Refusing to start a jog stream: ${reason}`);
+		this.emit("refused", {
+			reason,
+			summary: `Jog blocked - ${reason}`,
+		});
+		return true;
+	}
+
 	_setFeedrate(feedrate, units) {
 		this.units = units;
 		const value = toNumber(feedrate, NaN);
@@ -723,7 +741,7 @@ export default class JogStreamer extends events.EventEmitter {
 		if (this.state !== JOG_STATE_STREAMING) {
 			return;
 		}
-		if (!this.canStream()) {
+		if (this.getBlockReason()) {
 			this.abort("preconditions");
 			return;
 		}

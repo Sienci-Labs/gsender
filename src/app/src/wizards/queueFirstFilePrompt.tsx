@@ -25,16 +25,22 @@ import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib
 import { i18n } from 'app/i18n';
 import type { JobQueueWizardEntry } from './jobQueueChange';
 
+export type QueueFirstFileChoice = 'existing' | 'reference' | 'change';
+
 /**
  * Asked before the first queued file. Most people start a queue with its first
- * bit already in the spindle, so they only need a Z reference, not the whole
- * bit change routine.
- * @returns true to only take the Z reference, false to change the bit
+ * bit already in the spindle and often with zero already set, so the full bit
+ * change routine is usually more than they need.
+ * `needsToolLength`: the tool change mode carries Z between bits with a
+ * recorded tool length (Flexible Re-zero, Fixed Tool Sensor), so even "use
+ * current zero" still measures the installed bit; it just leaves zero alone.
+ * @returns 'existing' to keep the current XYZ zero, 'reference' to only take
+ * the Z reference, 'change' to change the bit
  */
-export const showQueueFirstFilePrompt = ({
-    name,
-    bitLabel,
-}: Pick<JobQueueWizardEntry, 'name' | 'bitLabel'>): Promise<boolean> =>
+export const showQueueFirstFilePrompt = (
+    { name, bitLabel }: Pick<JobQueueWizardEntry, 'name' | 'bitLabel'>,
+    { needsToolLength = false }: { needsToolLength?: boolean } = {},
+): Promise<QueueFirstFileChoice> =>
     new Promise((resolve) => {
         Confirm({
             title: i18n.t('wizards:jobQueue.firstFile.title'),
@@ -51,12 +57,21 @@ export const showQueueFirstFilePrompt = ({
                               })}
                     </p>
                     <p>{i18n.t('wizards:jobQueue.firstFile.content')}</p>
+                    <p>
+                        {needsToolLength
+                            ? i18n.t(
+                                  'wizards:jobQueue.firstFile.existingToolLength',
+                              )
+                            : i18n.t('wizards:jobQueue.firstFile.existing')}
+                    </p>
                 </div>
             ),
-            confirmLabel: i18n.t('wizards:jobQueue.firstFile.confirm'),
+            confirmLabel: i18n.t('wizards:jobQueue.firstFile.useExisting'),
+            altLabel: i18n.t('wizards:jobQueue.firstFile.confirm'),
             cancelLabel: i18n.t('wizards:jobQueue.firstFile.cancel'),
-            onConfirm: () => resolve(true),
+            onConfirm: () => resolve('existing'),
+            onAlt: () => resolve('reference'),
             // Closing falls back to the full routine, the safe choice
-            onClose: () => resolve(false),
+            onClose: () => resolve('change'),
         });
     });

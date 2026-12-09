@@ -30,6 +30,13 @@ import { Parking } from 'app/features/DRO/component/Parking.tsx';
 import { RapidPositionButtons } from 'app/features/DRO/component/RapidPositionButtons.tsx';
 import { UnitBadge } from 'app/features/DRO/component/UnitBadge.tsx';
 import {
+    type LimitedAxis,
+    rangeToUnits,
+    zeroingRange,
+} from 'app/features/DRO/utils/machineLimits';
+import { useMachineEnvelope } from 'app/features/DRO/utils/useMachineEnvelope';
+import type { AxisRange } from 'app/lib/valueRange';
+import {
     type AxesArray,
     type DROPosition,
     defaultDROPosition,
@@ -409,6 +416,18 @@ function DRO({
         return String(mapPositionToUnits(pos, preferredUnits));
     });
 
+    // Work positions each DRO field accepts: ones that keep work zero on
+    // the machine. Unlimited until the machine has homed.
+    const envelope = useMachineEnvelope();
+    const zeroRange = (axis: LimitedAxis): AxisRange | null => {
+        const machine = envelope?.[axis];
+        if (!machine) {
+            return null;
+        }
+        const range = zeroingRange(machine, Number(mposController[axis]));
+        return rangeToUnits(range, preferredUnits);
+    };
+
     const mpos = mapValues(mposController, (pos, axis) => {
         if (axis === 'a') return String(mapPositionToMetricUnits(pos));
         return String(mapPositionToUnits(pos, preferredUnits));
@@ -455,6 +474,7 @@ function DRO({
                     wpos={wpos.x}
                     disabled={!canClick}
                     homingMode={homingMode}
+                    zeroRange={zeroRange('x')}
                 />
                 <AxisRow
                     label={'Y'}
@@ -464,6 +484,7 @@ function DRO({
                     disabled={!canClick || isRotaryMode}
                     homingMode={homingMode}
                     disablePositionUpdate={isRotaryMode}
+                    zeroRange={isRotaryMode ? null : zeroRange('y')}
                 />
                 <AxisRow
                     label={'Z'}
@@ -473,6 +494,7 @@ function DRO({
                     disabled={!canClick}
                     homingMode={homingMode}
                     disableGotoZero={isRotaryMode}
+                    zeroRange={zeroRange('z')}
                 />
                 {(isRotaryMode ||
                     (rotaryFunctionsEnabled && axes.includes('A')) ||

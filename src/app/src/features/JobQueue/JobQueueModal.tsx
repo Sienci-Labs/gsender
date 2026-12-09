@@ -26,6 +26,7 @@ import {
     DndContext,
     type DragEndEvent,
     KeyboardSensor,
+    type Modifier,
     MouseSensor,
     TouchSensor,
     useSensor,
@@ -62,7 +63,7 @@ import { store as reduxStore } from 'app/store/redux';
 import { setJobQueue } from 'app/store/redux/slices/jobQueue.slice';
 import cx from 'classnames';
 import { GripVertical, ListOrdered, Trash2, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { type SyntheticEvent, useRef, useState } from 'react';
 import {
     GCODE_EXTENSIONS,
     getQueueFileName,
@@ -83,6 +84,25 @@ interface QueueRowProps {
     disabled: boolean;
 }
 
+// Rows only move up and down, and never past the ends of the list, so a
+// drag can't push the dialog sideways or add a scroll bar.
+const restrictToList: Modifier = ({
+    transform,
+    draggingNodeRect,
+    containerNodeRect,
+}) => {
+    const vertical = { ...transform, x: 0 };
+    if (!draggingNodeRect || !containerNodeRect) {
+        return vertical;
+    }
+    const minY = containerNodeRect.top - draggingNodeRect.top;
+    const maxY = containerNodeRect.bottom - draggingNodeRect.bottom;
+    return {
+        ...vertical,
+        y: Math.min(Math.max(vertical.y, minY), maxY),
+    };
+};
+
 const QueueRow = ({
     file,
     index,
@@ -100,32 +120,41 @@ const QueueRow = ({
         isDragging,
     } = useSortable({ id: file.id, disabled });
 
+    // Stops a press on a control inside the row from starting a drag
+    const stopDrag = (e: SyntheticEvent) => e.stopPropagation();
+
     return (
+        // The whole row is the drag handle so it's easy to grab on touch
+        // screens. touch-manipulation (not touch-none) keeps the list
+        // scrollable; the TouchSensor's press-and-hold delay starts the drag.
         <li
             ref={setNodeRef}
             style={{
                 transform: CSS.Transform.toString(transform),
                 transition,
+                WebkitTouchCallout: 'none',
             }}
             className={cx(
-                'flex items-center gap-3 rounded-md border bg-white px-2 py-2 dark:bg-surface-raised dark:border-outline',
+                'flex touch-manipulation select-none items-center gap-3 rounded-md border px-2 py-2 transition-[background-color,box-shadow]',
+                disabled ? 'cursor-not-allowed' : 'cursor-grab',
+                // The row being dragged lifts off the list: tinted, outlined
+                // and shadowed so it's clear which one is moving
                 isDragging
-                    ? 'relative z-10 border-blue-500 shadow-lg'
-                    : 'border-gray-200',
+                    ? 'relative z-10 cursor-grabbing border-blue-500 bg-blue-50 shadow-xl ring-2 ring-blue-500/40 dark:border-blue-400 dark:bg-blue-950/60'
+                    : 'border-gray-200 bg-white dark:border-outline dark:bg-surface-raised',
             )}
+            {...attributes}
+            {...listeners}
+            aria-label={t('workspace:jobQueue.reorder', {
+                name: file.name,
+            })}
         >
-            <button
-                type="button"
-                className="flex h-8 w-6 cursor-grab touch-none items-center justify-center text-gray-400 hover:text-gray-700 disabled:cursor-not-allowed dark:text-content-muted"
-                aria-label={t('workspace:jobQueue.reorder', {
-                    name: file.name,
-                })}
-                disabled={disabled}
-                {...attributes}
-                {...listeners}
+            <span
+                aria-hidden
+                className="flex h-8 w-6 shrink-0 items-center justify-center text-gray-400 dark:text-content-muted"
             >
                 <GripVertical className="h-4 w-4" />
-            </button>
+            </span>
             {/* Matches the colour this file is drawn in by the visualizer */}
             <div
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-bold"
@@ -155,16 +184,23 @@ const QueueRow = ({
                     count: file.lineCount,
                 })}
             </span>
-            <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => onRemove(file.id)}
-                disabled={disabled}
-                aria-label={t('workspace:jobQueue.remove', {
-                    name: file.name,
-                })}
-                icon={<Trash2 className="h-4 w-4" />}
-            />
+            <span
+                className="shrink-0 cursor-default"
+                onMouseDown={stopDrag}
+                onTouchStart={stopDrag}
+                onKeyDown={stopDrag}
+            >
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onRemove(file.id)}
+                    disabled={disabled}
+                    aria-label={t('workspace:jobQueue.remove', {
+                        name: file.name,
+                    })}
+                    icon={<Trash2 className="h-4 w-4" />}
+                />
+            </span>
         </li>
     );
 };
@@ -195,7 +231,9 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
         useSensor(TouchSensor, {
-            activationConstraint: { delay: 200, tolerance: 5 },
+            // Press-and-hold to pick up a row; small finger wobble is allowed,
+            // a bigger move scrolls the list instead.
+            activationConstraint: { delay: 200, tolerance: 8 },
         }),
         useSensor(KeyboardSensor, {
             coordinateGetter: sortableKeyboardCoordinates,
@@ -301,7 +339,7 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
 
                 <div
                     className={cx(
-                        'flex h-[min(360px,40vh)] shrink-0 flex-col gap-2 overflow-y-auto rounded-md border-2 border-dashed p-2',
+                        'flex h-[min(360px,40vh)] shrink-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-md border-2 border-dashed p-2',
                         isDragOver
                             ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
                             : 'border-gray-200 dark:border-outline',
@@ -334,6 +372,7 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
                         <DndContext
                             sensors={sensors}
                             collisionDetection={closestCenter}
+                            modifiers={[restrictToList]}
                             onDragEnd={handleDragEnd}
                         >
                             <SortableContext

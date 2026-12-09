@@ -596,6 +596,37 @@ describe("JogStreamer safety", () => {
 		expect(ctx.lines).toHaveLength(0);
 	});
 
+	it("says why it refused to start", () => {
+		const warn = jest.fn();
+		const refused = jest.fn();
+		const ctx = build({
+			options: {
+				getBlockReason: () => "waiting on 1 command (M5)",
+				log: { warn },
+			},
+		});
+		ctx.streamer.on("refused", refused);
+		expect(ctx.streamer.start({ axes: { X: 1 }, feedrate: 1200 })).toBe(false);
+		expect(ctx.streamer.feed({ axes: { X: 1 } })).toBe(false);
+		expect(ctx.lines).toHaveLength(0);
+		expect(warn).toHaveBeenCalledWith(
+			"Refusing to start a jog stream: waiting on 1 command (M5)",
+		);
+		expect(refused).toHaveBeenCalledTimes(2);
+		expect(refused).toHaveBeenCalledWith({
+			reason: "waiting on 1 command (M5)",
+			summary: "Jog blocked - waiting on 1 command (M5)",
+		});
+	});
+
+	it("starts once the block reason clears", () => {
+		let reason = "a job is running";
+		const ctx = build({ options: { getBlockReason: () => reason } });
+		expect(ctx.streamer.start({ axes: { X: 1 }, feedrate: 1200 })).toBe(false);
+		reason = null;
+		expect(ctx.streamer.start({ axes: { X: 1 }, feedrate: 1200 })).toBe(true);
+	});
+
 	it("aborts when preconditions fail mid-stream", () => {
 		let allowed = true;
 		const ctx = build({ canStream: () => allowed });

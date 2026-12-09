@@ -5,9 +5,16 @@ import {
     PopoverTrigger,
 } from 'app/components/shadcn/Popover';
 import Tooltip from 'app/components/Tooltip';
-import { UnitInput } from 'app/components/UnitInput';
+import { MathUnitInput } from 'app/components/MathUnitInput';
 import { METRIC_UNITS } from 'app/constants';
 import type { DROPosition } from 'app/features/DRO/utils/DRO';
+import {
+    goToRange,
+    type LimitedAxis,
+    rangeToUnits,
+} from 'app/features/DRO/utils/machineLimits';
+import { useMachineEnvelope } from 'app/features/DRO/utils/useMachineEnvelope';
+import { type AxisRange, isInRange } from 'app/lib/valueRange';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { useAppTranslation } from 'app/i18n';
@@ -15,7 +22,7 @@ import controller from 'app/lib/controller';
 import store from 'app/store';
 import type { RootState } from 'app/store/redux';
 import { get } from 'lodash';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FaPaperPlane } from 'react-icons/fa6';
 
 type MovementMode = 'abs' | 'inc' | 'mcs';
@@ -42,6 +49,33 @@ export function GoTo({ units, wpos, disabled }: GotoProps) {
         Number(get(state, 'controller.settings.settings.$22', 0)),
     );
     const mcsAvailable = hasHomed && homingSetting !== 0;
+
+    // Fields showing an invalid formula; Go! is disabled while any are, so it
+    // never moves to an older value than the one on screen
+    const [invalidAxes, setInvalidAxes] = useState<Record<string, boolean>>({});
+    const validityHandlers = useMemo(() => {
+        const handler = (axis: string) => (valid: boolean) =>
+            setInvalidAxes((prev) =>
+                !!prev[axis] === !valid ? prev : { ...prev, [axis]: !valid },
+            );
+        return {
+            x: handler('x'),
+            y: handler('y'),
+            z: handler('z'),
+            a: handler('a'),
+        };
+    }, []);
+    const hasInvalidAxis = Object.values(invalidAxes).some(Boolean);
+
+    // Where each axis can go from here without leaving the machine, in the
+    // units shown. Unlimited until the machine has homed.
+    const envelope = useMachineEnvelope();
+    const machinePos = useTypedSelector((state: RootState) =>
+        get(state, 'controller.mpos', {}),
+    ) as Record<string, string | number>;
+    const workPos = useTypedSelector((state: RootState) =>
+        get(state, 'controller.wpos', {}),
+    ) as Record<string, string | number>;
 
     const [movementMode, setMovementMode] = useState<MovementMode>('abs');
     const [movementPos, setMovementPos] = useState({
@@ -100,7 +134,33 @@ export function GoTo({ units, wpos, disabled }: GotoProps) {
         setMovementMode(newMode);
     };
 
+    const rangeFor = (axis: LimitedAxis): AxisRange | null => {
+        const machine = envelope?.[axis];
+        if (!machine || (axis === 'y' && !yAxisIsAvailable)) {
+            return null;
+        }
+        const range = goToRange(
+            machine,
+            movementMode,
+            Number(machinePos[axis] ?? 0),
+            Number(workPos[axis] ?? 0),
+        );
+        return rangeToUnits(range, units);
+    };
+    const ranges = { x: rangeFor('x'), y: rangeFor('y'), z: rangeFor('z') };
+    // Also checked here, not just in the fields, since the position or mode
+    // can change after a value was entered
+    const isOffMachine = (['x', 'y', 'z'] as const).some((axis) => {
+        const range = ranges[axis];
+        return range !== null && !isInRange(Number(movementPos[axis]), range);
+    });
+    const cannotGo = hasInvalidAxis || isOffMachine;
+
     function goToLocation() {
+        if (cannotGo) {
+            return;
+        }
+
         const code = [];
         const unitModal = units === METRIC_UNITS ? 'G21' : 'G20';
         const originalZ = Number(get(controller, 'state.status.wpos.z', 0));
@@ -162,13 +222,13 @@ export function GoTo({ units, wpos, disabled }: GotoProps) {
         controller.command('gcode:safe', code, unitModal);
     }
 
-    function onValueEdit(e: React.ChangeEvent<HTMLInputElement>, axis: string) {
-        const value = e.target.value;
-        setMovementPos({ ...movementPos, [axis]: value });
+    function onValueEdit(value: number, axis: string) {
+        setMovementPos((prev) => ({ ...prev, [axis]: value }));
     }
 
     function onPopoverOpen(open: boolean) {
         if (open) {
+            setInvalidAxes({});
             if (movementMode === 'inc') {
                 setMovementPos({ ...movementPos, x: 0, y: 0, z: 0, a: 0 });
             } else if (movementMode === 'mcs') {
@@ -244,36 +304,44 @@ export function GoTo({ units, wpos, disabled }: GotoProps) {
                             );
                         })}
                     </div>
-                    <UnitInput
+                    <MathUnitInput
                         units={units}
                         label="X"
                         value={movementPos.x}
-                        onChange={(v) => onValueEdit(v, 'x')}
+                        onValueChange={(v) => onValueEdit(v, 'x')}
+                        onValidityChange={validityHandlers.x}
+                        range={ranges.x}
                     />
-                    <UnitInput
+                    <MathUnitInput
                         units={units}
                         label="Y"
                         value={movementPos.y}
-                        onChange={(v) => onValueEdit(v, 'y')}
+                        onValueChange={(v) => onValueEdit(v, 'y')}
+                        onValidityChange={validityHandlers.y}
+                        range={ranges.y}
                         disabled={!yAxisIsAvailable}
                     />
-                    <UnitInput
+                    <MathUnitInput
                         units={units}
                         label="Z"
                         value={movementPos.z}
-                        onChange={(v) => onValueEdit(v, 'z')}
+                        onValueChange={(v) => onValueEdit(v, 'z')}
+                        onValidityChange={validityHandlers.z}
+                        range={ranges.z}
                     />
-                    <UnitInput
+                    <MathUnitInput
                         units="deg"
                         label="A"
                         value={movementPos.a}
-                        onChange={(v) => onValueEdit(v, 'a')}
+                        onValueChange={(v) => onValueEdit(v, 'a')}
+                        onValidityChange={validityHandlers.a}
                         disabled={!aAxisIsAvailable}
                     />
 
                     <Button
                         variant="alt"
                         onClick={goToLocation}
+                        disabled={cannotGo}
                         aria-label={t('workspace:dro.goTo.executeAriaLabel')}
                     >
                         {t('workspace:dro.goTo.go')}
@@ -282,5 +350,4 @@ export function GoTo({ units, wpos, disabled }: GotoProps) {
             </PopoverContent>
         </Popover>
     );
-    Ï;
 }

@@ -80,6 +80,7 @@ import {
 	Y_AXIS_COMMANDS,
 } from "../constants";
 import { dispatchCommand } from "../shared/commands";
+import { getJogBlockReason } from "../shared/jogGate";
 import GrblHalDescriptionCache, {
 	buildCacheKey,
 	isIdentityLine,
@@ -117,6 +118,10 @@ const JOB_QUEUE_WIZARD_OPTIONS = [
 ];
 
 const log = logger("controller:grblHAL");
+
+// How long a force stop waits for the controller to come back from its reset
+// before running the program end event anyway.
+const PROGRAM_END_FALLBACK_MS = 3000;
 
 const noop = _.noop;
 
@@ -559,6 +564,8 @@ class GrblHalController {
 				source: WRITE_SOURCE_FEEDER,
 			});
 
+			// The jog gate uses this to spot a feeder line whose ok was lost
+			this.feederLastWriteAt = Date.now();
 			this.write(line + "\n", {
 				...context,
 				source: WRITE_SOURCE_FEEDER,
@@ -884,11 +891,7 @@ class GrblHalController {
 			// nobody else is waiting on one. Deliberately not gated on an idle
 			// workflow: jogging while a job is paused for a tool change is
 			// exactly when an operator reaches for the jog controls.
-			canStream: () =>
-				this.isOpen() &&
-				this.workflow.state !== WORKFLOW_STATE_RUNNING &&
-				!this.feeder.hasOutstanding() &&
-				this.sender.state.received >= this.sender.state.sent,
+			getBlockReason: () => getJogBlockReason(this, { log }),
 			// $40 lets the firmware clamp jog targets itself, so we only work out
 			// a travel budget when it is off.
 			softLimitsEnabled: (settings) =>
@@ -924,6 +927,9 @@ class GrblHalController {
 			announceJog(summary);
 		});
 		this.jogStreamer.on("feedrate", ({ summary }) => {
+			announceJog(summary);
+		});
+		this.jogStreamer.on("refused", ({ summary }) => {
 			announceJog(summary);
 		});
 		this.jogStreamer.on("stop", () => {
@@ -1408,7 +1414,10 @@ class GrblHalController {
 			// Rewind any files in the sender
 			this.workflow.stop();
 			this.toolChangeLine = null;
-			this.pendingToolChangeResume = false;
+			// Nothing sent before a reset will be acknowledged. workflow.stop()
+			// only cleans up when a job was active, so do it here regardless,
+			// or a lost feeder ok blocks jogging until a reconnect.
+			this.clearInFlightState("reset");
 
 			// Job was force-stopped (soft reset): re-read the firmware tool
 			// table now that it is back, replacing any PRB-derived estimates.
@@ -1422,6 +1431,9 @@ class GrblHalController {
 				this.pendingToolTableResync = false;
 				this.command("gcode", "$#");
 			}
+
+			// A force stop holds back its end-of-program event until now
+			this.triggerPendingProgramEnd();
 		});
 
 		// [VER:] from a $I reply. Not a reset, so unlike the banner it must not
@@ -2186,6 +2198,37 @@ class GrblHalController {
 	// live in actionMask, or they get reset by the very responses they count.
 	// Keep them as controller fields reset in open()/close() instead - see the
 	// axs* fields.
+	// Forget everything waiting on the firmware: after a reset or stop none of
+	// it will be acknowledged.
+	clearInFlightState(jogReason) {
+		this.feeder.reset();
+		this.feederCB = null;
+		this.pendingToolChangeResume = false;
+		this.toolChanger?.clearInterval();
+		this.jogStreamer?.abort(jogReason);
+		this.sender.rewind();
+	}
+
+	deferProgramEnd() {
+		this.pendingProgramEnd = true;
+		clearTimeout(this.programEndTimeout);
+		// Fallback in case the startup message never shows up
+		this.programEndTimeout = setTimeout(
+			() => this.triggerPendingProgramEnd(),
+			PROGRAM_END_FALLBACK_MS,
+		);
+	}
+
+	triggerPendingProgramEnd() {
+		if (!this.pendingProgramEnd) {
+			return;
+		}
+		this.pendingProgramEnd = false;
+		clearTimeout(this.programEndTimeout);
+		this.programEndTimeout = null;
+		this.event.trigger(PROGRAM_END);
+	}
+
 	clearActionValues() {
 		this.actionMask.queryParserState.state = false;
 		this.actionMask.queryParserState.reply = false;
@@ -2207,6 +2250,9 @@ class GrblHalController {
 		this.deferredCallbacks = [];
 
 		this.jogStreamer?.abort("destroy");
+		clearTimeout(this.programEndTimeout);
+		this.programEndTimeout = null;
+		this.pendingProgramEnd = false;
 		if (this.queryTimer) {
 			clearInterval(this.queryTimer);
 			this.queryTimer = null;
@@ -2850,6 +2896,9 @@ class GrblHalController {
 			// @param {boolean} [options.force] Whether to force stop a G-code program. Defaults to false.
 			"gcode:stop": async () => {
 				this.workflow.stop();
+				// Also covers a stop during a job's start-up commands (start
+				// event, start-from-line preamble), before the workflow runs
+				this.clearInFlightState("workflow");
 
 				clearInterval(this.programResumeTimeout);
 
@@ -2874,14 +2923,18 @@ class GrblHalController {
 
 					await delay(700); // delay 700ms
 					this.write("\x18"); // ^x
+					// Program end commands sent while the controller reboots
+					// would be lost (and leave the feeder waiting on them), so
+					// run them once its startup message arrives.
+					this.deferProgramEnd();
 					// Handle resetting workspace after stop back to selected one
 					if (wcs !== "G54") {
 						await delay(200);
 						this.writeln(wcs);
 					}
+				} else {
+					this.event.trigger(PROGRAM_END);
 				}
-				// Moved this to end so it triggers AFTER the reset on force stop
-				this.event.trigger(PROGRAM_END);
 
 				// Re-read the firmware tool table: mid-job offsets were estimated
 				// from PRB reports, and $# is the source of truth.

@@ -117,6 +117,19 @@ export function isBitSetInNumber(value: string, bitPosition: number) {
     return (number & (1 << bitPosition)) !== 0;
 }
 
+// Whether homing sets machine position 0 at the home corner: grblHAL
+// reports it in $22 bit 3, Grbl through the homing flag. Same check as
+// getMovementGCode below.
+export function isZeroOnHome(
+    controllerType: string,
+    homingSetting: string,
+    homingFlag: boolean,
+): boolean {
+    return controllerType === 'grblHAL'
+        ? isBitSetInNumber(homingSetting, 3)
+        : homingFlag;
+}
+
 const getPositionMovements = (
     requestedPosition: string,
     homingPosition: string,
