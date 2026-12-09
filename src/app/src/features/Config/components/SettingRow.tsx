@@ -127,8 +127,13 @@ function returnSettingControl(
                     onChange={handler}
                 />
             );
-        case 'wizard':
-            return setting.wizard();
+        case 'wizard': {
+            // Render as an element, not setting.wizard(): a direct call would
+            // attribute the wizard's hooks to SettingRow, and SettingRow's
+            // hook count changes when a filtered list reuses it for another row.
+            const Wizard = setting.wizard;
+            return <Wizard />;
+        }
         case 'jog':
             return (
                 <JogInput
