@@ -110,6 +110,50 @@ export function consoleWrite(
     scheduleFlush();
 }
 
+export type ConsoleHistoryEntry = Pick<ConsoleMessage, 'message' | 'type'>;
+
+/**
+ * Loads history from another window (the pop-out is seeded from the main
+ * window when it opens). Seeded lines go ahead of anything this window has
+ * already written, since they happened first. Ids are reissued locally so
+ * they cannot collide with this window's own.
+ */
+export function seedConsole(history: ConsoleHistoryEntry[]): void {
+    if (!Array.isArray(history) || history.length === 0) {
+        return;
+    }
+
+    cancelScheduledFlush();
+    flush();
+
+    const seeded: ConsoleMessage[] = [];
+
+    for (const entry of history) {
+        if (!entry?.message) {
+            continue;
+        }
+
+        nextId += 1;
+        seeded.push({
+            id: `${nextId}`,
+            message: entry.message,
+            type: entry.type ?? 'response',
+        });
+    }
+
+    if (seeded.length === 0) {
+        return;
+    }
+
+    const next = seeded.concat(messages);
+    messages =
+        next.length > CONSOLE_HISTORY_LIMIT
+            ? next.slice(next.length - CONSOLE_HISTORY_LIMIT)
+            : next;
+
+    emit();
+}
+
 export function clearConsole(): void {
     cancelScheduledFlush();
     pending = [];

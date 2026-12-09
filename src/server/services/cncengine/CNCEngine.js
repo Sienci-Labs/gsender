@@ -1096,6 +1096,15 @@ class CNCEngine {
 				controller.jogStreamer?.abort("writeln");
 
 				controller.writeln(data, context);
+
+				// The sender echoes its own command locally; other windows on
+				// this port (the console pop-out, remote clients) would
+				// otherwise see the reply without the command that caused it.
+				Object.values(this.connection.getSockets()).forEach((s) => {
+					if (s && s !== socket) {
+						s.emit("serialport:write", data, { ...context, source: "client" });
+					}
+				});
 			});
 
 			socket.on("hPing", () => {
