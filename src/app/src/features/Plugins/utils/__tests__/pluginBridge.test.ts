@@ -69,6 +69,13 @@ import {
     releaseRuntimeParsersForSource,
 } from '../pluginBridge';
 import { registerPluginNavigator } from '../pluginNavigation';
+import {
+    initialPanelSize,
+    overlayPanelRegistry,
+    resolvePanelSize,
+    toPanelBounds,
+    type OverlayPanelHandle,
+} from '../overlayPanelRegistry';
 
 const CHANNEL = 'gsender:plugin-bridge';
 
@@ -1078,5 +1085,214 @@ describe('file:save', () => {
         expect(response).toMatchObject({ ok: true, result: { success: true } });
         click.mockRestore();
         setAttribute.mockRestore();
+    });
+});
+
+describe('panel:*', () => {
+    const PANEL_TYPES = [
+        'panel:get:bounds',
+        'panel:set:size',
+        'panel:reset:size',
+        'panel:maximize',
+        'panel:close',
+    ];
+
+    const makeSpySource = () =>
+        ({ postMessage: jest.fn() }) as unknown as MessageEventSource & {
+            postMessage: jest.Mock;
+        };
+
+    // A minimal stand-in for the OverlayPanel component: real clamp/bounds
+    // helpers over a fixed 800x600 visualizer area.
+    const mountFakePanel = (pluginId: string) => {
+        const max = { width: 800, height: 600 };
+        let size = initialPanelSize(undefined, undefined);
+        const close = jest.fn();
+        const apply = (next: typeof size) => {
+            size = next;
+            overlayPanelRegistry.notify(pluginId);
+            return toPanelBounds(size, max);
+        };
+        const handle: OverlayPanelHandle = {
+            getBounds: () => toPanelBounds(size, max),
+            setSize: (req) => apply(resolvePanelSize(req, size, max)),
+            resetSize: () => apply(initialPanelSize(undefined, undefined)),
+            maximize: () =>
+                apply(
+                    resolvePanelSize(
+                        { width: max.width, height: 'full' },
+                        size,
+                        max,
+                    ),
+                ),
+            close,
+        };
+        overlayPanelRegistry.register(pluginId, handle);
+        return {
+            close,
+            unmount: () => overlayPanelRegistry.unregister(pluginId, handle),
+        };
+    };
+
+    const sources: MessageEventSource[] = [];
+    const grant = (pluginId: string, topics: string[] = []) => {
+        const source = makeSpySource();
+        sources.push(source);
+        registerPluginWindow(
+            source,
+            toRuntimeCapabilities({ requestTypes: PANEL_TYPES, topics }),
+            pluginId,
+        );
+        return source;
+    };
+
+    afterEach(() => {
+        sources.splice(0).forEach((s) => unregisterPluginWindow(s));
+    });
+
+    const send = (
+        source: MessageEventSource,
+        type: string,
+        payload?: Record<string, unknown>,
+    ) => handlePluginBridgeMessage(makeEvent(source, { id: type, type, payload }));
+
+    it('denies panel requests when not granted', async () => {
+        const source = makeSpySource();
+        sources.push(source);
+        registerPluginWindow(
+            source,
+            toRuntimeCapabilities({ requestTypes: ['workspace:get:state'] }),
+            'com.sienci.a',
+        );
+        const response = await send(source, 'panel:set:size', { width: 400 });
+        expect(response?.error).toMatch(/not authorized/i);
+    });
+
+    it('reports closed bounds and rejects mutations when no panel is open', async () => {
+        const source = grant('com.sienci.a');
+
+        const bounds = await send(source, 'panel:get:bounds');
+        expect(bounds).toMatchObject({
+            ok: true,
+            result: { open: false, width: 0, height: 0 },
+        });
+
+        for (const type of PANEL_TYPES.slice(1)) {
+            const response = await send(source, type, { width: 400 });
+            expect(response).toMatchObject({ ok: false });
+            expect(response?.error).toMatch(/panel is not open/i);
+        }
+    });
+
+    it('clamps setSize to [min, max] and supports full height', async () => {
+        const source = grant('com.sienci.a');
+        const panel = mountFakePanel('com.sienci.a');
+
+        expect((await send(source, 'panel:get:bounds'))?.result).toEqual({
+            open: true,
+            width: 320,
+            height: 600,
+            maxWidth: 800,
+            maxHeight: 600,
+            minWidth: 200,
+            minHeight: 120,
+        });
+
+        expect(
+            (await send(source, 'panel:set:size', { width: 50, height: 9999 }))
+                ?.result,
+        ).toMatchObject({ width: 200, height: 600 });
+
+        expect(
+            (await send(source, 'panel:set:size', { width: 450.4 }))?.result,
+        ).toMatchObject({ width: 450, height: 600 });
+
+        expect(
+            (await send(source, 'panel:set:size', { height: 300 }))?.result,
+        ).toMatchObject({ width: 450, height: 300 });
+
+        expect(
+            (await send(source, 'panel:set:size', { height: 'full' }))?.result,
+        ).toMatchObject({ height: 600 });
+
+        expect((await send(source, 'panel:maximize'))?.result).toMatchObject({
+            width: 800,
+            height: 600,
+        });
+        expect((await send(source, 'panel:reset:size'))?.result).toMatchObject(
+            { width: 320, height: 600 },
+        );
+
+        expect(await send(source, 'panel:close')).toMatchObject({ ok: true });
+        expect(panel.close).toHaveBeenCalled();
+
+        panel.unmount();
+    });
+
+    it.each([
+        [{}],
+        [{ width: -1 }],
+        [{ width: 'wide' }],
+        [{ height: Number.NaN }],
+        [{ height: 'auto' }],
+    ])('rejects an invalid setSize payload %j', async (payload) => {
+        const source = grant('com.sienci.a');
+        const panel = mountFakePanel('com.sienci.a');
+
+        const response = await send(source, 'panel:set:size', payload);
+        expect(response).toMatchObject({ ok: false });
+
+        panel.unmount();
+    });
+
+    it("pushes 'panel' topic updates only to the owning plugin", () => {
+        const a = grant('com.sienci.a', ['panel']);
+        const b = grant('com.sienci.b', ['panel']);
+        const subscribe = (source: MessageEventSource, id: string) =>
+            handlePluginBridgeSubscription({
+                data: { channel: CHANNEL, subscribe: { id, topic: 'panel' } },
+                source,
+                origin: 'http://localhost',
+            } as unknown as MessageEvent);
+
+        subscribe(a, 'subA');
+        subscribe(b, 'subB');
+        // Initial snapshot: closed for both.
+        expect(
+            (a as unknown as { postMessage: jest.Mock }).postMessage.mock
+                .calls[0][0].update.snapshot,
+        ).toMatchObject({ open: false });
+        (a as unknown as { postMessage: jest.Mock }).postMessage.mockClear();
+        (b as unknown as { postMessage: jest.Mock }).postMessage.mockClear();
+
+        const panel = mountFakePanel('com.sienci.a');
+
+        expect(
+            (a as unknown as { postMessage: jest.Mock }).postMessage,
+        ).toHaveBeenCalledWith(
+            {
+                channel: CHANNEL,
+                update: {
+                    id: 'subA',
+                    topic: 'panel',
+                    snapshot: expect.objectContaining({
+                        open: true,
+                        width: 320,
+                    }),
+                },
+            },
+            { targetOrigin: 'http://localhost' },
+        );
+        expect(
+            (b as unknown as { postMessage: jest.Mock }).postMessage,
+        ).not.toHaveBeenCalled();
+
+        panel.unmount();
+        handlePluginBridgeSubscription({
+            data: { channel: CHANNEL, unsubscribe: { id: 'subA' } },
+        } as unknown as MessageEvent);
+        handlePluginBridgeSubscription({
+            data: { channel: CHANNEL, unsubscribe: { id: 'subB' } },
+        } as unknown as MessageEvent);
     });
 });

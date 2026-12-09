@@ -30,6 +30,11 @@ import {
     getPluginIdForSource,
 } from './plugin-permissions';
 import { navigateForPlugin } from './pluginNavigation';
+import {
+    overlayPanelRegistry,
+    validatePanelSizeRequest,
+    type OverlayPanelHandle,
+} from './overlayPanelRegistry';
 
 const BRIDGE_CHANNEL: typeof PLUGIN_BRIDGE_CHANNEL = 'gsender:plugin-bridge';
 
@@ -133,6 +138,11 @@ const getTopicSnapshot = (
         case 'parser':
             // Per-plugin, so a plugin never sees another plugin's matches.
             return (pluginId && parserSnapshots.get(pluginId)) || {};
+        case 'panel':
+            // Per-plugin: only the plugin's own overlay panel bounds.
+            return pluginId
+                ? overlayPanelRegistry.getBounds(pluginId)
+                : null;
         // "viewer" and "controller" are push-only event streams.
         // there is no meaningful initial snapshot, so subscribers get null until an event fires.
         case 'viewer':
@@ -141,6 +151,14 @@ const getTopicSnapshot = (
         default:
             return null;
     }
+};
+
+const requireOverlayPanel = (pluginId: string): OverlayPanelHandle => {
+    const handle = overlayPanelRegistry.get(pluginId);
+    if (!handle) {
+        throw new Error('Visualizer panel is not open');
+    }
+    return handle;
 };
 
 const requireVisualizer = (): VisualizerBridgeHandle => {
@@ -518,6 +536,14 @@ const PARSER_REQUEST_TYPES = new Set([
     'machine:parser:unregister',
 ]);
 
+const PANEL_REQUEST_TYPES = new Set([
+    'panel:get:bounds',
+    'panel:set:size',
+    'panel:reset:size',
+    'panel:maximize',
+    'panel:close',
+]);
+
 const handleBridgeRequest = async (
     request: PluginBridgeRequest,
     capabilities: PluginCapabilities,
@@ -550,6 +576,11 @@ const handleBridgeRequest = async (
     // without a resolvable identity it could never be torn down.
     if (PARSER_REQUEST_TYPES.has(request.type) && !pluginId) {
         throw new Error('Unable to resolve plugin identity for parser request');
+    }
+
+    // Panels are looked up by plugin id, so without one there is no panel to act on.
+    if (PANEL_REQUEST_TYPES.has(request.type) && !pluginId) {
+        throw new Error('Unable to resolve plugin identity for panel request');
     }
 
     switch (request.type) {
@@ -662,6 +693,19 @@ const handleBridgeRequest = async (
             return clearStorageValues(pluginId as string);
         case 'file:save':
             return savePluginFile(request.payload as FileSavePayload, pluginId);
+        case 'panel:get:bounds':
+            return overlayPanelRegistry.getBounds(pluginId as string);
+        case 'panel:set:size':
+            return requireOverlayPanel(pluginId as string).setSize(
+                validatePanelSizeRequest(request.payload),
+            );
+        case 'panel:reset:size':
+            return requireOverlayPanel(pluginId as string).resetSize();
+        case 'panel:maximize':
+            return requireOverlayPanel(pluginId as string).maximize();
+        case 'panel:close':
+            requireOverlayPanel(pluginId as string).close();
+            return { ok: true };
         default:
             console.error(`Unknown bridge request: ${request.type}`);
             throw new Error(`Unknown bridge request: ${request.type}`);
@@ -743,7 +787,8 @@ const broadcast = (topic: PluginBridgeTopic, onlyPluginId?: string) => {
     }
 
     // Compute the snapshot once per broadcast where it is shared. The "parser"
-    // topic is per-plugin, so it has to be computed per subscriber instead.
+    // and "panel" topics are per-plugin, so they have to be computed per
+    // subscriber instead.
     let snapshot: unknown;
     let computed = false;
 
@@ -754,7 +799,7 @@ const broadcast = (topic: PluginBridgeTopic, onlyPluginId?: string) => {
         if (onlyPluginId && sub.pluginId !== onlyPluginId) {
             return;
         }
-        if (topic === 'parser') {
+        if (topic === 'parser' || topic === 'panel') {
             pushUpdate(sub, getTopicSnapshot(topic, sub.pluginId));
             return;
         }
@@ -850,6 +895,8 @@ const ensureHostListeners = () => {
     // NOTE: redux subscribe fires on every action; the snapshot is only computed
     // when there is at least one active redux subscriber.
     reduxStore.subscribe(() => broadcast('redux'));
+    // Overlay panel opened/closed/resized, or the visualizer bounds changed.
+    overlayPanelRegistry.subscribe((pluginId) => broadcast('panel', pluginId));
 
     controller.addListener(
         'plugin:parser:match',

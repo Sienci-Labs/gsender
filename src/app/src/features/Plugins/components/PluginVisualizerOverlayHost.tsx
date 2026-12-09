@@ -4,30 +4,27 @@ import { visualizerBridge } from 'app/features/Visualizer/visualizerBridge';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import cx from 'classnames';
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PiPuzzlePiece } from 'react-icons/pi';
 
 import { usePlugins } from '../hooks/usePlugins';
 import type { PluginContribution, PluginRecord } from '../types';
+import {
+    initialPanelSize,
+    overlayPanelRegistry,
+    PANEL_GUTTER_PX,
+    resolvePanelSize,
+    toPanelBounds,
+    type OverlayPanelHandle,
+    type PanelMax,
+    type PanelSize,
+} from '../utils/overlayPanelRegistry';
 import PluginPanel from './PluginPanel';
 
 // Geometry of the stacked floating toggles, matching the lightweight toggle in
 // the Visualizer. Each overlay-plugin toggle stacks upward from the base button.
 const BUTTON_SIZE_PX = 44; // h-11 / w-11
 const CONTROL_GAP_PX = 12;
-
-// Overlay drawer sizing. Plugins may override width/height via their
-// contribution; the minimums keep the header and close button usable.
-const DEFAULT_PANEL_WIDTH_PX = 320; // previous w-80
-const MIN_PANEL_WIDTH_PX = 200;
-const MIN_PANEL_HEIGHT_PX = 120;
-
-// Manifest values are unvalidated JSON, so ignore anything that isn't a
-// finite positive number and clamp the rest to the minimum.
-const sanitizeDimension = (value: unknown, min: number): number | undefined =>
-    typeof value === 'number' && Number.isFinite(value) && value > 0
-        ? Math.max(min, value)
-        : undefined;
 
 type Props = {
     // Bottom offset (px) of the lightweight toggle — overlay buttons stack above it.
@@ -44,19 +41,39 @@ const getOverlayContribution = (
 // Wraps the plugin iframe panel. On unmount (toggle off, plugin disabled, viewer
 // teardown) it defensively disarms any pick the plugin left armed and clears its
 // overlay markers so a closed plugin can't leave the viewer armed or littered.
+//
+// The panel starts at the manifest size and registers a handle with the
+// overlay panel registry so the plugin can resize/maximize/reset/close it at
+// runtime through the `panel:*` bridge requests. Runtime sizes are not
+// persisted: every open starts from the manifest size again.
 const OverlayPanel = ({
     plugin,
     title,
-    width,
-    height,
+    manifestWidth,
+    manifestHeight,
     onClose,
 }: {
     plugin: PluginRecord;
     title: string;
-    width?: number;
-    height?: number;
+    manifestWidth?: unknown;
+    manifestHeight?: unknown;
     onClose: () => void;
 }) => {
+    const panelRef = useRef<HTMLDivElement>(null);
+    const [size, setSize] = useState<PanelSize>(() =>
+        initialPanelSize(manifestWidth, manifestHeight),
+    );
+    const [max, setMax] = useState<PanelMax | null>(null);
+
+    // Refs mirror the latest state so the registered handle can answer
+    // synchronously (a bridge reply can't wait for a re-render).
+    const sizeRef = useRef(size);
+    const maxRef = useRef(max);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+    const manifestRef = useRef({ manifestWidth, manifestHeight });
+    manifestRef.current = { manifestWidth, manifestHeight };
+
     useEffect(() => {
         return () => {
             const handle = visualizerBridge.get();
@@ -65,15 +82,85 @@ const OverlayPanel = ({
         };
     }, []);
 
+    // Track the visualizer area the drawer lives in; that (minus the inset
+    // gutters) is the largest size the plugin can request.
+    useLayoutEffect(() => {
+        const container = panelRef.current?.offsetParent;
+        if (!(container instanceof HTMLElement)) {
+            return;
+        }
+        const measure = () => {
+            const next = {
+                width: Math.max(0, container.clientWidth - PANEL_GUTTER_PX),
+                height: Math.max(0, container.clientHeight - PANEL_GUTTER_PX),
+            };
+            const prev = maxRef.current;
+            if (prev && prev.width === next.width && prev.height === next.height) {
+                return;
+            }
+            maxRef.current = next;
+            setMax(next);
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(container);
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        const apply = (next: PanelSize) => {
+            sizeRef.current = next;
+            setSize(next);
+            return toPanelBounds(next, maxRef.current);
+        };
+        const handle: OverlayPanelHandle = {
+            getBounds: () => toPanelBounds(sizeRef.current, maxRef.current),
+            setSize: (req) =>
+                apply(resolvePanelSize(req, sizeRef.current, maxRef.current)),
+            resetSize: () =>
+                apply(
+                    initialPanelSize(
+                        manifestRef.current.manifestWidth,
+                        manifestRef.current.manifestHeight,
+                    ),
+                ),
+            maximize: () =>
+                apply(
+                    resolvePanelSize(
+                        {
+                            width: maxRef.current?.width ?? sizeRef.current.width,
+                            height: 'full',
+                        },
+                        sizeRef.current,
+                        maxRef.current,
+                    ),
+                ),
+            close: () => onCloseRef.current(),
+        };
+        overlayPanelRegistry.register(plugin.id, handle);
+        return () => overlayPanelRegistry.unregister(plugin.id, handle);
+    }, [plugin.id]);
+
+    // Push fresh bounds to the plugin's "panel" subscribers.
+    useEffect(() => {
+        overlayPanelRegistry.notify(plugin.id);
+    }, [plugin.id, size, max]);
+
+    const fullHeight = size.height === 'full';
+
     return (
         <div
+            ref={panelRef}
             // Inline width/height still respect the max-w/max-h caps below, so an
             // oversized request never overflows a small visualizer.
-            style={{ width: width ?? DEFAULT_PANEL_WIDTH_PX, height }}
+            style={{
+                width: size.width,
+                height: fullHeight ? undefined : size.height,
+            }}
             className={cx(
                 'absolute right-4 top-4 z-10 flex max-h-[calc(100%-2rem)] max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-[0_10px_30px_rgba(0,_0,_0,_0.35)] dark:border-dark-lighter dark:bg-dark',
-                // No explicit height → stretch to full visualizer height (default).
-                { 'bottom-4': height === undefined },
+                // 'full' height → stretch to full visualizer height (default).
+                { 'bottom-4': fullHeight },
             )}
         >
             <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2 dark:border-dark-lighter">
@@ -208,14 +295,8 @@ const PluginVisualizerOverlayHost = ({ baseBottomPx, leftPx }: Props) => {
                             <OverlayPanel
                                 plugin={plugin}
                                 title={label}
-                                width={sanitizeDimension(
-                                    contribution?.width,
-                                    MIN_PANEL_WIDTH_PX,
-                                )}
-                                height={sanitizeDimension(
-                                    contribution?.height,
-                                    MIN_PANEL_HEIGHT_PX,
-                                )}
+                                manifestWidth={contribution?.width}
+                                manifestHeight={contribution?.height}
                                 onClose={() => toggle(plugin.id)}
                             />
                         )}

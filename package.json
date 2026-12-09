@@ -116,7 +116,7 @@
     "android:payload": "node scripts/android/build-payload.js",
     "android:runtime": "bash android/scripts/install-node-runtime.sh",
     "build:pendant:android": "npm run android:payload && npm run android:runtime && cd android && bash gradlew assembleDebug",
-    "postvite:build": "bash -c \"mkdir -p dist/gsender/app; cp -af src/app/{favicon.ico,images,assets} dist/gsender/app/\"",
+    "postvite:build": "node scripts/copy-app-assets.js",
     "install:packages": "yarn install && yarn install --prefix /src/app",
     "check-types": "node ./src/app/node_modules/typescript/bin/tsc --noEmit -p ./src/app",
     "test:unit": "jest",

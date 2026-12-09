@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Panel Demo</title>
+	</head>
+	<body>
+		<main class="app">
+			<section class="card">
+				<h2>Presets</h2>
+				<div class="row">
+					<button type="button" data-action="compact">Compact</button>
+					<button type="button" data-action="wide">Wide</button>
+					<button type="button" data-action="full-height">Full height</button>
+				</div>
+				<div class="row">
+					<button type="button" data-action="maximize">Maximize</button>
+					<button type="button" data-action="reset">Reset</button>
+					<button type="button" data-action="close">Close</button>
+				</div>
+			</section>
+
+			<section class="card">
+				<h2>Custom size</h2>
+				<div class="row">
+					<label>
+						Width
+						<input type="number" id="width-input" placeholder="px" />
+					</label>
+					<label>
+						Height
+						<input type="text" id="height-input" placeholder="px or full" />
+					</label>
+				</div>
+				<div class="row">
+					<button type="button" data-action="custom">Set size</button>
+				</div>
+			</section>
+
+			<section class="card">
+				<h2>Last result</h2>
+				<pre id="output" class="output">Click a button above…</pre>
+			</section>
+
+			<section class="card">
+				<h2>Bounds (live)</h2>
+				<p class="hint">From <code>panel.onBoundsChange</code> — resize the window to see max change.</p>
+				<pre id="bounds" class="output">Waiting for host…</pre>
+			</section>
+		</main>
+		<script type="module" src="/src/main.js"></script>
+	</body>
+</html>

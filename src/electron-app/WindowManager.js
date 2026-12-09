@@ -30,6 +30,7 @@ import {
     nativeImage,
     shell,
 } from 'electron';
+import log from 'electron-log';
 import path from 'path';
 
 const remoteMain = require('@electron/remote/main');
@@ -194,10 +195,14 @@ class WindowManager {
         shouldMaximize = true,
         isChild = false,
         route = null,
+        splashProgress = null,
     ) {
         const window = new BrowserWindow({
             ...options,
             show: false,
+            // Matches the app's dark shell, so nothing flashes white if the
+            // window is ever shown before the app has painted
+            backgroundColor: '#111827',
             autoHideMenuBar: true,
             webPreferences: {
                 nodeIntegration: true,
@@ -235,14 +240,12 @@ class WindowManager {
         });
 
         if (splashScreen) {
-            webContents.once('dom-ready', () => {
-                if (shouldMaximize) {
-                    window.maximize();
-                }
-                window.show();
-                splashScreen.close();
-                splashScreen.destroy();
-            });
+            this.revealAfterFirstRender(
+                window,
+                splashScreen,
+                splashProgress,
+                shouldMaximize,
+            );
         } else {
             if (shouldMaximize) {
                 window.maximize();
@@ -260,6 +263,87 @@ class WindowManager {
         await ses.clearCache();
 
         return window;
+    }
+
+    /**
+     * Keeps the splash up until the renderer reports its first painted frame
+     * ('app-boot-progress' → 'rendered', sent from entry-client.tsx), then
+     * swaps it for the main window. Showing on 'dom-ready' left a blank
+     * window while settings, translations and the app bundle loaded.
+     *
+     * Any load failure, crash or hang reveals the window anyway, so a
+     * renderer that never reports can't leave the app invisible.
+     */
+    revealAfterFirstRender(
+        window,
+        splashScreen,
+        splashProgress,
+        shouldMaximize,
+    ) {
+        const { webContents } = window;
+        let revealed = false;
+        let fallbackTimer = null;
+
+        const reveal = (reason) => {
+            if (revealed) {
+                return;
+            }
+            revealed = true;
+            clearTimeout(fallbackTimer);
+            ipcMain.removeListener('app-boot-progress', onBootProgress);
+            if (reason !== 'rendered') {
+                log.warn(`[startup] showing main window early: ${reason}`);
+            }
+            if (!window.isDestroyed()) {
+                if (shouldMaximize) {
+                    window.maximize();
+                }
+                window.show();
+            }
+            if (!splashScreen.isDestroyed()) {
+                splashScreen.close();
+                splashScreen.destroy();
+            }
+        };
+
+        function onBootProgress(event, stage) {
+            if (event.sender !== webContents) {
+                return;
+            }
+            splashProgress?.report(stage);
+            if (stage === 'rendered') {
+                // Let the full bar register before swapping windows
+                setTimeout(() => reveal('rendered'), 150);
+            }
+        }
+        ipcMain.on('app-boot-progress', onBootProgress);
+
+        webContents.once('did-start-loading', () => {
+            splashProgress?.report('page-loading');
+        });
+        webContents.once('dom-ready', () => {
+            splashProgress?.report('dom-ready');
+        });
+
+        webContents.on(
+            'did-fail-load',
+            (_e, code, description, _url, isMainFrame) => {
+                // -3 is ERR_ABORTED, which a redirect or reload also produces
+                if (isMainFrame && code !== -3) {
+                    reveal(`did-fail-load ${code} ${description}`);
+                }
+            },
+        );
+        webContents.once('render-process-gone', (_e, details) => {
+            reveal(`render-process-gone ${details?.reason}`);
+        });
+        window.once('unresponsive', () => reveal('unresponsive'));
+        window.once('closed', () => reveal('closed'));
+
+        fallbackTimer = setTimeout(
+            () => reveal('no render signal after 30s'),
+            30000,
+        );
     }
 
     createSplashScreen(options) {
