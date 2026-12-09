@@ -703,8 +703,6 @@ class Visualizer extends Component {
     workflowControl = null;
 
     componentDidMount() {
-        this.subscribe();
-
         /*store.on('change', () => {
             const { theme } = this.state;
             const { theme: storeTheme } = store.get('widgets.visualizer');
