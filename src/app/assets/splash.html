@@ -1,0 +1,141 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>gSender</title>
+        <style>
+            html,
+            body {
+                margin: 0;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                background: transparent;
+                user-select: none;
+                -webkit-user-select: none;
+                font-family:
+                    'Segoe UI',
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+            }
+            .splash {
+                position: relative;
+                width: 600px;
+                height: 400px;
+            }
+            .splash img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+            /* Over the dark band under the wordmark */
+            .progress {
+                position: absolute;
+                left: 48px;
+                right: 48px;
+                bottom: 22px;
+                display: flex;
+                flex-direction: column;
+                gap: 7px;
+            }
+            .label {
+                font-size: 11px;
+                letter-spacing: 0.04em;
+                color: rgba(255, 255, 255, 0.62);
+                text-align: center;
+                min-height: 14px;
+            }
+            .track {
+                height: 4px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.14);
+                overflow: hidden;
+            }
+            .fill {
+                height: 100%;
+                width: 0%;
+                border-radius: 999px;
+                background: linear-gradient(90deg, #a1c0dd, #ffffff);
+                box-shadow: 0 0 8px rgba(161, 192, 221, 0.6);
+                transition: width 300ms ease-out;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .fill {
+                    transition: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="splash">
+            <img src="Splashscreen.webp" alt="gSender" draggable="false" />
+            <div class="progress">
+                <div class="label" id="label"></div>
+                <div
+                    class="track"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    id="track"
+                >
+                    <div class="fill" id="fill"></div>
+                </div>
+            </div>
+        </div>
+        <script>
+            (() => {
+                const fill = document.getElementById('fill');
+                const label = document.getElementById('label');
+                const track = document.getElementById('track');
+                const reduceMotion = window.matchMedia(
+                    '(prefers-reduced-motion: reduce)',
+                ).matches;
+
+                // `target` is the last real stage; `ceiling` is how far the
+                // bar may creep while waiting for the next one, so a slow
+                // stage never looks frozen.
+                let shown = 0;
+                let target = 0;
+                let ceiling = 0;
+
+                const paint = () => {
+                    fill.style.width = `${shown}%`;
+                    track.setAttribute('aria-valuenow', String(Math.round(shown)));
+                };
+
+                setInterval(() => {
+                    if (reduceMotion || shown >= ceiling) {
+                        return;
+                    }
+                    // Ease toward the ceiling, slowing as it gets close
+                    shown = Math.min(ceiling, shown + (ceiling - shown) * 0.04);
+                    paint();
+                }, 120);
+
+                const apply = ({ percent, ceiling: nextCeiling, label: text }) => {
+                    if (percent < target) {
+                        return;
+                    }
+                    target = percent;
+                    ceiling = Math.max(nextCeiling ?? percent, percent);
+                    shown = Math.max(shown, percent);
+                    label.textContent = text || '';
+                    paint();
+                };
+
+                try {
+                    const { ipcRenderer } = require('electron');
+                    ipcRenderer.on('splash-progress', (_event, state) =>
+                        apply(state),
+                    );
+                } catch (e) {
+                    // Opened outside Electron (e.g. in a browser to style it)
+                }
+
+                apply({ percent: 5, ceiling: 9, label: 'Starting…' });
+            })();
+        </script>
+    </body>
+</html>
