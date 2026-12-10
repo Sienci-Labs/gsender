@@ -34,7 +34,11 @@ export default function PendantToolsView({
                 third party plugins. Star a tool to pin it to the carve screen.
             </p>
 
-            <div className="grid grid-cols-2 gap-3">
+            {/* The Figma capture opens each card (see tools/figma-layout) */}
+            <div
+                className="grid grid-cols-2 gap-3"
+                data-figma-screen-menu="Tool"
+            >
                 {tools.map((tool) => {
                     const pinned = pinnedIds.has(tool.id);
                     const onTogglePin = () => togglePin(tool.id);

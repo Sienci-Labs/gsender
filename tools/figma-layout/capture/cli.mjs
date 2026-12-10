@@ -26,7 +26,14 @@ import {
     writeCapture,
     waitForStableDom,
 } from './lib.mjs';
-import { applyModeScript, MODES, parseModes, RESTORE_SCRIPT } from './modes.mjs';
+import {
+    applyModeScript,
+    MODES,
+    parseModes,
+    RESTORE_SCRIPT,
+    SCREENS_SETUP,
+    SCREENS_TEARDOWN,
+} from './modes.mjs';
 
 // A --setup script (connecting to the machine) must not hang the capture.
 const SETUP_TIMEOUT = 60000;
@@ -67,6 +74,9 @@ Options
       --no-raster          Don't screenshot canvases/native widgets
       --no-states          Don't click through tabs or open menus/popovers to
                            capture their other states
+      --no-screens         Don't open the screens a tab's menus lead to (the
+                           pendant's tools, the accessory wizards). With
+                           --modes they open in the first state only.
       --modes <list|all>   Capture the screen once per machine state instead
                            of as it is: idle, ready (file loaded), running, hold,
                            toolchange, alarm, disconnected (comma-separated,
@@ -118,6 +128,7 @@ const { values: opts, positionals: urls } = parseArgs({
         'full-page': { type: 'boolean', default: false },
         'no-raster': { type: 'boolean', default: false },
         'no-states': { type: 'boolean', default: false },
+        'no-screens': { type: 'boolean', default: false },
         'states-in': { type: 'string' },
         'states-skip': { type: 'string' },
         modes: { type: 'string' },
@@ -199,11 +210,17 @@ async function capturePage(cdp, { url, setup, theme }) {
     // asynchronously; let it settle again.
     if (scripts.length) await waitForStableDom(cdp);
     await sleep(Number(opts.delay));
-    const serialize = () =>
+    const serialize = (screens = true) =>
         serializePage(cdp, {
             fullPage: opts['full-page'],
             raster: !opts['no-raster'],
             states: !opts['no-states'],
+            screens: screens && !opts['no-screens'],
+            // Only with --modes, where the app's store is in hand
+            ...(modes.length && {
+                screensSetup: SCREENS_SETUP,
+                screensTeardown: SCREENS_TEARDOWN,
+            }),
             statesIn: opts['states-in'],
             statesSkip: opts['states-skip'],
         });
@@ -224,7 +241,9 @@ async function capturePage(cdp, { url, setup, theme }) {
                 );
             await waitForStableDom(cdp, 15000, 600);
             await sleep(600);
-            const d = await serialize();
+            // Tools and wizards open once, in the first state: seven copies
+            // would be slow to capture and too big for Figma.
+            const d = await serialize(!doc);
             process.stdout.write(`${MODES[mode].label} `);
             if (!doc) {
                 doc = d;

@@ -138,9 +138,18 @@ const CONTROLLER = `
 const HELD = /^(controller\/(updateControllerState|updateWorkflowState|updateSenderStatus)|connection\/|fileInfo\/)/;
 
 // JavaScript that puts the app into `mode`.
+// A dialog raised by what the machine reported on connect (an ATC with
+// gSender's tool change passthrough off) would cover every state. Desktop
+// shows it as a helper dialog, the pendant as a confirm dialog; their
+// dismiss / "Keep current settings" buttons close it without changing or
+// remembering anything. Kept in step with presets/gsender-connect.js.
+const CLOSE_HELPERS = `
+    for (const b of document.querySelectorAll('[role="dialog"] [data-helper-focus="dismiss"], [role="alertdialog"] [data-helper-focus="dismiss"], [role="alertdialog"] button'))
+        if (b.matches('[data-helper-focus="dismiss"]') || b.textContent.trim() === 'Keep current settings') b.click();`;
+
 export function applyModeScript(mode) {
     const m = MODES[mode];
-    return `(async () => {${FIND_STORE}${CONTROLLER}
+    return `(async () => {${FIND_STORE}${CONTROLLER}${CLOSE_HELPERS}
     const store = findStore();
     if (!store) return false;
     if (!window.__l2fModes) {
@@ -200,6 +209,25 @@ export function applyModeScript(mode) {
     return true;
 })()`;
 }
+
+// While the capture opens tools and wizards: count the machine as homed, as
+// it is once set up, so wizards that need homing (TLS, vacuum table) open.
+// The screens themselves keep showing whether it has homed.
+export const SCREENS_SETUP = `(() => {
+    const s = window.__l2fModes;
+    const store = window.__l2fStore;
+    if (!s || !store) return false;
+    s.hasHomed = !!(store.getState().controller || {}).hasHomed;
+    s.real({ type: 'controller/updateHasHomed', payload: { hasHomed: true } });
+    return true;
+})()`;
+export const SCREENS_TEARDOWN = `(() => {
+    const s = window.__l2fModes;
+    if (!s || s.hasHomed === undefined) return false;
+    s.real({ type: 'controller/updateHasHomed', payload: { hasHomed: s.hasHomed } });
+    delete s.hasHomed;
+    return true;
+})()`;
 
 // JavaScript that gives the app the machine's own state back.
 export const RESTORE_SCRIPT = `(async () => {${CONTROLLER}

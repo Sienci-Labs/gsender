@@ -87,6 +87,11 @@ export default defineConfig({
         proxy: {
             '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
             '/plugins': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+            // Plugin pages import the SDK from here, as on the desktop dev server
+            '/plugin-sdk': {
+                target: 'http://127.0.0.1:8000',
+                changeOrigin: true,
+            },
             '/socket.io': {
                 target: 'http://127.0.0.1:8000',
                 changeOrigin: true,

@@ -93,20 +93,38 @@ async function l2fConnectMachine(
 
     // Wait for the first status report and the firmware settings dump.
     const deadline = Date.now() + 15000;
-    while (Date.now() < deadline) {
+    let ready = false;
+    while (Date.now() < deadline && !ready) {
         const status = controller.state && controller.state.status;
         const settings = controller.settings && controller.settings.settings;
-        if (
+        ready = !!(
             status &&
             status.activeState &&
             settings &&
             Object.keys(settings).length
-        ) {
-            return;
-        }
+        );
+        if (!ready) await sleep(250);
+    }
+    if (!ready)
+        console.warn(
+            '[layout-to-figma] connected, but status/settings did not arrive within 15s',
+        );
+
+    // What the machine reports on connect can raise a dialog (an ATC with
+    // gSender's tool change passthrough off: a helper dialog on desktop, a
+    // confirm dialog on the pendant) that would cover every screen captured.
+    // Close it with "Keep current settings": nothing is changed or
+    // remembered, and it shows again on the next real connect. The
+    // machine-state scripts (capture/modes.mjs) check again later.
+    for (let i = 0; i < 12; i++) {
+        for (const b of document.querySelectorAll(
+            '[role="dialog"] [data-helper-focus="dismiss"], [role="alertdialog"] [data-helper-focus="dismiss"], [role="alertdialog"] button',
+        ))
+            if (
+                b.matches('[data-helper-focus="dismiss"]') ||
+                b.textContent.trim() === 'Keep current settings'
+            )
+                b.click();
         await sleep(250);
     }
-    console.warn(
-        '[layout-to-figma] connected, but status/settings did not arrive within 15s',
-    );
 }

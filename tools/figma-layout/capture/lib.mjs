@@ -399,6 +399,10 @@ export async function serializePage(
         fullPage = false,
         raster = true,
         states = true,
+        screens = true,
+        // Scripts run before and after opening screens (machine setup)
+        screensSetup,
+        screensTeardown,
         statesIn,
         statesSkip,
         onProgress = () => {},
@@ -419,6 +423,9 @@ export async function serializePage(
             fullPage,
             raster,
             states,
+            screens,
+            screensSetup,
+            screensTeardown,
             statesIn,
             statesSkip,
             onProgress,
@@ -434,7 +441,17 @@ export async function serializePage(
 
 async function serializeNow(
     cdp,
-    { fullPage, raster, states, statesIn, statesSkip, onProgress },
+    {
+        fullPage,
+        raster,
+        states,
+        screens,
+        screensSetup,
+        screensTeardown,
+        statesIn,
+        statesSkip,
+        onProgress,
+    },
 ) {
     const found = states
         ? await cdp.evaluate(
@@ -448,6 +465,22 @@ async function serializeNow(
     if (raster) await screenshotRasters(cdp, doc, fullPage);
     if (found.length) {
         doc.states = await captureStates(cdp, doc, found, raster, onProgress);
+        if (screens) {
+            if (screensSetup) {
+                await cdp.evaluate(screensSetup);
+                await settle(cdp);
+            }
+            try {
+                doc.states.push(
+                    ...(await captureScreens(cdp, doc, found, raster, onProgress)),
+                );
+            } finally {
+                if (screensTeardown) {
+                    await cdp.evaluate(screensTeardown);
+                    await settle(cdp);
+                }
+            }
+        }
     }
     await cdp.evaluate(
         `['raster', 'state', 'tab', 'trigger', 'popover'].forEach((a) =>
@@ -629,6 +662,112 @@ async function captureStates(cdp, doc, found, raster, onProgress) {
                 trigger: st.trigger,
                 node,
             });
+    }
+    return out;
+}
+
+// Screens a tab's menus open (data-figma-screen-menu: the pendant's tool
+// cards, the accessory wizards), and the menus those screens hold, down to
+// SCREEN_DEPTH. Each menu becomes a tab-like state whose options are the
+// whole tab group as each item leaves it; it has no node in the screen to
+// swap, so the plugin builds it as a component set beside it. Nothing is
+// navigated back: the tab is left and reopened, which remounts it, and the
+// clicks so far are replayed.
+const SCREEN_DEPTH = 3;
+const MAX_SCREENS = 60;
+
+async function captureScreens(cdp, doc, found, raster, onProgress) {
+    const api = 'window.__layoutToFigma';
+    const out = [];
+    let n = 0;
+    let budget = MAX_SCREENS;
+    for (const st of found.filter((s) => s.kind === 'tabs')) {
+        if (st.tabs.length < 2) continue;
+        const original = Math.max(
+            0,
+            st.tabs.findIndex((t) => t.selected),
+        );
+        const key = JSON.stringify(st.key);
+        const group = `[data-l2f-state="${st.key}"]`;
+        for (let i = 0; i < st.tabs.length; i++) {
+            const tab = st.tabs[i].label;
+            // Leaving the tab unmounts what it opened; coming back starts
+            // it fresh. Then replay the clicks that led to this menu.
+            const reopen = async (path) => {
+                await cdp.evaluate(
+                    `${api}.clickTab(${key}, ${i === 0 ? 1 : 0})`,
+                );
+                await settle(cdp);
+                await cdp.evaluate(`${api}.clickTab(${key}, ${i})`);
+                await settle(cdp);
+                for (const step of path) {
+                    const at = await retry(() =>
+                        cdp.evaluate(
+                            `${api}.screenItemPoint(${step.menu}, ${step.item})`,
+                        ),
+                    );
+                    if (!at) return false;
+                    await click(cdp, at);
+                    await settle(cdp);
+                }
+                // A plugin's page loads in an iframe after the click settles
+                if (!(await cdp.evaluate(`${api}.framesReady()`))) {
+                    await retry(
+                        () => cdp.evaluate(`${api}.framesReady()`),
+                        8000,
+                        250,
+                    );
+                    await sleep(500);
+                    await settle(cdp);
+                }
+                return true;
+            };
+            const walk = async (path, names) => {
+                if (path.length >= SCREEN_DEPTH || budget <= 0) return;
+                if (!(await reopen(path))) return;
+                const menus = await cdp.evaluate(`${api}.findScreenMenus()`);
+                for (const [m, menu] of menus.entries()) {
+                    const stKey = `d${n++}`;
+                    const options = [];
+                    const opened = [];
+                    for (const [j, label] of menu.items.entries()) {
+                        if (budget <= 0) break;
+                        const here = path.concat({ menu: m, item: j });
+                        onProgress(`${[...names, label].join(' › ')}`);
+                        if (!(await reopen(here))) continue;
+                        const node = await captureSubtree(
+                            cdp,
+                            doc,
+                            group,
+                            `${stKey}x${j}n`,
+                            raster,
+                            true,
+                        );
+                        if (!node) continue;
+                        budget--;
+                        options.push({
+                            value: label,
+                            selected: !options.length,
+                            node,
+                        });
+                        opened.push({ here, label });
+                    }
+                    if (options.length)
+                        out.push({
+                            key: stKey,
+                            kind: 'tabs',
+                            name: names.join(' › '),
+                            property: menu.name,
+                            options,
+                        });
+                    for (const { here, label } of opened)
+                        await walk(here, [...names, label]);
+                }
+            };
+            await walk([], [tab]);
+        }
+        await cdp.evaluate(`${api}.clickTab(${key}, ${original})`);
+        await settle(cdp);
     }
     return out;
 }

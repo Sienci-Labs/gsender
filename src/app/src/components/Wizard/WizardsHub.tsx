@@ -40,7 +40,11 @@ export function WizardsHub({
                     )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {/* The Figma capture opens each wizard (see tools/figma-layout) */}
+                <div
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                    data-figma-screen-menu="Wizard"
+                >
                     {wizards.map((wizard) => {
                         const totalSteps = wizard.subWizards.reduce(
                             (acc, sw) => acc + sw.steps.length,
@@ -53,6 +57,9 @@ export function WizardsHub({
                             <Button
                                 key={wizard.id}
                                 testId={`wizard-selection-${wizard.id}`}
+                                data-figma-screen-item={translateKey(
+                                    wizard.title,
+                                )}
                                 onClick={() => onSelectWizard(wizard)}
                                 size="custom"
                                 className="group w-full bg-white dark:bg-surface-raised rounded-xl p-8 shadow-sm hover:shadow-xl transition-all duration-300 text-left border-2 border-gray-100 hover:border-blue-400 relative overflow-hidden"

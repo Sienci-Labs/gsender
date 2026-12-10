@@ -202,6 +202,8 @@ async function capture(cdp) {
             });
         const doc = await serializePage(cdp, {
             states: !opts['no-states'],
+            // Live mode captures what's on screen, not every tool behind it
+            screens: false,
             statesIn: opts['states-in'],
             statesSkip: opts['states-skip'],
             onProgress: (text) => toast(`Capturing ${text}…`, true),

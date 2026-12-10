@@ -1709,6 +1709,78 @@
         return states;
     }
 
+    // Menus that replace the screen with the item picked (the pendant's tool
+    // cards, the accessory wizards), marked by the app with
+    // data-figma-screen-menu="<property>". Items are the menu's
+    // [data-figma-screen-item] elements (named by that attribute), or else
+    // its children. The CLI opens each with a real click and captures the
+    // screen that results; nothing here goes back, it reopens from the tab.
+    function screenMenus() {
+        return [...document.querySelectorAll('[data-figma-screen-menu]')].filter(
+            (m) => isShown(m) && !m.closest('[data-figma-ignore]'),
+        );
+    }
+    function screenItems(menu) {
+        // A marked item that is disabled stays out, rather than the menu
+        // falling back to its children
+        const marked = [...menu.querySelectorAll('[data-figma-screen-item]')];
+        return (marked.length ? marked : [...menu.children]).filter(
+            (i) => isShown(i) && !i.disabled,
+        );
+    }
+    function findScreenMenus() {
+        return screenMenus()
+            .map((m) => ({
+                name: m.getAttribute('data-figma-screen-menu') || 'Screen',
+                items: screenItems(m).map((i) => {
+                    // Named by the item, else its title, else all its text
+                    const title = i.querySelector('[data-figma-title], h1, h2, h3, h4');
+                    return (
+                        i.getAttribute('data-figma-screen-item') ||
+                        (title && title.textContent.trim().replace(/\s+/g, ' ')) ||
+                        labelOf(i)
+                    );
+                }),
+            }))
+            .filter((m) => m.items.length > 0);
+    }
+    // Where to click to open an item, or null if something covers it.
+    function screenItemPoint(menuIndex, itemIndex) {
+        const menu = screenMenus()[menuIndex];
+        const item = menu && screenItems(menu)[itemIndex];
+        if (!item) return null;
+        item.scrollIntoView({ block: 'center', inline: 'center' });
+        const r = item.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !(item === hit || item.contains(hit))) return null;
+        // Not a control inside the item (a card's pin button)
+        const control = hit.closest('button, a[href], [role="button"], input');
+        if (control && control !== item && item.contains(control)) return null;
+        return { x, y };
+    }
+
+    // Whether every shown same-origin iframe (a plugin's page) has loaded
+    // and drawn something; the DOM watch doesn't see inside them.
+    function framesReady() {
+        return [...document.querySelectorAll('iframe')].filter(isShown).every((f) => {
+            let doc = null;
+            try {
+                doc = f.contentDocument;
+            } catch (e) {
+                return true; // cross-origin: nothing to wait for
+            }
+            return (
+                !!doc &&
+                doc.readyState === 'complete' &&
+                doc.URL !== 'about:blank' &&
+                !!doc.body &&
+                doc.body.childElementCount > 0
+            );
+        });
+    }
+
     function clickTab(key, index) {
         const tab = document.querySelector(`[data-l2f-tab="${key}:${index}"]`);
         if (!tab) return false;
@@ -2125,6 +2197,9 @@
         download,
         findStates,
         clickTab,
+        findScreenMenus,
+        screenItemPoint,
+        framesReady,
         clickSection,
         markSectionMenu,
         preparePopover,

@@ -58,6 +58,8 @@ export function WizardLanding({
         <Button
             key={subWizard.id}
             testId={`sub-wizard-selection-${subWizard.id}`}
+            // The Figma capture opens each enabled configuration
+            data-figma-screen-item={translateKey(subWizard.title)}
             onClick={() => !isDisabled && onSelectSubWizard(subWizard)}
             disabled={isDisabled}
             variant="nothing"
@@ -79,7 +81,10 @@ export function WizardLanding({
     );
 
     return (
-        <div className="h-full min-h-0 bg-gray-50 dark:bg-surface-base flex overflow-hidden portrait:flex-col-reverse portrait:w-full">
+        <div
+            className="h-full min-h-0 bg-gray-50 dark:bg-surface-base flex overflow-hidden portrait:flex-col-reverse portrait:w-full"
+            data-figma-screen-menu="Configuration"
+        >
             <div className="w-3/5 portrait:w-full portrait:h-3/5 p-12 flex flex-col overflow-y-auto">
                 {onBack && (
                     <Button

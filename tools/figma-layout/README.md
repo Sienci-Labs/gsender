@@ -211,8 +211,20 @@ instead of the desktop renderer, next to the same backend, and opens an
 800×1280 portrait window, the production pendant's size (`-w`/`-h` change
 it). The pendant switches screens in-app rather than by URL; its bottom nav
 is a tab strip, so a batch capture clicks through Carve, Tools and Config and
-the plugin builds them as one component with a Tab property. Screens opened
-from inside those (a tool, a wizard) still need live mode.
+the plugin builds them as one component with a Tab property.
+
+It also opens what those tabs lead to. Any menu the app marks with
+`data-figma-screen-menu="<property>"` (the pendant's tool cards, the
+accessory installer's wizards, a wizard's configurations) has each item
+opened and the screen it shows captured, three levels deep: every tool,
+every accessory wizard, and the first step of each wizard configuration.
+Each menu becomes its own component set beside the screen, named by the way
+there (`Tools › Accessory Installation`) with a property per item
+(`Wizard=Sienci ATC`). Items are named by `data-figma-screen-item`, else
+their title. With `--modes` this happens in the first state only, with the
+machine counted as homed so wizards that need homing open; `--no-screens`
+skips it. Later wizard steps and screens behind other buttons still need
+live mode.
 Connecting to the machine works the same way. Tabs and menus are broken out
 everywhere, since the pendant has no `<main>` area to limit them to.
 
