@@ -44,7 +44,7 @@ export const Positioned = {
         },
     },
     play: async ({ canvas }) => {
-        await expect(canvas.getByTestId('wcs-input-X')).toHaveValue(120.5);
+        await expect(canvas.getByTestId('wcs-input-X')).toHaveValue('120.50');
         await expect(canvas.getByTestId('mpos-X')).toHaveTextContent('-412.25');
     },
 };

@@ -1,6 +1,7 @@
 import { expect, waitFor, within } from 'storybook/test';
 import { http, HttpResponse } from 'msw';
 import appStore from 'app/store';
+import shuttleEvents from 'app/lib/shuttleEvents';
 
 import Shortcuts from './index';
 
@@ -32,7 +33,7 @@ const COMMAND_KEYS = {
         keys: '',
         isActive: true,
         category: 'SPINDLE_LASER_CATEGORY',
-        title: 'Spindle/Laser mode toggle',
+        title: 'Toggle Between Spindle and Laser Mode',
     },
 };
 
@@ -49,6 +50,13 @@ const meta = {
     // for that request (as a user effectively does) before changing bindings; if it
     // isn't made within a second, nothing can overwrite them.
     beforeEach: ({ msw, parameters }) => {
+        // The table lists only bindings whose action a widget has registered
+        // (stale saved entries are hidden), so register these as the workspace would
+        const registry = shuttleEvents.allShuttleControlEvents;
+        const added = Object.keys(COMMAND_KEYS).filter((key) => !registry[key]);
+        for (const key of added) {
+            registry[key] = { ...COMMAND_KEYS[key], callback: () => {} };
+        }
         const served = new Promise((resolve) => {
             msw.use(
                 http.get('*/api/macros', () => {
@@ -61,6 +69,9 @@ const meta = {
             served,
             new Promise((resolve) => setTimeout(resolve, 1000)),
         ]);
+        return () => {
+            for (const key of added) delete registry[key];
+        };
     },
     decorators: [
         (Story) => (
@@ -85,7 +96,7 @@ export const ShortcutList = {
         // Unbound actions offer "Add" instead of "Edit"
         await expect(
             canvas.getByRole('button', {
-                name: 'Add shortcut for Spindle/Laser mode toggle',
+                name: 'Add shortcut for Toggle Between Spindle and Laser Mode',
             }),
         ).toBeVisible();
     },

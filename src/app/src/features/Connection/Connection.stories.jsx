@@ -18,6 +18,13 @@ const meta = {
         // and on hover; keep stories off the network
         spyOn(controller, 'reconnect').mockImplementation(() => {});
         spyOn(controller, 'listPorts').mockImplementation(() => {});
+        // connect() refuses to open a port before the backend socket exists, so
+        // give it a stand-in; disconnected, so mounting doesn't auto-connect
+        const socket = controller.socket;
+        if (!socket) controller.socket = { connected: false };
+        return () => {
+            controller.socket = socket;
+        };
     },
     decorators: [
         (Story) => (
