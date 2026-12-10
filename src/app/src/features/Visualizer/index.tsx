@@ -26,6 +26,7 @@ import { Widget } from 'app/components/Widget';
 import { getSafeXYMoveCode } from 'app/features/DRO/utils/SafeMove';
 import PluginVisualizerOverlayHost from 'app/features/Plugins/components/PluginVisualizerOverlayHost';
 import { WorkspaceSelector } from 'app/features/WorkspaceSelector/index.tsx';
+import { i18n } from 'app/i18n';
 import combokeys from 'app/lib/combokeys';
 import controller from 'app/lib/controller';
 import type { CommandKeys } from 'app/lib/definitions/shortcuts';
@@ -709,22 +710,28 @@ class Visualizer extends Component {
                 return;
             }
             if (handle.isRotaryFile()) {
-                toast.info("Move To Here isn't available for rotary files", {
-                    position: 'bottom-right',
-                });
+                toast.info(
+                    i18n.t('notifications:visualizer.moveToHereRotary'),
+                    {
+                        position: 'bottom-right',
+                    },
+                );
                 return;
             }
             if (!this.actions.moveToHereMachineReady()) {
-                toast.info('Machine must be connected and idle to move', {
-                    position: 'bottom-right',
-                });
+                toast.info(
+                    i18n.t('notifications:visualizer.mustBeIdleToMove'),
+                    {
+                        position: 'bottom-right',
+                    },
+                );
                 return;
             }
             handle.armPick('hold', this.actions.handleMoveToHerePick);
             this.setState({ moveToHere: true });
         },
-        disarmMoveToHere: () => {
-            visualizerBridge.get()?.disarmPick();
+        disarmMoveToHere: ({ keepView = false } = {}) => {
+            visualizerBridge.get()?.disarmPick({ keepView });
             this.setState({ moveToHere: false });
         },
         toggleMoveToHere: () => {
@@ -746,9 +753,12 @@ class Visualizer extends Component {
             world: { x: number; y: number; z: number };
         }) => {
             if (!this.actions.moveToHereMachineReady()) {
-                toast.info('Machine must be connected and idle to move', {
-                    position: 'bottom-right',
-                });
+                toast.info(
+                    i18n.t('notifications:visualizer.mustBeIdleToMove'),
+                    {
+                        position: 'bottom-right',
+                    },
+                );
                 this.actions.disarmMoveToHere();
                 return;
             }
@@ -762,12 +772,19 @@ class Visualizer extends Component {
                 unitModal,
             );
 
-            toast.success(`Moving to X${x.toFixed(2)} Y${y.toFixed(2)}`, {
-                position: 'bottom-right',
-            });
+            toast.success(
+                i18n.t('notifications:visualizer.movingTo', {
+                    x: x.toFixed(2),
+                    y: y.toFixed(2),
+                }),
+                {
+                    position: 'bottom-right',
+                },
+            );
 
-            // Auto-disarm after a successful move.
-            this.actions.disarmMoveToHere();
+            // Auto-disarm after a successful move, staying in top view so a
+            // nearby point can be picked without re-framing the camera.
+            this.actions.disarmMoveToHere({ keepView: true });
         },
         handleLiteModeToggle: () => {
             const { liteMode, liteOption } = this.state;
@@ -861,7 +878,9 @@ class Visualizer extends Component {
             }));
             if (this.state.invalidGcode.shouldShow) {
                 toast.info(
-                    `Found ${invalidGcode.size} line(s) of non-GRBL-supported G-Code in this file.  Your job may not run properly.`,
+                    i18n.t('notifications:visualizer.unsupportedGcode', {
+                        count: invalidGcode.size,
+                    }),
                     { position: 'bottom-right' },
                 );
             }
@@ -1015,10 +1034,6 @@ class Visualizer extends Component {
             isPortrait:
                 typeof window !== 'undefined' &&
                 window.matchMedia('(orientation: portrait)').matches,
-            showSoftLimitsWarning: this.config.get(
-                'showSoftLimitsWarning',
-                false,
-            ),
             workflow: {
                 state: controller.workflow.state,
             },
@@ -1148,7 +1163,7 @@ class Visualizer extends Component {
 
     showToast = _.throttle(
         () => {
-            toast.info('Unable to activate GrblHAL ONLY shortcut', {
+            toast.info(i18n.t('notifications:visualizer.grblHalOnlyShortcut'), {
                 position: 'bottom-right',
             });
         },
@@ -1841,8 +1856,8 @@ class Visualizer extends Component {
             ((isSecondary && activeVisualizer === VISUALIZER_SECONDARY) ||
                 (!isSecondary && activeVisualizer === VISUALIZER_PRIMARY));
         const liteModeActionLabel = state.liteMode
-            ? 'Disable lightweight mode'
-            : 'Enable lightweight mode';
+            ? i18n.t('workspace:visualizer.disableLiteMode')
+            : i18n.t('workspace:visualizer.enableLiteMode');
 
         const setVisualizerRef = (ref) => {
             this.visualizer = ref;
@@ -1912,9 +1927,7 @@ class Visualizer extends Component {
                             <div>
                                 <FrownIcon size={4} />
                                 <span style={{ fontSize: '16px' }}>
-                                    {
-                                        "It looks like your device doesn't support WebGL"
-                                    }
+                                    {i18n.t('workspace:visualizer.noWebGL')}
                                 </span>
                             </div>
                         )}
@@ -1930,7 +1943,9 @@ class Visualizer extends Component {
 
                         {state.isConnected && (
                             <Tooltip
-                                content="Move To Here: press and hold a spot to move the spindle there"
+                                content={i18n.t(
+                                    'workspace:visualizer.moveToHereTooltip',
+                                )}
                                 side="top"
                             >
                                 <button
@@ -1945,7 +1960,9 @@ class Visualizer extends Component {
                                                 !state.moveToHere,
                                         },
                                     )}
-                                    aria-label="Move To Here"
+                                    aria-label={i18n.t(
+                                        'workspace:visualizer.moveToHere',
+                                    )}
                                     aria-pressed={state.moveToHere}
                                     onClick={() => actions.toggleMoveToHere()}
                                 >
@@ -1981,12 +1998,17 @@ class Visualizer extends Component {
                             </button>
                         </Tooltip>
 
-                        <Tooltip content="Go to iso view" side="top">
+                        <Tooltip
+                            content={i18n.t('workspace:visualizer.isoView')}
+                            side="top"
+                        >
                             <button
                                 type="button"
                                 style={cornerViewButtonPosition}
                                 className="absolute z-[8998] inline-flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-gray-400/40 bg-dark-darker/70 text-gray-300 shadow-[0_10px_30px_rgba(0,_0,_0,_0.25)] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out hover:border-gray-200/70 hover:text-gray-100 hover:shadow-[0_12px_32px_rgba(0,_0,_0,_0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-dark-darker active:scale-[0.98] active:bg-dark-darker/85"
-                                aria-label="Go to iso view"
+                                aria-label={i18n.t(
+                                    'workspace:visualizer.isoView',
+                                )}
                                 onClick={() =>
                                     actions.camera.toTopLeftCornerView()
                                 }
@@ -2001,8 +2023,12 @@ class Visualizer extends Component {
                         <Tooltip
                             content={
                                 isOrthographic
-                                    ? 'Switch to perspective view'
-                                    : 'Switch to orthographic view'
+                                    ? i18n.t(
+                                          'workspace:visualizer.perspectiveView',
+                                      )
+                                    : i18n.t(
+                                          'workspace:visualizer.orthographicView',
+                                      )
                             }
                             side="top"
                         >
@@ -2020,8 +2046,12 @@ class Visualizer extends Component {
                                 )}
                                 aria-label={
                                     isOrthographic
-                                        ? 'Switch to perspective view'
-                                        : 'Switch to orthographic view'
+                                        ? i18n.t(
+                                              'workspace:visualizer.perspectiveView',
+                                          )
+                                        : i18n.t(
+                                              'workspace:visualizer.orthographicView',
+                                          )
                                 }
                                 aria-pressed={isOrthographic}
                                 onClick={() => actions.toggleProjection()}

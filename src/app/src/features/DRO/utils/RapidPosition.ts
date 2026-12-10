@@ -1,3 +1,4 @@
+import { i18n } from 'app/i18n';
 import { toast } from 'app/lib/toaster';
 import prefStore from 'app/store';
 import reduxStore from 'app/store/redux';
@@ -116,6 +117,19 @@ export function isBitSetInNumber(value: string, bitPosition: number) {
     return (number & (1 << bitPosition)) !== 0;
 }
 
+// Whether homing sets machine position 0 at the home corner: grblHAL
+// reports it in $22 bit 3, Grbl through the homing flag. Same check as
+// getMovementGCode below.
+export function isZeroOnHome(
+    controllerType: string,
+    homingSetting: string,
+    homingFlag: boolean,
+): boolean {
+    return controllerType === 'grblHAL'
+        ? isBitSetInNumber(homingSetting, 3)
+        : homingFlag;
+}
+
 const getPositionMovements = (
     requestedPosition: string,
     homingPosition: string,
@@ -129,10 +143,9 @@ const getPositionMovements = (
     }
 
     if (!xLimit || !yLimit) {
-        toast.error(
-            "Unable to find machine limits - make sure they're set in preferences",
-            { position: 'bottom-right' },
-        );
+        toast.error(i18n.t('notifications:dro.machineLimitsMissing'), {
+            position: 'bottom-right',
+        });
         return [null, null];
     }
 
@@ -236,10 +249,9 @@ export const getMovementGCode = (
     );
 
     if (xMovement === null || yMovement === null) {
-        toast.error(
-            'Unable to calculate position movements based on inputs - check arguments passed',
-            { position: 'bottom-right' },
-        );
+        toast.error(i18n.t('notifications:dro.invalidPositionArgs'), {
+            position: 'bottom-right',
+        });
         return [];
     }
     gcode.push(`G53 G21 G0 X${xMovement} Y${yMovement}`);

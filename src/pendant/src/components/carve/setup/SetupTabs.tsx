@@ -28,11 +28,13 @@ export default function SetupTabs({
     onTabChange,
     fileActions,
     onOpenEditor,
+    onOpenStepper,
 }: {
     activeTab: SetupTab;
     onTabChange: (tab: SetupTab) => void;
     fileActions: FileActions;
     onOpenEditor: () => void;
+    onOpenStepper: () => void;
 }) {
     const { atcEnabled = false } = useWorkspaceState();
     const atcReport = useTypedSelector(
@@ -77,7 +79,11 @@ export default function SetupTabs({
             </div>
 
             <div className={body('File')}>
-                <FileTab actions={fileActions} onOpenEditor={onOpenEditor} />
+                <FileTab
+                    actions={fileActions}
+                    onOpenEditor={onOpenEditor}
+                    onOpenStepper={onOpenStepper}
+                />
             </div>
             <div className={body('Position')}>
                 <PositionTab />

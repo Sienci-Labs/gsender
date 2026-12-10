@@ -1,5 +1,6 @@
 import api from 'app/api';
 import defaultMachineProfiles from 'app/features/Config/assets/MachineDefaults/defaultMachineProfiles.ts';
+import { i18n } from 'app/i18n';
 import {
     TOUCHPLATE_TYPE_AUTOZERO,
     TOUCHPLATE_TYPE_STANDARD,
@@ -237,6 +238,13 @@ const migrateStore = (): void => {
     if (!cnc.version) {
         return;
     }
+
+    // If you want to retire a shortcut, use this:
+    //   if (semver.lt(cnc.version, '<release that removes it>')) {
+    //       const keys = { ...store.get('commandKeys', {}) };
+    //       delete keys.RETIRED_CMD_ID;
+    //       store.replace('commandKeys', keys);
+    //   }
 
     if (semver.lt(cnc.version, '1.6.4')) {
         store.set(
@@ -674,16 +682,13 @@ const fetchWithRetry = async (): Promise<StoreData> => {
     }
 };
 
-
 const reportLoadFailure = (err: unknown): void => {
     log.error('Unable to load preferences from the server', err);
     // using the sonner toaster directly because our wrapper saves to the store
     setTimeout(() => {
         import('sonner')
             .then(({ toast }) =>
-                toast.error(
-                    'Could not load your settings from the gSender server. Defaults are shown and changes will not be saved until you reload.',
-                ),
+                toast.error(i18n.t('notifications:settings.loadFailed')),
             )
             .catch((e) => log.error(e));
     }, 2000);

@@ -66,6 +66,7 @@ import type {
     Job,
     MaintenanceTask,
 } from 'app/features/Stats/utils/StatContext';
+import { i18n, TransKey, tk, translateKey } from 'app/i18n';
 import { connectToLastDevice } from 'app/lib/connection';
 import controller from 'app/lib/controller';
 import type { TOOL } from 'app/lib/definitions/gcode_virtualization';
@@ -85,7 +86,18 @@ import { determineFixedSensorInstructions } from 'app/lib/toolChangeUtils';
 import store from 'app/store';
 import { store as reduxStore } from 'app/store/redux';
 import type { WizardInstructions } from 'app/wizards/definitions';
+import { clearJobQueue } from 'app/store/redux/slices/jobQueue.slice';
+import automaticToolChange from 'app/wizards/automaticToolchange';
+import {
+    adaptForJobQueue,
+    getQueueComment,
+    getQueueToolLabel,
+    getQueueToolString,
+    type JobQueueWizardInfo,
+} from 'app/wizards/jobQueueChange';
 import manualToolChange from 'app/wizards/manualToolchange';
+import probeToolLength from 'app/wizards/probeToolLength';
+import { showQueueFirstFilePrompt } from 'app/wizards/queueFirstFilePrompt';
 import semiautoToolChange from 'app/wizards/semiautoToolchange';
 import {
     setActiveVisualizeJobId,
@@ -122,6 +134,7 @@ import {
 import {
     addSDCardFileToList,
     addSpindle,
+    clearControllerState,
     clearSpindles,
     resetHoming,
     updateAlarmDescriptions,
@@ -150,6 +163,18 @@ import posthog from 'posthog-js';
 import { AlarmsErrors } from 'app/definitions/alarms_errors';
 import { Spindle } from 'app/features/Spindle/definitions';
 import { KeepoutToggle } from 'app/features/ATC/components/KeepOut/KeepOutToggle';
+
+// Display labels for the stored tool change strategy values.
+const TOOLCHANGE_STRATEGY_LABELS: Record<string, string> = {
+    Ignore: tk('config:options.toolChangeStrategy.ignore'),
+    Pause: tk('config:options.toolChangeStrategy.pause'),
+    'Standard Re-zero': tk('config:options.toolChangeStrategy.standardRezero'),
+    'Flexible Re-zero': tk('config:options.toolChangeStrategy.flexibleRezero'),
+    'Fixed Tool Sensor': tk(
+        'config:options.toolChangeStrategy.fixedToolSensor',
+    ),
+    Code: tk('config:options.toolChangeStrategy.code'),
+};
 
 interface Error {
     type: typeof ALARM | typeof ERROR;
@@ -242,37 +267,49 @@ export function* initialize(): Generator<null, void, unknown> {
         pubsub.publish('helper:info', {
             kind: 'reminder',
             weight: 'compact',
-            title: 'Controller is set up to handle tool changes',
+            title: i18n.t('notifications:atc.toolchangeConfig.title'),
             description: (
                 <>
-                    Your controller reported an ATC, but gSender's tool change
-                    settings will stop the ATC macros from running:
+                    {i18n.t('notifications:atc.toolchangeConfig.intro')}
                     <ul className="mt-2 list-disc list-inside">
                         {passthroughOff && (
                             <li>
-                                Passthrough is <b>off</b>, so M6 commands are
-                                being commented out and never reach the
-                                controller.
+                                <TransKey
+                                    i18nKey="notifications:atc.toolchangeConfig.passthroughOff"
+                                    components={{ bold: <b /> }}
+                                />
                             </li>
                         )}
                         {strategyWrong && (
                             <li>
-                                Tool change strategy is <b>{strategy}</b>, so
-                                gSender handles tool changes instead of the ATC
-                                macros.
+                                <TransKey
+                                    i18nKey="notifications:atc.toolchangeConfig.strategyWrong"
+                                    values={{
+                                        strategy: translateKey(
+                                            TOOLCHANGE_STRATEGY_LABELS[
+                                                strategy
+                                            ] ?? strategy,
+                                        ),
+                                    }}
+                                    components={{ bold: <b /> }}
+                                />
                             </li>
                         )}
                     </ul>
                     <p className="mt-2">
-                        Update gSender's tool change settings?
+                        {i18n.t('notifications:atc.toolchangeConfig.question')}
                     </p>
                 </>
             ),
             primaryAction: {
                 label:
                     passthroughOff && !strategyWrong
-                        ? 'Enable passthrough'
-                        : 'Update settings',
+                        ? i18n.t(
+                              'notifications:atc.toolchangeConfig.enablePassthrough',
+                          )
+                        : i18n.t(
+                              'notifications:atc.toolchangeConfig.updateSettings',
+                          ),
                 onClick: () => {
                     if (passthroughOff) {
                         store.set('workspace.toolChange.passthrough', true);
@@ -283,7 +320,11 @@ export function* initialize(): Generator<null, void, unknown> {
                     updateToolchangeContext();
                 },
             },
-            secondaryAction: { label: 'Keep current settings' },
+            secondaryAction: {
+                label: i18n.t(
+                    'notifications:atc.toolchangeConfig.keepSettings',
+                ),
+            },
             dismissKey: 'atc-toolchange-config',
         });
     };
@@ -760,6 +801,10 @@ export function* initialize(): Generator<null, void, unknown> {
                 ipcRenderer.send('reconnect-main', options);
             }
 
+            // The server sends serialport:open before replaying state to a
+            // joining client, so anything held now is from an earlier session.
+            reduxStore.dispatch(clearControllerState());
+
             reduxStore.dispatch(
                 openConnection({
                     port: options.port,
@@ -775,7 +820,24 @@ export function* initialize(): Generator<null, void, unknown> {
 
     controller.addListener(
         'serialport:openController',
-        (controllerType: FIRMWARE_TYPES_T) => {
+        (
+            controllerType: FIRMWARE_TYPES_T,
+            detection?: {
+                type: FIRMWARE_TYPES_T;
+                method: string;
+                verified: boolean;
+            } | null,
+        ) => {
+            // The board never identified itself (silent through the 0x87/?
+            // probes and one soft reset), so this controller type is the
+            // user's fallback setting, not a detection.
+            if (detection && detection.verified === false) {
+                toast.info(
+                    `Controller did not identify its firmware - using fallback firmware: ${controllerType}`,
+                    { position: 'bottom-right' },
+                );
+            }
+
             const machineProfile: MachineProfile = store.get(
                 'workspace.machineProfile',
             );
@@ -828,6 +890,7 @@ export function* initialize(): Generator<null, void, unknown> {
             reduxStore.dispatch(clearSpindles());
             // Reset homing run flag to prevent rapid position without running homing
             reduxStore.dispatch(resetHoming());
+            reduxStore.dispatch(clearControllerState());
             reduxStore.dispatch(closeConnection());
             // So a reconnect re-baselines cleanly from the next $I/NEWOPT response.
             accessoryBaselineConnected = {};
@@ -855,12 +918,15 @@ export function* initialize(): Generator<null, void, unknown> {
                 );
                 const msg =
                     homingEnabled === '1'
-                        ? 'The machine connection has been disrupted. To attempt to reconnect to the last active port, ' +
-                          'home, and choose which line to continue from, press Resume.'
-                        : 'The machine connection has been disrupted. To attempt to reconnect to the last active port, ' +
-                          'press Resume. After that, you can set your Workspace 0 and use the Start From Line function to continue the job. ' +
-                          'Suggested line to start from: ' +
-                          currentLineRunning;
+                        ? i18n.t(
+                              'notifications:controller.portDisconnected.contentHoming',
+                          )
+                        : i18n.t(
+                              'notifications:controller.portDisconnected.content',
+                              {
+                                  line: currentLineRunning,
+                              },
+                          );
 
                 const content = (
                     <div>
@@ -869,10 +935,12 @@ export function* initialize(): Generator<null, void, unknown> {
                 );
 
                 Confirm({
-                    title: 'Port Disconnected',
+                    title: i18n.t(
+                        'notifications:controller.portDisconnected.title',
+                    ),
                     content,
-                    confirmLabel: 'Resume',
-                    cancelLabel: 'Close',
+                    confirmLabel: i18n.t('notifications:controller.resume'),
+                    cancelLabel: i18n.t('common:actions.close'),
                     onConfirm: () => {
                         // TODO: add this back in
                         connectToLastDevice(() => {
@@ -915,28 +983,122 @@ export function* initialize(): Generator<null, void, unknown> {
 
             const { option, count } = context;
             if (option === 'Pause') {
-                const msg = `Toolchange pause${comment ? ` - ${comment}` : ''}`;
+                const msg = comment
+                    ? i18n.t(
+                          'notifications:controller.toolchangePauseWithComment',
+                          { comment },
+                      )
+                    : i18n.t('notifications:controller.toolchangePause');
                 if (!skipDialog) {
                     toast.info(msg, { position: 'bottom-right' });
                 }
             } else {
                 let title: string, instructions: WizardInstructions;
 
-                if (option === 'Standard Re-zero') {
-                    title = 'Standard Re-zero Tool Change';
-                    instructions = manualToolChange;
-                } else if (option === 'Flexible Re-zero') {
-                    title = 'Flexible Re-zero Tool Change';
-                    instructions = semiautoToolChange(count as number);
-                } else if (option === 'Fixed Tool Sensor') {
-                    title = 'Fixed Tool Sensor Tool Change';
-                    instructions = await determineFixedSensorInstructions(
-                        count as number,
-                        comment,
-                    );
-                } else {
+                if (
+                    option !== 'Standard Re-zero' &&
+                    option !== 'Flexible Re-zero' &&
+                    option !== 'Fixed Tool Sensor'
+                ) {
                     console.error('Invalid toolchange option passed');
                     return;
+                }
+
+                // Job queue file boundary: same wizard, reworded for the next
+                // file, with an XY zero check instead of the return move
+                let queueInfo: JobQueueWizardInfo | null = null;
+                // First file with its bit already installed: only take the Z
+                // reference, skipping the bit change
+                let referenceOnly = false;
+                // First file with XYZ zero already set: no zeroing at all
+                // (tool length modes still measure the installed bit)
+                let useExistingZero = false;
+                if (context.queue) {
+                    const { entries } = reduxStore.getState().jobQueue;
+                    const index =
+                        Number(_get(context, 'queue.index', 0)) ||
+                        (count as number);
+                    const entry = entries[index - 1] ?? {
+                        // Manifest lost (e.g. the page reloaded mid-queue):
+                        // the marker comment still names the file
+                        name: comment || `#${index}`,
+                        bitLabel: '',
+                        toolNumber: null,
+                    };
+                    queueInfo = {
+                        entry,
+                        index,
+                        total: Math.max(entries.length, index),
+                    };
+
+                    if (index === 1) {
+                        const probeLengthOnly =
+                            option === 'Fixed Tool Sensor' &&
+                            store.get(
+                                'workspace.toolChange.firstToolBehaviour',
+                            ) === 'Always probe length only';
+                        const choice = probeLengthOnly
+                            ? 'reference'
+                            : await showQueueFirstFilePrompt(entry, {
+                                  needsToolLength:
+                                      option !== 'Standard Re-zero',
+                              });
+                        useExistingZero = choice === 'existing';
+                        referenceOnly = choice !== 'change';
+                    }
+                }
+                const wizardOptions = queueInfo
+                    ? {
+                          toolString: getQueueToolString(queueInfo),
+                          referenceOnly,
+                      }
+                    : {};
+
+                if (option === 'Standard Re-zero') {
+                    title = i18n.t('wizards:manualToolchange.title');
+                    instructions = manualToolChange(wizardOptions);
+                } else if (option === 'Flexible Re-zero') {
+                    title = i18n.t('wizards:semiautoToolchange.title');
+                    instructions = semiautoToolChange(
+                        count as number,
+                        wizardOptions,
+                    );
+                } else {
+                    title = i18n.t('wizards:automaticToolchange.title');
+                    if (!queueInfo) {
+                        instructions = await determineFixedSensorInstructions(
+                            count as number,
+                            comment,
+                        );
+                    } else if (referenceOnly) {
+                        instructions = probeToolLength();
+                    } else {
+                        // The queue asked about the first bit already; skip
+                        // the first-tool setting's own prompt
+                        instructions = automaticToolChange(
+                            count as number,
+                            wizardOptions,
+                        );
+                    }
+                }
+
+                if (queueInfo) {
+                    instructions = adaptForJobQueue(instructions, queueInfo, {
+                        referenceOnly,
+                        useExistingZero,
+                        // Standard Re-zero carries nothing between bit
+                        // changes; the others need the bit's length recorded
+                        skipBaseSteps: option === 'Standard Re-zero',
+                    });
+                    title = i18n.t('wizards:jobQueue.title', {
+                        index: queueInfo.index,
+                        total: queueInfo.total,
+                    });
+                    payload.comment = getQueueComment(queueInfo);
+                    payload.context = {
+                        ...context,
+                        queueLabel: getQueueToolLabel(queueInfo),
+                    };
                 }
 
                 if (instructions.onStart) {
@@ -962,22 +1124,25 @@ export function* initialize(): Generator<null, void, unknown> {
             comment.length > 0 ? (
                 <div>
                     <p>
-                        A toolchange command (M6) was found - click confirm to
-                        verify the tool has been changed and run your
-                        post-toolchange code.
+                        {i18n.t(
+                            'notifications:controller.confirmToolchange.content',
+                        )}
                     </p>
                     <p>
-                        Comment: <b>{comment}</b>
+                        {i18n.t('notifications:controller.commentLabel')}{' '}
+                        <b>{comment}</b>
                     </p>
                 </div>
             ) : (
-                'A toolchange command (M6) was found - click confirm to verify the tool has been changed and run your post-toolchange code.'
+                i18n.t('notifications:controller.confirmToolchange.content')
             );
 
         Confirm({
-            title: 'Confirm Toolchange',
+            title: i18n.t('notifications:controller.confirmToolchange.title'),
             content,
-            confirmLabel: 'Confirm toolchange',
+            confirmLabel: i18n.t(
+                'notifications:controller.confirmToolchange.confirm',
+            ),
             onConfirm: onConfirmhandler,
         });
     });
@@ -991,6 +1156,12 @@ export function* initialize(): Generator<null, void, unknown> {
     controller.addListener(
         'file:load',
         (content: string, size: number, name: string, visualizer: string) => {
+            // A job queue only applies to the stitched program it was built
+            // for; any other file replaces it
+            const { jobQueue } = reduxStore.getState();
+            if (jobQueue.active && jobQueue.fileName !== name) {
+                reduxStore.dispatch(clearJobQueue());
+            }
             parseGCode(content, size, name, visualizer, {
                 skipIfUnchanged: true,
             });
@@ -1000,6 +1171,13 @@ export function* initialize(): Generator<null, void, unknown> {
     controller.addListener('gcode:unload', () => {
         clearEstimateDataCache();
         reduxStore.dispatch(unloadFileInfo());
+        reduxStore.dispatch(clearJobQueue());
+    });
+
+    // The server answers gcode:unload with file:unload (e.g. another client
+    // closed the file); the queue belongs to the closed program
+    controller.addListener('file:unload', () => {
+        reduxStore.dispatch(clearJobQueue());
     });
 
     controller.addListener(
@@ -1016,24 +1194,29 @@ export function* initialize(): Generator<null, void, unknown> {
     controller.addListener(
         'feeder:pause',
         (payload: { data: string; comment: string }) => {
-            const msg = 'Press Resume to continue.';
+            const msg = i18n.t('notifications:controller.feederPause.content');
             const content =
                 payload.comment.length > 0 ? (
                     <div>
                         <p>{msg}</p>
                         <p>
-                            Comment: <b>{payload.comment}</b>
+                            {i18n.t('notifications:controller.commentLabel')}{' '}
+                            <b>{payload.comment}</b>
                         </p>
                     </div>
                 ) : (
                     msg
                 );
             Confirm({
-                title: `${payload.data} pause detected`,
-                confirmLabel: 'Resume',
+                title: i18n.t('notifications:controller.feederPause.title', {
+                    command: payload.data,
+                }),
+                confirmLabel: i18n.t('notifications:controller.resume'),
                 content,
 
-                cancelLabel: 'Stop',
+                cancelLabel: i18n.t(
+                    'notifications:controller.feederPause.stop',
+                ),
                 onConfirm: () => {
                     controller.command('feeder:start');
                 },
@@ -1054,6 +1237,12 @@ export function* initialize(): Generator<null, void, unknown> {
     pubsub.subscribe('gcode:unload', () => {
         clearEstimateDataCache();
         reduxStore.dispatch(unloadFileInfo());
+        reduxStore.dispatch(clearJobQueue());
+    });
+
+    // Close file button / shortcut publish this one, connected or not
+    pubsub.subscribe('unload:file', () => {
+        reduxStore.dispatch(clearJobQueue());
     });
 
     // TODO: uncomment when worker types are defined
@@ -1116,6 +1305,8 @@ export function* initialize(): Generator<null, void, unknown> {
         },
     );
 
+    // the worker draws laser and spindle toolpaths differently (isLaser)
+    // so a loaded file has to be parsed again when the mode is toggled
     pubsub.subscribe('spindle:mode', () => {
         const state = reduxStore.getState();
         const content: string | undefined = _get(state, 'file.content');
@@ -1130,7 +1321,7 @@ export function* initialize(): Generator<null, void, unknown> {
         const { data } = opts;
 
         toast.info(
-            `'${data}' pause command found in file - press "Resume Job" to continue running.`,
+            i18n.t('notifications:controller.workflowPause', { command: data }),
             { position: 'bottom-right' },
         );
     });
@@ -1139,15 +1330,15 @@ export function* initialize(): Generator<null, void, unknown> {
         'sender:M0M1',
         (opts: { comment: string; ignoreEvent: boolean }) => {
             const { comment = '', ignoreEvent = false } = opts;
-            const msg =
-                'Hit ‘Close Window‘ if you want to do a tool change, jog, set a new zero, or perform any other operation then hit the standard ‘Resume Job’ button to keep cutting when you’re ready.';
+            const msg = i18n.t('notifications:controller.programPause.content');
 
             const content =
                 comment.length > 0 ? (
                     <div>
                         <p>{msg}</p>
                         <p>
-                            Comment: <b>{comment}</b>
+                            {i18n.t('notifications:controller.commentLabel')}{' '}
+                            <b>{comment}</b>
                         </p>
                     </div>
                 ) : (
@@ -1155,10 +1346,14 @@ export function* initialize(): Generator<null, void, unknown> {
                 );
 
             Confirm({
-                title: 'M0/M1 Pause',
+                title: i18n.t('notifications:controller.programPause.title'),
                 content,
-                confirmLabel: 'Resume Job',
-                cancelLabel: 'Close Window',
+                confirmLabel: i18n.t(
+                    'notifications:controller.programPause.confirm',
+                ),
+                cancelLabel: i18n.t(
+                    'notifications:controller.programPause.cancel',
+                ),
                 onConfirm: () => {
                     controller.command('gcode:resume', ignoreEvent);
                 },
@@ -1167,12 +1362,13 @@ export function* initialize(): Generator<null, void, unknown> {
     );
 
     controller.addListener('outline:start', () => {
-        toast.success('Running file outline', { position: 'bottom-right' });
+        toast.success(i18n.t('notifications:jobControl.outlineRunning'), {
+            position: 'bottom-right',
+        });
     });
 
     controller.addListener('homing:flag', (flag: boolean) => {
         reduxStore.dispatch(updateHomingFlag({ homingFlag: flag }));
-        pubsub.publish('softlimits:check');
     });
 
     controller.addListener('homing:has-homed', (hasHomed: boolean) => {
@@ -1200,7 +1396,7 @@ export function* initialize(): Generator<null, void, unknown> {
                 content: (
                     <div className="flex flex-col gap-2 dark:text-gray-200">
                         <p>
-                            The controller rejected this line:{' '}
+                            {i18n.t('notifications:controller.rejectedLine')}{' '}
                             <code className="font-mono font-bold">
                                 {error.line}
                             </code>
@@ -1219,7 +1415,15 @@ export function* initialize(): Generator<null, void, unknown> {
         ) {
             updateAlarmsErrors(error);
             toast.error(
-                `${error.type === ALARM ? 'Alarm' : 'Error'} ${error.code}: ${error.description}`,
+                error.type === ALARM
+                    ? i18n.t('notifications:controller.alarm', {
+                          code: error.code,
+                          description: error.description,
+                      })
+                    : i18n.t('notifications:controller.error', {
+                          code: error.code,
+                          description: error.description,
+                      }),
                 { position: 'bottom-right' },
             );
 
@@ -1259,11 +1463,16 @@ export function* initialize(): Generator<null, void, unknown> {
 
             if (workspaceMode !== WORKSPACE_MODE.ROTARY) {
                 Confirm({
-                    title: 'Rotary File Loaded',
-                    content:
-                        'G-Code contains A-axis command, please enable Rotary mode if your machine is equipped with a rotary axis unit.',
-                    confirmLabel: 'Enable Rotary Mode',
-                    cancelLabel: 'Close',
+                    title: i18n.t(
+                        'notifications:controller.rotaryFileLoaded.title',
+                    ),
+                    content: i18n.t(
+                        'notifications:controller.rotaryFileLoaded.content',
+                    ),
+                    confirmLabel: i18n.t(
+                        'notifications:controller.rotaryFileLoaded.confirm',
+                    ),
+                    cancelLabel: i18n.t('common:actions.close'),
                     onConfirm: () => {
                         updateWorkspaceMode(WORKSPACE_MODE.ROTARY);
                     },
@@ -1273,11 +1482,14 @@ export function* initialize(): Generator<null, void, unknown> {
 
         if (type === FILE_TYPE.FOUR_AXIS && controller.type === GRBL) {
             Confirm({
-                title: '4 Axis File Loaded',
-                content:
-                    'G-Code contains 4 simultaneous axis commands which are not supported at this time and cannot be run.',
-                confirmLabel: 'OK',
-                cancelLabel: 'Close',
+                title: i18n.t(
+                    'notifications:controller.fourAxisFileLoaded.title',
+                ),
+                content: i18n.t(
+                    'notifications:controller.fourAxisFileLoaded.content',
+                ),
+                confirmLabel: i18n.t('common:actions.ok'),
+                cancelLabel: i18n.t('common:actions.close'),
             });
         }
     });
@@ -1410,8 +1622,8 @@ export function* initialize(): Generator<null, void, unknown> {
                 Confirm({
                     title: payload.message,
                     content: payload.description,
-                    confirmLabel: 'Resume',
-                    cancelLabel: 'Reset',
+                    confirmLabel: i18n.t('notifications:atc.dialog.resume'),
+                    cancelLabel: i18n.t('common:actions.reset'),
                     onConfirm: () => {
                         controller.command('cyclestart');
                     },
@@ -1423,8 +1635,8 @@ export function* initialize(): Generator<null, void, unknown> {
                 Confirm({
                     title: payload.message,
                     content: payload.description,
-                    confirmLabel: 'OK',
-                    cancelLabel: 'Reset',
+                    confirmLabel: i18n.t('common:actions.ok'),
+                    cancelLabel: i18n.t('common:actions.reset'),
                     onConfirm: () => {
                         controller.command('cyclestart');
                     },
@@ -1434,7 +1646,7 @@ export function* initialize(): Generator<null, void, unknown> {
                 Confirm({
                     title: payload.message,
                     content: payload.description,
-                    confirmLabel: 'Reset',
+                    confirmLabel: i18n.t('common:actions.reset'),
                     onConfirm: () => {
                         controller.command('reset');
                     },
@@ -1443,29 +1655,32 @@ export function* initialize(): Generator<null, void, unknown> {
             } else if (payload.subtype === '10') {
                 pubsub.publish('helper:info', {
                     kind: 'info',
-                    title: 'Jogging inside keepout area',
-                    description:
-                        'You are attempting to jog inside the keepout area. Disable keepout using the switch below, then re-enable it to continue.',
+                    title: i18n.t('notifications:atc.keepout.title'),
+                    description: i18n.t(
+                        'notifications:atc.keepout.description',
+                    ),
                     content: (
                         <div className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-outline-subtle dark:bg-surface-base">
                             <span className="text-base font-bold text-gray-900 dark:text-content-primary">
-                                Keepout
+                                {i18n.t(
+                                    'notifications:atc.keepout.toggleLabel',
+                                )}
                             </span>
                             <KeepoutToggle />
                         </div>
                     ),
                     resource: {
-                        label: 'Keepout areas',
+                        label: i18n.t('notifications:atc.keepout.resource'),
                         url: 'https://resources.sienci.com/view/atc-final-checks/#troubleshooting',
                         qr: false,
                     },
                 });
             } else {
                 Confirm({
-                    title: 'ATC requested a dialog.',
-                    content: 'Continue to unhold, Reset to stop action.',
-                    confirmLabel: 'Continue',
-                    cancelLabel: 'Reset',
+                    title: i18n.t('notifications:atc.dialog.title'),
+                    content: i18n.t('notifications:atc.dialog.content'),
+                    confirmLabel: i18n.t('common:actions.continue'),
+                    cancelLabel: i18n.t('common:actions.reset'),
                 });
             }
         },

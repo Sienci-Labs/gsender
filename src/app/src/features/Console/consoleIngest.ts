@@ -1,4 +1,5 @@
 import { WORKSPACE_MODE, WRITE_SOURCE_SERVER } from 'app/constants';
+import { i18n } from 'app/i18n';
 import controller, {
     addControllerEvents,
     removeControllerEvents,
@@ -41,6 +42,15 @@ export function classifyControllerWrite(source?: string): ConsoleMessageType {
 // the connection, not to each of those notifications.
 let announcedPort: string | null = null;
 
+/**
+ * For a window seeded with history that already contains this connection's
+ * banner - joining the port will echo 'serialport:open', which shouldn't
+ * print the banner a second time.
+ */
+export function markPortAnnounced(port: string): void {
+    announcedPort = port || null;
+}
+
 const controllerEvents = {
     'serialport:open': ({
         port,
@@ -56,7 +66,7 @@ const controllerEvents = {
 
         consoleWrite(`gSender - [${controller.type}]`, 'system');
         consoleWrite(
-            `Connected to ${port} with a baud rate of ${baudrate}`,
+            i18n.t('workspace:console.connected', { port, baudrate }),
             'system',
         );
 

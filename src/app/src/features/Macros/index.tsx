@@ -1,5 +1,6 @@
 import api from 'app/api';
 import Button from 'app/components/Button';
+import { i18n, useAppTranslation } from 'app/i18n';
 import combokeys from 'app/lib/combokeys';
 import controller from 'app/lib/controller';
 import log from 'app/lib/log';
@@ -57,6 +58,7 @@ const MacroWidget = ({
     isConnected,
     isRemote,
 }: MacroWidgetProps) => {
+    const { t } = useAppTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
 
     const [macros, setMacros] = useState<any[]>([]);
@@ -114,13 +116,16 @@ const MacroWidget = ({
 
                 combokeys.reload();
 
-                showToast({ msg: 'Added New Macro', type: 'success' });
+                showToast({
+                    msg: i18n.t('notifications:macros.added'),
+                    type: 'success',
+                });
                 actions.closeModal();
 
                 posthog?.capture('macro:add', { name });
             } catch (err) {
                 showToast({
-                    msg: 'Failed to add macro',
+                    msg: i18n.t('notifications:macros.addFailed'),
                     type: 'error',
                 });
             }
@@ -140,7 +145,10 @@ const MacroWidget = ({
                 combokeys.reload();
                 deleteGamepadMacro(id);
 
-                showToast({ msg: 'Deleted Macro', type: 'success' });
+                showToast({
+                    msg: i18n.t('notifications:macros.deleted'),
+                    type: 'success',
+                });
 
                 posthog?.capture('macro:delete');
             } catch (err) {
@@ -180,9 +188,12 @@ const MacroWidget = ({
 
                 actions.closeModal();
                 if (!skipToast) {
-                    toast.success(`Updated macro '${name}'`, {
-                        position: 'bottom-right',
-                    });
+                    toast.success(
+                        i18n.t('notifications:macros.updated', { name }),
+                        {
+                            position: 'bottom-right',
+                        },
+                    );
                 }
 
                 posthog?.capture('macro:update', { name });
@@ -276,7 +287,10 @@ const MacroWidget = ({
 
     const exportMacros = () => {
         if (macros.length === 0) {
-            showToast({ msg: 'No Macros to Export', type: 'error' });
+            showToast({
+                msg: i18n.t('notifications:macros.nothingToExport'),
+                type: 'error',
+            });
             return;
         }
 
@@ -354,12 +368,25 @@ const MacroWidget = ({
 
                 if (importedCount > 0) {
                     showToast({
-                        msg: `Successfully imported ${importedCount} macro(s)${updatedCount > 0 ? `, updated ${updatedCount} existing macro(s)` : ''}`,
+                        msg:
+                            updatedCount > 0
+                                ? i18n.t(
+                                      'notifications:macros.importedAndUpdated',
+                                      {
+                                          count: importedCount,
+                                          updated: updatedCount,
+                                      },
+                                  )
+                                : i18n.t('notifications:macros.imported', {
+                                      count: importedCount,
+                                  }),
                         type: 'success',
                     });
                 } else if (updatedCount > 0) {
                     showToast({
-                        msg: `Updated ${updatedCount} existing macro(s)`,
+                        msg: i18n.t('notifications:macros.updatedExisting', {
+                            count: updatedCount,
+                        }),
                         type: 'success',
                     });
                 }
@@ -371,7 +398,7 @@ const MacroWidget = ({
             };
             reader.onerror = () => {
                 showToast({
-                    msg: 'Error Importing Macros',
+                    msg: i18n.t('notifications:macros.importFailed'),
                     type: 'error',
                 });
             };
@@ -440,13 +467,13 @@ const MacroWidget = ({
                     macroDescription={editMacro?.description}
                     title={
                         modal.name === MODAL_EDIT_MACRO
-                            ? 'Edit Macro'
-                            : 'Add Macro'
+                            ? t('workspace:macros.editTitle')
+                            : t('workspace:macros.addTitle')
                     }
                     submitLabel={
                         modal.name === MODAL_EDIT_MACRO
-                            ? 'Update Macro'
-                            : 'Add New Macro'
+                            ? t('workspace:macros.update')
+                            : t('workspace:macros.addNew')
                     }
                 />
             )}
@@ -478,8 +505,8 @@ const MacroWidget = ({
                         onClick={actions.openAddMacroModal}
                         className="flex flex-1 justify-center items-center h-8 text-sm"
                         icon={<FaPlus />}
-                        text="Add"
-                        tooltip={{ content: 'Add a new macro' }}
+                        text={t('workspace:macros.add')}
+                        tooltip={{ content: t('workspace:macros.addTooltip') }}
                     />
 
                     <Button
@@ -488,16 +515,20 @@ const MacroWidget = ({
                         }}
                         className="flex flex-1 justify-center items-center h-8 text-sm"
                         icon={<FaFileImport />}
-                        text="Import"
-                        tooltip={{ content: 'Import macros from a file' }}
+                        text={t('workspace:macros.import')}
+                        tooltip={{
+                            content: t('workspace:macros.importTooltip'),
+                        }}
                     />
 
                     <Button
                         onClick={exportMacros}
                         className="flex flex-1 justify-center items-center h-8 text-sm"
                         icon={<FaFileExport />}
-                        text="Export"
-                        tooltip={{ content: 'Export macros to a file' }}
+                        text={t('workspace:macros.export')}
+                        tooltip={{
+                            content: t('workspace:macros.exportTooltip'),
+                        }}
                     />
                 </div>
             </div>

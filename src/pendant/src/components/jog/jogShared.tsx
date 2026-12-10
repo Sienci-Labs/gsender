@@ -22,21 +22,10 @@ import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import store from 'app/store';
 import type { RootState } from 'app/store/redux';
-import {
-    ArrowDownLeft,
-    ArrowDownRight,
-    ArrowUpLeft,
-    ArrowUpRight,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    ChevronUp,
-    Rabbit,
-    Rocket,
-    Turtle,
-} from 'lucide-react';
+import { Rabbit, Rocket, Turtle } from 'lucide-react';
 import {
     type ComponentType,
+    type PointerEvent,
     type ReactNode,
     useEffect,
     useMemo,
@@ -44,13 +33,23 @@ import {
     useState,
 } from 'react';
 import { LongPressCallbackReason, useLongPress } from 'use-long-press';
+import {
+    JogArrowDown,
+    JogArrowDownLeft,
+    JogArrowDownRight,
+    JogArrowLeft,
+    JogArrowRight,
+    JogArrowUp,
+    JogArrowUpLeft,
+    JogArrowUpRight,
+} from './jogIcons';
 
 // Shared by JoggingCard and the carve screen's JogArea.
 
 export type JogPresetId = 'precise' | 'normal' | 'rapid';
 export type JogTone = 'neutral' | 'x' | 'y' | 'z' | 'a';
 
-type JogConfig = {
+export type JogConfig = {
     xyStep: number;
     zStep: number;
     aStep: number;
@@ -80,6 +79,10 @@ type JogActionButtonProps = {
 
 const QUICK_PRESS_MS = 110;
 const DEFAULT_THRESHOLD = 250;
+// How far (px, per axis) a held finger may drift before the press ends. Big
+// enough to absorb wobble and rolling the finger on a touchscreen, small
+// enough that deliberately sliding well away still stops the jog.
+const JOG_MOVE_TOLERANCE_PX = 64;
 
 export const PRESET_META: {
     id: JogPresetId;
@@ -138,12 +141,64 @@ function getPresetFromStore(preset: JogPresetId, units: string): JogConfig {
     return jogConfig;
 }
 
+/** The saved preset in display units (inches converted when imperial). */
+export const readJogPreset = getPresetFromStore;
+
+/**
+ * Saves a preset edited in display units. The store keeps presets in mm
+ * (aStep in degrees) - the same setting desktop Config > Jogging presets
+ * edits - so this persists and syncs to other clients.
+ */
+export function saveJogPreset(
+    preset: JogPresetId,
+    config: JogConfig,
+    units: string,
+): void {
+    const toMm = (value: number) =>
+        units === IMPERIAL_UNITS ? convertValue(value, 'in', 'mm') : value;
+    const raw = store.get(`widgets.axes.jog.${preset}`, {}) as Record<
+        string,
+        unknown
+    >;
+    store.set(`widgets.axes.jog.${preset}`, {
+        ...raw,
+        xyStep: toMm(config.xyStep),
+        zStep: toMm(config.zStep),
+        aStep: config.aStep,
+        feedrate: toMm(config.feedrate),
+    });
+}
+
 function readJogConfigs(units: string): Record<JogPresetId, JogConfig> {
     return {
         precise: getPresetFromStore('precise', units),
         normal: getPresetFromStore('normal', units),
         rapid: getPresetFromStore('rapid', units),
     };
+}
+
+/**
+ * Axis label (e.g. "Y+") with the letter centred and the sign hung off its
+ * right edge, so the letter sits directly under the jog arrow above it.
+ * Centring the whole "Y+" string puts the letter visibly left of the arrow.
+ */
+export function AxisLabel({
+    label,
+    className,
+}: {
+    label: string;
+    className?: string;
+}) {
+    const letter = label.slice(0, -1);
+    const sign = label.slice(-1).replace('-', '\u2212');
+    return (
+        <span className={`relative inline-block ${className ?? ''}`}>
+            {letter}
+            <span aria-hidden className="absolute left-full top-0">
+                {sign}
+            </span>
+        </span>
+    );
 }
 
 export function JogActionButton({
@@ -182,42 +237,76 @@ export function JogActionButton({
         }, QUICK_PRESS_MS);
     };
 
-    const longPressBind = useLongPress(
-        () => {
-            onLongPress();
+    // True from press start until the library reports finish/cancel.
+    const pressingRef = useRef(false);
+    // Set when the browser cancelled the gesture, so it isn't taken as a tap.
+    const cancelledRef = useRef(false);
+
+    const longPressBind = useLongPress(() => onLongPress(), {
+        threshold,
+        cancelOnMovement: JOG_MOVE_TOLERANCE_PX,
+        // The pointer is captured on press (below), so leaving the button
+        // doesn't end the hold, and the release still comes back here.
+        cancelOutsideElement: false,
+        filterEvents: (event) => {
+            if (disabled) {
+                return false;
+            }
+            if ('button' in event && typeof event.button === 'number') {
+                return event.button === 0;
+            }
+            return true;
         },
-        {
-            threshold,
-            cancelOnMovement: true,
-            filterEvents: (event) => {
-                if (disabled) {
-                    return false;
-                }
-                if ('button' in event && typeof event.button === 'number') {
-                    return event.button === 0;
-                }
-                return true;
-            },
-            onStart: () => {
-                clearQuickReleaseTimer();
-                setActive(true);
-            },
-            onCancel: (_event, meta) => {
-                if (
-                    meta.reason === LongPressCallbackReason.CancelledByRelease
-                ) {
-                    onShortPress();
-                    setActiveWithFlash();
-                    return;
-                }
-                setActive(false);
-            },
-            onFinish: () => {
-                stopContinuousJog();
-                setActive(false);
-            },
+        onStart: () => {
+            pressingRef.current = true;
+            cancelledRef.current = false;
+            clearQuickReleaseTimer();
+            setActive(true);
         },
-    )();
+        onCancel: (_event, meta) => {
+            pressingRef.current = false;
+            if (
+                meta.reason === LongPressCallbackReason.CancelledByRelease &&
+                !cancelledRef.current
+            ) {
+                onShortPress();
+                setActiveWithFlash();
+                return;
+            }
+            setActive(false);
+        },
+        onFinish: () => {
+            pressingRef.current = false;
+            stopContinuousJog();
+            setActive(false);
+        },
+    })();
+
+    const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+        longPressBind.onPointerDown(event);
+        if (!pressingRef.current) {
+            return;
+        }
+        // Capture so the release reaches this button wherever the pointer ends
+        // up — otherwise a mouse released outside would leave the jog running.
+        try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+            // Pointer already gone; pointercancel/lostpointercapture handle it.
+        }
+    };
+
+    // The browser cancelled the gesture or capture was lost mid-press. Treat it
+    // as a release so the library ends the hold (onFinish stops a running jog)
+    // and resets, but never as a tap. After a normal release the press is
+    // already over and this is a no-op, so it can't cut off a step jog.
+    const handlePointerAbort = (event: PointerEvent<HTMLButtonElement>) => {
+        if (!pressingRef.current) {
+            return;
+        }
+        cancelledRef.current = true;
+        longPressBind.onPointerUp(event);
+    };
 
     const resolvedClassName =
         typeof className === 'function' ? className(active) : className;
@@ -228,9 +317,14 @@ export function JogActionButton({
             type="button"
             disabled={disabled}
             aria-label={ariaLabel}
-            className={`${resolvedClassName} ${active ? 'jog-btn-active' : ''} ${disabled ? 'cursor-default' : ''}`}
+            // touch-none: stop the browser claiming a moving touch as a pan,
+            // which would cancel the pointer mid-jog.
+            className={`${resolvedClassName} touch-none select-none ${active ? 'jog-btn-active' : ''} ${disabled ? 'cursor-default' : ''}`}
             onContextMenu={(event) => event.preventDefault()}
             {...longPressBind}
+            onPointerDown={handlePointerDown}
+            onPointerCancel={handlePointerAbort}
+            onLostPointerCapture={handlePointerAbort}
         >
             {children(active)}
         </button>
@@ -289,7 +383,7 @@ export function useJogControls() {
         () => [
             {
                 id: 'xy-up-left',
-                icon: ArrowUpLeft,
+                icon: JogArrowUpLeft,
                 tone: 'neutral',
                 shortPress: () => xMinusYPlus(xyDistance, feedrate, false),
                 longPress: () => continuousJogAxis({ X: -1, Y: 1 }, feedrate),
@@ -298,7 +392,7 @@ export function useJogControls() {
             {
                 id: 'xy-y-plus',
                 label: 'Y+',
-                icon: ChevronUp,
+                icon: JogArrowUp,
                 tone: 'y',
                 shortPress: () => yPlusJog(xyDistance, feedrate, false),
                 longPress: () => continuousJogAxis({ Y: 1 }, feedrate),
@@ -306,7 +400,7 @@ export function useJogControls() {
             },
             {
                 id: 'xy-up-right',
-                icon: ArrowUpRight,
+                icon: JogArrowUpRight,
                 tone: 'neutral',
                 shortPress: () => xPlusYPlus(xyDistance, feedrate, false),
                 longPress: () => continuousJogAxis({ X: 1, Y: 1 }, feedrate),
@@ -315,7 +409,7 @@ export function useJogControls() {
             {
                 id: 'xy-x-minus',
                 label: 'X-',
-                icon: ChevronLeft,
+                icon: JogArrowLeft,
                 tone: 'x',
                 shortPress: () => xMinusJog(xyDistance, feedrate, false),
                 longPress: () => continuousJogAxis({ X: -1 }, feedrate),
@@ -324,7 +418,7 @@ export function useJogControls() {
             {
                 id: 'xy-x-plus',
                 label: 'X+',
-                icon: ChevronRight,
+                icon: JogArrowRight,
                 tone: 'x',
                 shortPress: () => xPlusJog(xyDistance, feedrate, false),
                 longPress: () => continuousJogAxis({ X: 1 }, feedrate),
@@ -332,7 +426,7 @@ export function useJogControls() {
             },
             {
                 id: 'xy-down-left',
-                icon: ArrowDownLeft,
+                icon: JogArrowDownLeft,
                 tone: 'neutral',
                 shortPress: () => xMinusYMinus(xyDistance, feedrate, false),
                 longPress: () => continuousJogAxis({ X: -1, Y: -1 }, feedrate),
@@ -341,7 +435,7 @@ export function useJogControls() {
             {
                 id: 'xy-y-minus',
                 label: 'Y-',
-                icon: ChevronDown,
+                icon: JogArrowDown,
                 tone: 'y',
                 shortPress: () => yMinusJog(xyDistance, feedrate, false),
                 longPress: () => continuousJogAxis({ Y: -1 }, feedrate),
@@ -349,7 +443,7 @@ export function useJogControls() {
             },
             {
                 id: 'xy-down-right',
-                icon: ArrowDownRight,
+                icon: JogArrowDownRight,
                 tone: 'neutral',
                 shortPress: () => xPlusYMinus(xyDistance, feedrate, false),
                 longPress: () => continuousJogAxis({ X: 1, Y: -1 }, feedrate),

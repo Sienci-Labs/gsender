@@ -29,6 +29,10 @@ const WHITESPACE_RE = /\s+/g;
 const WORD_MATCH_RE =
     /(%.*)|({.*)|((?:\$\$)|(?:\$[a-zA-Z0-9#]*))|([a-zA-Z][0-9+\-.]+)|(\*[0-9]+)/gim;
 
+// Word letters accepted by the invalid-line check. Covers the letters grblHAL
+// parses on every build: Q (G73/G83 peck, G76), D (lathe cycles), E (G76 taper).
+// B/C/U/V/W (extra axes) and O (flow control) are left out on purpose - they
+// depend on the firmware build and most machines would reject them.
 const ALLOWED_WORD_LETTERS = new Set<string>([
     'N',
     'G',
@@ -47,6 +51,9 @@ const ALLOWED_WORD_LETTERS = new Set<string>([
     'F',
     'R',
     'S',
+    'Q',
+    'D',
+    'E',
 ]);
 
 const isWhitespaceCode = (code: number): boolean =>

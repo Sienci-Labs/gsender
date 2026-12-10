@@ -2,6 +2,8 @@ export {
     type CameraView,
     type ControllerEvent,
     type OverlayMarker,
+    type PanelBounds,
+    type PanelSizeRequest,
     PLUGIN_BRIDGE_CHANNEL,
     type PluginBridgeRequest,
     type PluginBridgeRequestType,
@@ -15,6 +17,8 @@ import {
     type ControllerEvent,
     getTopicSnapshot,
     type OverlayMarker,
+    type PanelBounds,
+    type PanelSizeRequest,
     request,
     subscribeEvents,
     subscribeTopic,
@@ -277,6 +281,29 @@ type ViewerClient = {
     /** Replace the overlay markers drawn on the host visualizer. */
     setOverlay: (markers: OverlayMarker[]) => Promise<void>;
 };
+type PanelClient = {
+    /**
+     * Resize your visualizer-overlay panel. Each axis is clamped to
+     * `[min, max]`; omitted axes are left unchanged and `height: 'full'`
+     * stretches to the visualizer's height. Resolves to the bounds actually
+     * applied. Rejects if your overlay panel is not open.
+     */
+    setSize: (size: PanelSizeRequest) => Promise<PanelBounds>;
+    /** Current size and min/max limits. `open: false` if the panel is closed. */
+    getBounds: () => Promise<PanelBounds>;
+    /** Restore the size declared in your manifest contribution. */
+    resetSize: () => Promise<PanelBounds>;
+    /** Grow to fill the visualizer (max width, full height). */
+    maximize: () => Promise<PanelBounds>;
+    /** Close your overlay panel (same as the user pressing its close button). */
+    close: () => Promise<void>;
+    /**
+     * Called with the current bounds immediately and then whenever the panel
+     * opens, closes, is resized, or the visualizer's size changes. Returns an
+     * unsubscribe function.
+     */
+    onBoundsChange: (cb: (bounds: PanelBounds) => void) => () => void;
+};
 type NavigationClient = {
     /** Send the user to the Carve page (the main workspace). */
     navigateToCarve: () => Promise<void>;
@@ -304,6 +331,7 @@ type GsenderClient = {
     redux: ReduxClient;
     gcode: GcodeClient;
     viewer: ViewerClient;
+    panel: PanelClient;
     navigation: NavigationClient;
     file: FileClient;
 };
@@ -464,6 +492,20 @@ const createStorageClient = (): StorageClient => ({
         request('storage:set:all', { value }).then(() => undefined),
     clear: () => request('storage:clear').then(() => undefined),
 });
+const createPanelClient = (): PanelClient => ({
+    setSize: (size) => request<PanelBounds>('panel:set:size', size),
+    getBounds: () => request<PanelBounds>('panel:get:bounds'),
+    resetSize: () => request<PanelBounds>('panel:reset:size'),
+    maximize: () => request<PanelBounds>('panel:maximize'),
+    close: () => request('panel:close').then(() => undefined),
+    onBoundsChange: (cb) =>
+        subscribeTopic('panel', () => {
+            const bounds = getTopicSnapshot<PanelBounds>('panel');
+            if (bounds) {
+                cb(bounds);
+            }
+        }),
+});
 const createNavigationClient = (): NavigationClient => {
     const navigate: NavigationClient['navigate'] = async (path, opts) => {
         if (typeof path !== 'string' || !/^\/(?![/\\])/.test(path)) {
@@ -488,6 +530,7 @@ export const redux = createReduxClient();
 export const gcode = createGcodeClient();
 export const storage = createStorageClient();
 export const viewer = createViewerClient();
+export const panel = createPanelClient();
 export const navigation = createNavigationClient();
 export const file = createFileClient();
 
@@ -497,6 +540,7 @@ const createGsenderClient = (): GsenderClient => ({
     redux: redux,
     gcode: gcode,
     viewer: viewer,
+    panel: panel,
     navigation: navigation,
     file: file,
 });

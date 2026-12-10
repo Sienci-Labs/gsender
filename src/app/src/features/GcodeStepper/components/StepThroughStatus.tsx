@@ -22,10 +22,12 @@
  */
 
 import { IMPERIAL_UNITS } from 'app/constants';
+import { tk, translateKey, useAppTranslation } from 'app/i18n';
 import { cn } from 'app/lib/utils';
 import { Eye, EyeOff } from 'lucide-react';
 import type React from 'react';
 import type { LineModalState, StepPosition } from '../definitions';
+import ModalReadout from './ModalReadout';
 
 const MM_PER_INCH = 25.4;
 
@@ -81,50 +83,8 @@ const AxisReadout: React.FC<{ label: string; value: string }> = ({
     </div>
 );
 
-/**
- * One modal group. `changed` marks a value this line actually altered, so
- * stepping onto a toolchange or a feed change is visible at a glance.
- */
-const ModalCell: React.FC<{
-    label: string;
-    value: string;
-    changed: boolean;
-}> = ({ label, value, changed }) => (
-    <div
-        className={cn(
-            'flex flex-col items-center rounded border px-1 py-0.5 transition-colors',
-            // The whole cell lights up, not just the value — a single bolded code
-            // among eleven is easy to miss while stepping.
-            changed
-                ? 'border-blue-500 bg-blue-500/20'
-                : 'border-gray-200 dark:border-outline/70',
-        )}
-    >
-        <span
-            className={cn(
-                'text-[10px] uppercase tracking-wide',
-                changed
-                    ? 'text-blue-700 dark:text-blue-200'
-                    : 'text-gray-600 dark:text-content-muted',
-            )}
-        >
-            {label}
-        </span>
-        <span
-            className={cn(
-                'font-mono text-sm tabular-nums',
-                changed
-                    ? 'font-bold text-blue-700 dark:text-blue-200'
-                    : 'text-gray-700 dark:text-content-secondary',
-            )}
-        >
-            {value}
-        </span>
-    </div>
-);
-
 /** A number the file may never have set — NaN and null both mean "unset". */
-const isSet = (value: number | null | undefined): value is number =>
+export const isSet = (value: number | null | undefined): value is number =>
     value !== null && value !== undefined && Number.isFinite(value);
 
 // Feed/speed can arrive with long float-conversion tails (e.g. an imperial
@@ -140,7 +100,7 @@ const roundModalNumber = (value: number): number => Number(value.toFixed(2));
  * `M5 M9 T0 F0 S0` at power-on. Substituting those keeps every group present
  * instead of having cells appear and disappear as the file progresses.
  */
-function grblModals(state: LineModalState | null) {
+export function grblModals(state: LineModalState | null) {
     if (!state) {
         return null;
     }
@@ -160,20 +120,20 @@ function grblModals(state: LineModalState | null) {
     };
 }
 
-type GrblModals = NonNullable<ReturnType<typeof grblModals>>;
+export type GrblModals = NonNullable<ReturnType<typeof grblModals>>;
 
-const MODAL_LABELS: [keyof GrblModals, string][] = [
-    ['motion', 'Motion'],
-    ['coordinateSystem', 'WCS'],
-    ['plane', 'Plane'],
-    ['units', 'Units'],
-    ['distance', 'Distance'],
-    ['feedMode', 'Feed mode'],
-    ['spindle', 'Spindle'],
-    ['coolant', 'Coolant'],
-    ['tool', 'Tool'],
-    ['feedRate', 'Feed'],
-    ['spindleSpeed', 'Speed'],
+export const MODAL_LABELS: [keyof GrblModals, string][] = [
+    ['motion', tk('workspace:gcodeStepper.modals.motion')],
+    ['coordinateSystem', tk('workspace:gcodeStepper.modals.wcs')],
+    ['plane', tk('workspace:gcodeStepper.modals.plane')],
+    ['units', tk('workspace:gcodeStepper.modals.units')],
+    ['distance', tk('workspace:gcodeStepper.modals.distance')],
+    ['feedMode', tk('workspace:gcodeStepper.modals.feedMode')],
+    ['spindle', tk('workspace:gcodeStepper.modals.spindle')],
+    ['coolant', tk('workspace:gcodeStepper.modals.coolant')],
+    ['tool', tk('workspace:gcodeStepper.modals.tool')],
+    ['feedRate', tk('workspace:gcodeStepper.modals.feed')],
+    ['spindleSpeed', tk('workspace:gcodeStepper.modals.speed')],
 ];
 
 /**
@@ -192,6 +152,7 @@ export const StepThroughStatus: React.FC<StepThroughStatusProps> = ({
     hideProcessed,
     onToggleHideProcessed,
 }) => {
+    const { t } = useAppTranslation();
     // Index positions are always mm; convert only for display. Both unit systems
     // use 2 decimals so the column width is constant across a units change.
     const imperial = units === IMPERIAL_UNITS;
@@ -204,7 +165,9 @@ export const StepThroughStatus: React.FC<StepThroughStatusProps> = ({
     return (
         <div className="flex flex-wrap items-stretch gap-2">
             <Block
-                label={`Position (Work, ${imperial ? 'in' : 'mm'})`}
+                label={t('workspace:gcodeStepper.workPosition', {
+                    units: imperial ? 'in' : 'mm',
+                })}
                 className="flex-shrink-0"
             >
                 {/* flex-1: grows to fill the card when a taller sibling (Modals)
@@ -223,7 +186,10 @@ export const StepThroughStatus: React.FC<StepThroughStatusProps> = ({
                 </div>
             </Block>
 
-            <Block label="Modals" className="min-w-[15rem] flex-1">
+            <Block
+                label={t('workspace:gcodeStepper.modalsLabel')}
+                className="min-w-[15rem] flex-1"
+            >
                 {current === null ? (
                     <span className="text-xs text-gray-600 dark:text-content-muted">
                         —
@@ -231,10 +197,12 @@ export const StepThroughStatus: React.FC<StepThroughStatusProps> = ({
                 ) : (
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1">
                         {MODAL_LABELS.map(([key, label]) => (
-                            <ModalCell
+                            <ModalReadout
                                 key={key}
-                                label={label}
+                                label={translateKey(label)}
                                 value={current[key]}
+                                variant="compact"
+                                surface="sunken"
                                 changed={
                                     previous !== null &&
                                     previous[key] !== current[key]
@@ -267,7 +235,9 @@ export const StepThroughStatus: React.FC<StepThroughStatusProps> = ({
                     <EyeOff className="h-4 w-4 flex-shrink-0" />
                 )}
                 <span className="whitespace-nowrap">
-                    {hideProcessed ? 'Show prior lines' : 'Hide prior lines'}
+                    {hideProcessed
+                        ? t('workspace:gcodeStepper.showPriorLines')
+                        : t('workspace:gcodeStepper.hidePriorLines')}
                 </span>
             </button>
         </div>

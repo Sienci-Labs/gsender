@@ -19,6 +19,7 @@ import { ToolStatusBadges } from 'app/features/ATC/components/ui/ToolStatusBadge
 import type { ToolProbeState } from 'app/features/ATC/types.ts';
 import { useToolChange } from 'app/features/ATC/utils/ToolChangeContext.tsx';
 import { useTypedSelector } from 'app/hooks/useTypedSelector.ts';
+import { useAppTranslation } from 'app/i18n';
 import controller from 'app/lib/controller.ts';
 import store from 'app/store';
 import { RootState } from 'app/store/redux';
@@ -67,6 +68,7 @@ const ToolSection = ({
     disabled?: boolean;
     allowManualBadge?: boolean;
 }) => {
+    const { t } = useAppTranslation();
     const [isOpen, setIsOpen] = useState(defaultOpen);
 
     return (
@@ -91,13 +93,17 @@ const ToolSection = ({
                 <div className="mt-2">
                     <Table>
                         <TableHeader>
-                            <TableRow className="grid grid-cols-[2fr_1fr_1fr_1fr] portrait:grid-cols-[2fr_1fr_1fr]">
-                                <TableHead>Tool</TableHead>
-                                <TableHead className={'portrait:hidden'}>
-                                    Z Offset
+                            <TableRow className="grid grid-cols-[2fr_1fr_1fr_1fr] portrait:grid-cols-[minmax(0,1fr)_8.5rem_9.25rem]">
+                                <TableHead className="portrait:px-2">
+                                    {t('atc:toolTable.tool')}
                                 </TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>
+                                <TableHead className="portrait:hidden">
+                                    {t('atc:toolTable.zOffset')}
+                                </TableHead>
+                                <TableHead className="portrait:px-2">
+                                    {t('atc:toolTable.status')}
+                                </TableHead>
+                                <TableHead className="portrait:px-2">
                                     {defaultOpen ? (
                                         <Button
                                             size="sm"
@@ -105,10 +111,10 @@ const ToolSection = ({
                                             onClick={probeEntireRack}
                                             disabled={disabled}
                                         >
-                                            Probe All
+                                            {t('atc:toolTable.probeAll')}
                                         </Button>
                                     ) : (
-                                        'Actions'
+                                        t('atc:toolTable.actions')
                                     )}
                                 </TableHead>
                             </TableRow>
@@ -118,10 +124,10 @@ const ToolSection = ({
                             {tools.map((tool) => (
                                 <TableRow
                                     key={tool.id}
-                                    className="grid grid-cols-[2fr_1fr_1fr_1fr] portrait:grid-cols-[2fr_1fr_1fr] items-center [&>td]:flex [&>td]:items-center"
+                                    className="grid grid-cols-[2fr_1fr_1fr_1fr] portrait:grid-cols-[minmax(0,1fr)_8.5rem_9.25rem] items-center"
                                 >
-                                    <TableCell className="font-mono w-full">
-                                        <div className="flex flex-col w-full">
+                                    <TableCell className="flex items-center font-mono w-full min-w-0 portrait:px-2">
+                                        <div className="flex flex-col gap-1 w-full">
                                             <span className="font-semibold">
                                                 T{tool.id}
                                             </span>
@@ -131,8 +137,10 @@ const ToolSection = ({
                                             />
                                         </div>
                                     </TableCell>
-                                    <TableCell className="portrait:flex portrait:flex-col portrait:gap-2 portrait:items-center">
-                                        <div className="portrait:block hidden">
+                                    {/* In portrait this cell also carries the status badge,
+                                        since the Status column is hidden */}
+                                    <TableCell className="flex items-center portrait:flex-col portrait:gap-2 portrait:px-2">
+                                        <div className="hidden portrait:block">
                                             <ToolStatusBadges
                                                 probeState={tool.status}
                                                 isManual={
@@ -146,7 +154,7 @@ const ToolSection = ({
                                             {tool.toolOffsets.z.toFixed(3)}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="portrait:hidden">
+                                    <TableCell className="flex items-center portrait:hidden">
                                         <ToolStatusBadges
                                             probeState={tool.status}
                                             isManual={
@@ -156,7 +164,7 @@ const ToolSection = ({
                                             size="sm"
                                         />
                                     </TableCell>
-                                    <TableCell>
+                                    <TableCell className="flex items-center portrait:px-2">
                                         <ProbeButton
                                             onProbe={() =>
                                                 probeRackTool(tool.id)
@@ -183,6 +191,7 @@ export interface ToolTableProps {
 }
 
 export function ToolTable({ tools = [], disabled }: ToolTableProps) {
+    const { t } = useAppTranslation();
     const { rackSize, connected, atcAvailable } = useToolChange();
     const allowManualBadge = connected && atcAvailable;
     const reportedRackEnable = Number(
@@ -198,7 +207,7 @@ export function ToolTable({ tools = [], disabled }: ToolTableProps) {
     return (
         <div className="sm:rounded-lg w-full h-[500px] gap-1 flex flex-col">
             <ToolSection
-                title="Rack Loaded Tools"
+                title={t('atc:toolTable.rackLoadedTools')}
                 tools={onRackTools}
                 onProbe={() => {}}
                 defaultOpen={rackEnabled}
@@ -206,7 +215,7 @@ export function ToolTable({ tools = [], disabled }: ToolTableProps) {
                 allowManualBadge={allowManualBadge}
             />
             <ToolSection
-                title="Manually Loaded Tools"
+                title={t('atc:toolTable.manuallyLoadedTools')}
                 tools={offRackTools}
                 onProbe={() => {}}
                 defaultOpen={!rackEnabled}

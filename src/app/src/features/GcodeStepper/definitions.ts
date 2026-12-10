@@ -91,6 +91,12 @@ export interface StepperTool {
     endLine: number;
     /** Raw toolchange comment, when the post emitted one. */
     comment?: string;
+    /**
+     * Source file name when this entry is one file of a job queue. Queue
+     * programs have their M6s commented out, so entries are per file
+     * (toolpath) rather than per toolchange.
+     */
+    fileName?: string;
     /** Diameter in mm, when one could be read out of the comment. */
     diameter?: number;
     /** Spindle speed in effect at the toolchange, when the file sets one. */

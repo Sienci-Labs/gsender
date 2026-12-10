@@ -30,6 +30,7 @@ import {
     nativeImage,
     shell,
 } from 'electron';
+import log from 'electron-log';
 import path from 'path';
 
 const remoteMain = require('@electron/remote/main');
@@ -38,6 +39,10 @@ class WindowManager {
     windows = [];
 
     childWindows = [];
+
+    // Pop-outs are one per route: asking for a route that is already open
+    // focuses the existing window instead of stacking another on top.
+    childWindowsByRoute = new Map();
 
     title = '';
 
@@ -91,34 +96,63 @@ class WindowManager {
 
             app.quit();
         });
+
+        ipcMain.on('assignPromptExit', (_msg, promptExit) => {
+            this.shouldPromptExit = promptExit;
+        });
     }
 
-    async openWindow(
-        url,
-        options,
-        splashScreen,
-        shouldMaximize = true,
-        isChild = false /*, data = null*/,
-    ) {
-        const window = new BrowserWindow({
-            ...options,
-            show: false,
-            autoHideMenuBar: true,
-            webPreferences: {
-                nodeIntegration: true,
-                contextIsolation: false,
-                preload: path.join(__dirname, 'preload.js'),
-            },
-        });
-        const webContents = window.webContents;
-        // Enable remote API
-        remoteMain.enable(window.webContents);
-        // Show or hide window toolbar
-        window.removeMenu();
-        window.webContents.once('did-finish-load', () => {
-            window.setTitle(options.title);
-        });
+    /**
+     * Brings an already-open pop-out for this route to the front.
+     * Returns false when there is none, so the caller should open one.
+     */
+    focusChildWindow(route) {
+        const window = this.childWindowsByRoute.get(route);
 
+        if (!window || window.isDestroyed()) {
+            this.childWindowsByRoute.delete(route);
+            return false;
+        }
+
+        if (window.isMinimized()) {
+            window.restore();
+        }
+        window.show();
+        window.focus();
+
+        return true;
+    }
+
+    getChildWindows() {
+        return this.childWindows.filter((window) => !window.isDestroyed());
+    }
+
+    registerChildWindow(window, route) {
+        this.childWindows.push(window);
+        if (route) {
+            this.childWindowsByRoute.set(route, window);
+        }
+
+        // A pop-out really closes rather than hiding: hiding a window that
+        // has a parent is unreliable on macOS and could take the main window,
+        // and with it the app, down too. The pop-out is rebuilt (and re-seeded
+        // with history) the next time it is opened.
+        window.on('closed', () => {
+            const index = this.childWindows.indexOf(window);
+            if (index >= 0) {
+                this.childWindows.splice(index, 1);
+            }
+            if (route && this.childWindowsByRoute.get(route) === window) {
+                this.childWindowsByRoute.delete(route);
+            }
+        });
+    }
+
+    registerMainWindow(window) {
+        this.windows.push(window);
+
+        // Only the main window asks before exiting - closing a pop-out is
+        // not exiting gSender.
         window.on('close', (e) => {
             if (this.shouldPromptExit) {
                 const image = nativeImage.createFromPath(
@@ -138,14 +172,60 @@ class WindowManager {
             }
         });
 
-        window.on('closed', (event) => {
-            const index = this.windows.indexOf(event.sender);
-            console.assert(index >= 0);
-            this.windows.splice(index, 1);
-        });
+        // Closing the main window is what exits the app, regardless of which
+        // pop-outs are still open or the platform's usual conventions.
+        window.on('closed', () => {
+            const index = this.windows.indexOf(window);
+            if (index >= 0) {
+                this.windows.splice(index, 1);
+            }
 
-        ipcMain.on('assignPromptExit', (_msg, promptExit) => {
-            this.shouldPromptExit = promptExit;
+            this.getChildWindows().forEach((child) => child.destroy());
+            this.childWindows = [];
+            this.childWindowsByRoute.clear();
+
+            app.quit();
+        });
+    }
+
+    async openWindow(
+        url,
+        options,
+        splashScreen,
+        shouldMaximize = true,
+        isChild = false,
+        route = null,
+        splashProgress = null,
+    ) {
+        const window = new BrowserWindow({
+            ...options,
+            show: false,
+            // Matches the app's dark shell, so nothing flashes white if the
+            // window is ever shown before the app has painted
+            backgroundColor: '#111827',
+            autoHideMenuBar: true,
+            webPreferences: {
+                nodeIntegration: true,
+                contextIsolation: false,
+                preload: path.join(__dirname, 'preload.js'),
+            },
+        });
+        const webContents = window.webContents;
+
+        // Registered before any await, so a second request for the same route
+        // arriving while this one is still loading finds it and focuses it.
+        if (isChild) {
+            this.registerChildWindow(window, route);
+        } else {
+            this.registerMainWindow(window);
+        }
+
+        // Enable remote API
+        remoteMain.enable(window.webContents);
+        // Show or hide window toolbar
+        window.removeMenu();
+        window.webContents.once('did-finish-load', () => {
+            window.setTitle(options.title);
         });
 
         window.on('maximize', (event) => {
@@ -160,14 +240,12 @@ class WindowManager {
         });
 
         if (splashScreen) {
-            webContents.once('dom-ready', () => {
-                if (shouldMaximize) {
-                    window.maximize();
-                }
-                window.show();
-                splashScreen.close();
-                splashScreen.destroy();
-            });
+            this.revealAfterFirstRender(
+                window,
+                splashScreen,
+                splashProgress,
+                shouldMaximize,
+            );
         } else {
             if (shouldMaximize) {
                 window.maximize();
@@ -184,18 +262,88 @@ class WindowManager {
 
         await ses.clearCache();
 
-        if (isChild) {
-            window.on('close', (e) => {
-                e.preventDefault();
-                window.hide();
-            });
-            window.key = this.childWindows.length;
-            this.childWindows.push(window);
-        } else {
-            this.windows.push(window);
-        }
-
         return window;
+    }
+
+    /**
+     * Keeps the splash up until the renderer reports its first painted frame
+     * ('app-boot-progress' → 'rendered', sent from entry-client.tsx), then
+     * swaps it for the main window. Showing on 'dom-ready' left a blank
+     * window while settings, translations and the app bundle loaded.
+     *
+     * Any load failure, crash or hang reveals the window anyway, so a
+     * renderer that never reports can't leave the app invisible.
+     */
+    revealAfterFirstRender(
+        window,
+        splashScreen,
+        splashProgress,
+        shouldMaximize,
+    ) {
+        const { webContents } = window;
+        let revealed = false;
+        let fallbackTimer = null;
+
+        const reveal = (reason) => {
+            if (revealed) {
+                return;
+            }
+            revealed = true;
+            clearTimeout(fallbackTimer);
+            ipcMain.removeListener('app-boot-progress', onBootProgress);
+            if (reason !== 'rendered') {
+                log.warn(`[startup] showing main window early: ${reason}`);
+            }
+            if (!window.isDestroyed()) {
+                if (shouldMaximize) {
+                    window.maximize();
+                }
+                window.show();
+            }
+            if (!splashScreen.isDestroyed()) {
+                splashScreen.close();
+                splashScreen.destroy();
+            }
+        };
+
+        function onBootProgress(event, stage) {
+            if (event.sender !== webContents) {
+                return;
+            }
+            splashProgress?.report(stage);
+            if (stage === 'rendered') {
+                // Let the full bar register before swapping windows
+                setTimeout(() => reveal('rendered'), 150);
+            }
+        }
+        ipcMain.on('app-boot-progress', onBootProgress);
+
+        webContents.once('did-start-loading', () => {
+            splashProgress?.report('page-loading');
+        });
+        webContents.once('dom-ready', () => {
+            splashProgress?.report('dom-ready');
+        });
+
+        webContents.on(
+            'did-fail-load',
+            (_e, code, description, _url, isMainFrame) => {
+                // -3 is ERR_ABORTED, which a redirect or reload also produces
+                if (isMainFrame && code !== -3) {
+                    reveal(`did-fail-load ${code} ${description}`);
+                }
+            },
+        );
+        webContents.once('render-process-gone', (_e, details) => {
+            reveal(`render-process-gone ${details?.reason}`);
+        });
+        window.once('unresponsive', () => reveal('unresponsive'));
+        window.once('closed', () => reveal('closed'));
+
+        fallbackTimer = setTimeout(
+            () => reveal('no render signal after 30s'),
+            30000,
+        );
     }
 
     createSplashScreen(options) {

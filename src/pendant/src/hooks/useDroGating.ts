@@ -26,9 +26,9 @@ export function useDroGating() {
     const alarmCode = useTypedSelector(
         (s: RootState) => s.controller.state.status?.alarmCode ?? 0,
     ) as string | number;
+    const isAlarm = activeState === GRBL_ACTIVE_STATE_ALARM;
     const isHomingAlarm =
-        activeState === GRBL_ACTIVE_STATE_ALARM &&
-        (alarmCode === 11 || alarmCode === 'Homing');
+        isAlarm && (alarmCode === 11 || alarmCode === 'Homing');
     const canZero =
         isConnected &&
         workflowState !== WORKFLOW_STATE_RUNNING &&
@@ -36,6 +36,21 @@ export function useDroGating() {
             activeState === GRBL_ACTIVE_STATE_JOG);
     const canGoTo = canZero;
     const canHome = (canGoTo && homingEnabled) || isHomingAlarm;
+    const hasHomed = useTypedSelector(
+        (s: RootState) => !!s.controller.hasHomed,
+    );
+    // Homing is the once-per-connect call to action: shown until the
+    // controller reports the machine as homed
+    const needsHoming = isConnected && homingEnabled && !hasHomed;
 
-    return { isConnected, canZero, canGoTo, canHome, isHomingAlarm };
+    return {
+        needsHoming,
+        isConnected,
+        canZero,
+        canGoTo,
+        canHome,
+        homingEnabled,
+        isAlarm,
+        isHomingAlarm,
+    };
 }

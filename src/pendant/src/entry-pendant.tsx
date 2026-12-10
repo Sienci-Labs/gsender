@@ -1,6 +1,7 @@
 import { setApiBaseURL } from 'app/api';
 import controller from 'app/lib/controller';
-import { initStore } from 'app/store';
+import { initI18n, watchLanguagePreference } from 'app/i18n';
+import store, { initStore } from 'app/store';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { getHost } from './electron-bridge';
@@ -26,18 +27,22 @@ async function bootstrap() {
 
     // Modules below read the store at import time, so load settings first.
     await initStore();
+    await initI18n(store.get('workspace.language', 'system'));
+    watchLanguagePreference(store);
+
+    // Must load before sagas: redux/index <-> sagas/controllerSagas form an
+    // import cycle, and entering it via sagas hits sagaMiddleware in its TDZ.
+    const { store: reduxStore } = await import('app/store/redux');
 
     const [
         { Provider: ReduxProvider },
         { FocusTrappingProvider },
-        { store: reduxStore },
         { sagaMiddleware },
         { default: PendantShell },
         pendantSagas,
     ] = await Promise.all([
         import('react-redux'),
         import('app/lib/focus-trapping'),
-        import('app/store/redux'),
         import('app/store/redux/sagas'),
         import('./PendantShell'),
         import('./pendant-sagas'),
@@ -61,4 +66,6 @@ async function bootstrap() {
     );
 }
 
-bootstrap();
+bootstrap().catch((err) => {
+    console.error('Pendant bootstrap failed', err);
+});

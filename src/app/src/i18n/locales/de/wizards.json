@@ -1,0 +1,127 @@
+{
+  "manualToolchange": {
+    "title": "Standard Re-zero Tool Change",
+    "safetyFirst": {
+      "description": "Jog your machine to a place you can reach using the jog controls and ensure that your router/spindle is turned off and has fully stopped spinning."
+    },
+    "changeBit": {
+      "title": "Change Bit",
+      "description": "Change over to the next tool ({{tool}})"
+    },
+    "resetZ": {
+      "title": "Reset the Z",
+      "description": "Use jogging or X and Y gotos to bring your CNC back over to where you initially set the project zero. If you used a touch plate be sure to place the tool over the plate and attach the magnet.",
+      "probeZ": "Probe Z (touch plate)",
+      "setZ0": "Set Z0 (paper method)"
+    }
+  },
+  "semiautoToolchange": {
+    "title": "Flexible Re-zero Tool Change",
+    "setupProbe": {
+      "title": "Setup Probe"
+    },
+    "checkOffset": {
+      "title": "Check Offset",
+      "description": "Position the current cutting tool about {{amount}} above the probe location, attach the magnet, and prepare to probe."
+    },
+    "safetyFirst": {
+      "descriptionProbeLocation": "Ensure that your router/spindle is turned off and has fully stopped spinning then jog your machine to your probe location using the jog controls.",
+      "descriptionToolChangeLocation": "Ensure that your router/spindle is turned off and has fully stopped spinning then jog your machine to your tool change location using the jog controls."
+    },
+    "changeTool": {
+      "descriptionFirst": "Jog your machine to a place you can reach using the jog controls and change over to the next tool ({{tool}}). Once ready, jog to {{amount}} above the probe location, attach the magnet, and prepare to probe",
+      "description": "Change over to the next tool ({{tool}}). Once ready, jog to {{amount}} above the probe location, attach the magnet, and prepare to probe"
+    }
+  },
+  "automaticToolchange": {
+    "title": "Fixed Tool Sensor Tool Change",
+    "safetyFirst": {
+      "description": "Ensure that your router/spindle is turned off and has fully stopped spinning and prepare to check the length of the current, initial cutting tool."
+    },
+    "changeTool": {
+      "description": "Ensure that your router/spindle is turned off and has fully stopped spinning, and prepare to change over to the next tool ({{tool}}).",
+      "moveToLocation": "Move to Tool Change Location"
+    },
+    "prepareNewTool": {
+      "title": "Prepare New Tool"
+    },
+    "measureNewTool": {
+      "title": "Measure New Tool",
+      "description": "After you've switched to the new tool ({{tool}}), click the button below to automatically probe and set the new tool's length offset.",
+      "descriptionWithSafety": "Ensure that your router/spindle is turned off and has fully stopped spinning. After you've switched to the new tool ({{tool}}), click the button below to automatically probe and set the new tool's length offset."
+    },
+    "resumeJob": {
+      "description": "If everything looks good, prepare for your machine to move back to the cutting area and continue as expected. Turn on your router if you have one."
+    }
+  },
+  "toolchange": {
+    "startingOff": "Starting Off",
+    "safetyFirst": "Safety First",
+    "probeInitialTool": "Probe Initial Tool",
+    "changeTool": "Change Tool",
+    "intro": "Tool Change detected, stay clear of the machine! Wait until initial movements are complete!",
+    "probeChangedTool": "Probe Changed Tool",
+    "resumeJob": "Resume Job",
+    "resumeCutting": "Resume Cutting",
+    "probeNewTool": "Probe New Tool",
+    "resumeJobDescription": "If everything looks good, prepare for your machine to move back to the cutting area and continue as expected. Remove the touch plate magnet and turn on your router if you have them."
+  },
+  "probeToolLength": {
+    "intro": "Prepare to probe the initial tool length. Ensure your router/spindle is turned off and has fully stopped spinning.",
+    "measureToolLength": {
+      "title": "Measure Tool Length",
+      "description": "Ensure that your router/spindle is turned off and has fully stopped spinning. Click the button below to probe the length of the current tool.",
+      "action": "Probe Tool Length"
+    },
+    "resume": {
+      "title": "Resume",
+      "substepTitle": "Resume Operation",
+      "description": "Tool length has been probed and set. Click the button below to continue with your operation. Turn on your router if you have one.",
+      "action": "Resume"
+    }
+  },
+  "jobQueue": {
+    "title": "Job Queue – File {{index}} of {{total}}",
+    "fileLabel": "File {{index}}/{{total}}",
+    "introReferenceOnly": "Up first: file {{index}} of {{total}}, {{name}}. Using the bit that's already installed: set the Z reference, then confirm XY zero before it starts.",
+    "introExistingZero": "Up first: file {{index}} of {{total}}, {{name}}. Using the bit that's already installed and your current XYZ zero.",
+    "introExistingZeroToolLength": "Up first: file {{index}} of {{total}}, {{name}}. Your current XYZ zero stays as it is. Measure the installed bit so later bit changes can carry Z over.",
+    "bitForFile": "the bit for {{name}}",
+    "firstFile": {
+      "title": "First Job Queue File",
+      "question": "Is the bit for {{name}} already installed?",
+      "questionBit": "Is the {{bit}} for {{name}} already installed?",
+      "content": "If it is, you only need to set the Z reference before the first file starts. Otherwise, run the full bit change routine.",
+      "confirm": "Set Z Reference Only",
+      "cancel": "Change Bit",
+      "existing": "If your XYZ zero is already set too, use it as is and start right away.",
+      "existingToolLength": "If your XYZ zero is already set too, keep it: the installed bit is still measured so later bit changes can carry Z over, but your zero won't change.",
+      "useExisting": "Use Current Zero"
+    },
+    "checkXY": {
+      "title": "Check XY Zero",
+      "moveTitle": "Move to XY Zero",
+      "moveDescription": "Raise the bit to a safe height and move to X0 Y0, so you can check that it's over your XY origin.",
+      "goToXY": "Go to XY Zero",
+      "goToXYButton": "Move",
+      "skipMove": "Skip Move",
+      "skipMoveButton": "Skip",
+      "confirmTitle": "Confirm XY Zero",
+      "confirmDescription": "If the bit isn't over your XY origin, jog it into place and set XY zero here.",
+      "confirm": "XY Zero Is Correct",
+      "confirmButton": "Confirm",
+      "setXY": "Set XY Zero Here",
+      "setXYButton": "Set"
+    },
+    "start": {
+      "title": "Start File",
+      "substepTitle": "Start File {{index}} of {{total}}",
+      "description": "Restores the job's spindle and modal state, then runs {{name}}.",
+      "action": "Start File",
+      "button": "Start"
+    },
+    "installBitFor": "Next file: {{name}}. Install the {{bit}}.",
+    "checkBitFor": "Next file: {{name}}. Check that the right bit is installed.",
+    "intro": "Next up: file {{index}} of {{total}}, {{name}}. Check the bit, re-zero Z and confirm XY zero before it starts."
+  }
+}

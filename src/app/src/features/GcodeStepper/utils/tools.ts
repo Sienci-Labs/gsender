@@ -22,7 +22,11 @@
  */
 
 import type { LineRangeGroup } from '@sienci/gviewer/viewer';
-import { buildToolArray } from 'app/features/ATC/components/ToolTimeline';
+import {
+    buildQueueArray,
+    buildToolArray,
+} from 'app/features/ATC/components/ToolTimeline';
+import type { QueueManifestEntry } from 'app/features/JobQueue/utils/queue';
 import { G1_PART } from 'app/features/Visualizer/constants';
 import { getVisualizerTheme } from 'app/lib/getVisualizerTheme';
 import type { LinePositionIndex, StepperTool } from '../definitions';
@@ -167,6 +171,48 @@ export function buildStepperTools(
             endLine,
             comment: tool.comment,
             diameter: parseToolDiameter(tool.comment),
+            spindleSpeed: spindleSpeedForTool(events, startLine, endLine),
+        };
+    });
+}
+
+/**
+ * One entry per job queue file. The stitched program comments out every M6,
+ * so the toolchange scan finds nothing; the queue manifest holds each file's
+ * line range and bit instead. Colours come from the same helper as the ATC
+ * timeline and queue modal so all three match the visualizer.
+ *
+ * Manifest lines are sender lines (blank lines excluded), but the stitched
+ * program has no blank lines, so they equal the file's 1-based lines.
+ */
+export function buildQueueStepperTools(
+    entries: readonly QueueManifestEntry[],
+    spindleToolEvents: Record<string, SpindleToolEvent> | undefined,
+): StepperTool[] {
+    const cuttingColor = getVisualizerTheme().get(G1_PART) ?? '#3f85c7';
+    const events = spindleToolEvents ?? {};
+    return buildQueueArray([...entries], cuttingColor).map((row, i) => {
+        const entry = entries[i];
+        const startLine = row.startLine ?? 1;
+        const endLine = row.endLine ?? startLine;
+        // Shown under the file name: "T2 · 1/4in Flat End Mill"
+        const comment =
+            [
+                entry.toolNumber !== null ? `T${entry.toolNumber}` : '',
+                entry.bitLabel,
+            ]
+                .filter(Boolean)
+                .join(' · ') || undefined;
+        return {
+            index: row.index ?? i + 1,
+            toolNumber: entry.toolNumber ?? 0,
+            label: entry.name,
+            fileName: entry.name,
+            color: row.color ?? cuttingColor,
+            startLine,
+            endLine,
+            comment,
+            diameter: parseToolDiameter(entry.bitLabel),
             spindleSpeed: spindleSpeedForTool(events, startLine, endLine),
         };
     });

@@ -20,10 +20,14 @@
  * of Sienci Labs Inc. in Waterloo, Ontario, Canada.
  *
  */
+import { i18n } from 'app/i18n';
 import { getProbeSettings, getToolString } from 'app/lib/toolChangeUtils';
 import { store as reduxStore } from 'app/store/redux';
 import get from 'lodash/get';
-import type { WizardInstructions } from './definitions';
+import type {
+    ToolchangeWizardOptions,
+    WizardInstructions,
+} from './definitions';
 
 const getMoveAmount = () => {
     const $13 = get(
@@ -56,18 +60,23 @@ const calculateMaxZProbeDistance = (zProbeDistance = 30) => {
     return zProbeDistance.toFixed(3);
 };
 
-const probeInitialToolStep = [
+const getProbeInitialToolStep = () => [
     {
-        title: 'Setup Probe',
+        title: i18n.t('wizards:semiautoToolchange.setupProbe.title'),
         substeps: [
             {
-                title: 'Check Offset',
+                title: i18n.t('wizards:semiautoToolchange.checkOffset.title'),
                 description: () =>
-                    `Position the current cutting tool about ${getMoveAmount()} above the probe location, attach the magnet, and prepare to probe.`,
+                    i18n.t(
+                        'wizards:semiautoToolchange.checkOffset.description',
+                        {
+                            amount: getMoveAmount(),
+                        },
+                    ),
                 overlay: false,
                 actions: [
                     {
-                        label: 'Probe Initial Tool',
+                        label: i18n.t('wizards:toolchange.probeInitialTool'),
                         gcodeLines: [
                             'G91 G21',
                             'G38.2 Z-[global.toolchange.PROBE_DISTANCE] F[global.toolchange.PROBE_FEEDRATE]',
@@ -86,12 +95,16 @@ const probeInitialToolStep = [
     },
 ];
 
-const createWizard = (count: number): WizardInstructions => {
+const createWizard = (
+    count: number,
+    { toolString, referenceOnly = false }: ToolchangeWizardOptions = {},
+): WizardInstructions => {
+    // Reference only: probe the installed bit to record its offset, no change
+    const probeInitialTool = count === 1 || referenceOnly;
     return {
         intro: {
             icon: 'fas fa-caution',
-            description:
-                'Tool Change detected, stay clear of the machine! Wait until initial movements are complete!',
+            description: i18n.t('wizards:toolchange.intro'),
         },
         onStart: () => {
             const settings = getProbeSettings();
@@ -121,86 +134,99 @@ const createWizard = (count: number): WizardInstructions => {
         },
         steps: [
             {
-                title: 'Starting Off',
+                title: i18n.t('wizards:toolchange.startingOff'),
                 substeps: [
                     {
-                        title: 'Safety First',
-                        description: () => {
-                            const locationCopy =
-                                count === 1
-                                    ? 'probe location'
-                                    : 'tool change location';
-
-                            return (
-                                <div>
-                                    Ensure that your router/spindle is turned
-                                    off and has fully stopped spinning then jog
-                                    your machine to your {locationCopy} using
-                                    the jog controls.
-                                </div>
-                            );
-                        },
+                        title: i18n.t('wizards:toolchange.safetyFirst'),
+                        description: () => (
+                            <div>
+                                {probeInitialTool
+                                    ? i18n.t(
+                                          'wizards:semiautoToolchange.safetyFirst.descriptionProbeLocation',
+                                      )
+                                    : i18n.t(
+                                          'wizards:semiautoToolchange.safetyFirst.descriptionToolChangeLocation',
+                                      )}
+                            </div>
+                        ),
                         overlay: false,
                     },
                 ],
             },
-            ...(count === 1 ? probeInitialToolStep : []),
-            {
-                title: 'Probe New Tool',
-                substeps: [
-                    {
-                        title: 'Change Tool',
-                        description: () => {
-                            const preamble =
-                                count === 1
-                                    ? 'Jog your machine to a place you can reach using the jog controls and change over to the next tool'
-                                    : 'Change over to the next tool';
+            ...(probeInitialTool ? getProbeInitialToolStep() : []),
+            // Reference only: the installed bit stays, so no change/re-probe
+            ...(referenceOnly
+                ? []
+                : [
+                      {
+                          title: i18n.t('wizards:toolchange.probeNewTool'),
+                          substeps: [
+                              {
+                                  title: i18n.t(
+                                      'wizards:toolchange.changeTool',
+                                  ),
+                                  description: () => {
+                                      const values = {
+                                          tool: toolString ?? getToolString(),
+                                          amount: getMoveAmount(),
+                                      };
 
-                            return (
-                                <div>
-                                    {preamble} ({getToolString()}). Once ready,
-                                    jog to {getMoveAmount()} above the probe
-                                    location, attach the magnet, and prepare to
-                                    probe
-                                </div>
-                            );
-                        },
-                        overlay: false,
-                        toolBanner: true,
-                        actions: [
-                            {
-                                label: 'Probe Changed Tool',
-                                gcodeLines: [
-                                    'G91 G21',
-                                    'G38.2 Z-[global.toolchange.PROBE_DISTANCE] F[global.toolchange.PROBE_FEEDRATE]',
-                                    'G0 Z[global.toolchange.RETRACT]',
-                                    'G38.2 Z-15 F[global.toolchange.PROBE_SLOW_FEEDRATE]',
-                                    '(Set Z to Tool offset and wait)',
-                                    'G4 P0.3',
-                                    '[global.toolchange.UNITS] G10 L20 P0 Z[global.toolchange.TOOL_OFFSET]',
-                                    'G0 Z[global.toolchange.RETRACT]',
-                                ],
-                            },
-                        ],
-                    },
-                ],
-            },
+                                      return (
+                                          <div>
+                                              {count === 1
+                                                  ? i18n.t(
+                                                        'wizards:semiautoToolchange.changeTool.descriptionFirst',
+                                                        values,
+                                                    )
+                                                  : i18n.t(
+                                                        'wizards:semiautoToolchange.changeTool.description',
+                                                        values,
+                                                    )}
+                                          </div>
+                                      );
+                                  },
+                                  overlay: false,
+                                  toolBanner: true,
+                                  actions: [
+                                      {
+                                          label: i18n.t(
+                                              'wizards:toolchange.probeChangedTool',
+                                          ),
+                                          gcodeLines: [
+                                              'G91 G21',
+                                              'G38.2 Z-[global.toolchange.PROBE_DISTANCE] F[global.toolchange.PROBE_FEEDRATE]',
+                                              'G0 Z[global.toolchange.RETRACT]',
+                                              'G38.2 Z-15 F[global.toolchange.PROBE_SLOW_FEEDRATE]',
+                                              '(Set Z to Tool offset and wait)',
+                                              'G4 P0.3',
+                                              'G10 L20 P0 Z[global.toolchange.TOOL_OFFSET]',
+                                              'G0 Z[global.toolchange.RETRACT]',
+                                          ],
+                                      },
+                                  ],
+                              },
+                          ],
+                      },
+                  ]),
             {
-                title: 'Resume Job',
+                title: i18n.t('wizards:toolchange.resumeJob'),
                 substeps: [
                     {
-                        title: 'Resume Job',
-                        description:
-                            'If everything looks good, prepare for your machine to move back to the cutting area and continue as expected. Remove the touch plate magnet and turn on your router if you have them.',
+                        title: i18n.t('wizards:toolchange.resumeJob'),
+                        description: i18n.t(
+                            'wizards:toolchange.resumeJobDescription',
+                        ),
                         overlay: false,
                         actions: [
                             {
-                                label: 'Resume Cutting',
+                                label: i18n.t(
+                                    'wizards:toolchange.resumeCutting',
+                                ),
                                 gcodeLines: [
                                     '(Returning to initial position)',
                                     'G21 G91 G0 Z10',
-                                    'G90 [global.toolchange.UNITS] G0 X[global.toolchange.XPOS] Y[global.toolchange.YPOS]',
-                                    'G90 [global.toolchange.UNITS] G0 Z[global.toolchange.ZPOS]',
+                                    'G90 G0 X[global.toolchange.XPOS] Y[global.toolchange.YPOS]',
+                                    'G90 G0 Z[global.toolchange.ZPOS]',
                                     '(Restore initial modals)',
                                     '[global.toolchange.SPINDLE] [global.toolchange.UNITS] [global.toolchange.DISTANCE] [global.toolchange.FEEDRATE]',
                                     '%toolchange_complete',

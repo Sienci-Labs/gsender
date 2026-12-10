@@ -1,0 +1,31 @@
+{
+  "id": "com.sienci.panel-demo",
+  "name": "Panel Demo",
+  "description": "Exercises the visualizer-overlay panel API (setSize/getBounds/resetSize/maximize/close/onBoundsChange) for QA.",
+  "version": "0.1.0",
+  "engine": ">=1.6.0",
+  "ui": {
+    "entry": "ui/index.html",
+    "contributions": [
+      {
+        "slot": "visualizer-overlay",
+        "label": "Panel Demo",
+        "icon": "↔️",
+        "width": 280,
+        "height": 320
+      }
+    ]
+  },
+  "permissions": ["ui:panel"],
+  "capabilities": {
+    "requestTypes": [
+      "panel:get:bounds",
+      "panel:set:size",
+      "panel:reset:size",
+      "panel:maximize",
+      "panel:close"
+    ],
+    "topics": ["panel"],
+    "allowedFunctions": ["panel"]
+  }
+}

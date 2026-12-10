@@ -42,6 +42,12 @@ export type PluginContribution = {
     // true, the host greys out and blocks the overlay toggle unless the machine
     // is connected and idle (i.e. actually able to accept the command).
     requiresIdle?: boolean;
+    // For "visualizer-overlay" contributions: the drawer's starting size in CSS
+    // px. Omitted → default (320px wide, full visualizer height). Always capped
+    // to the visualizer bounds; non-positive/non-numeric values fall back to
+    // default. Plugins can resize at runtime via the `panel:*` bridge requests.
+    width?: number;
+    height?: number;
 };
 
 export type PluginRecord = {
@@ -183,6 +189,8 @@ export type PluginPermissionsType =
     | 'local-fonts'
     | 'storage'
     | 'app:navigate'
+    // Resizing/closing its own visualizer-overlay panel.
+    | 'ui:panel'
     | (string & {});
 
 export type PluginTopicsType =
@@ -190,7 +198,8 @@ export type PluginTopicsType =
     | 'redux'
     | 'parser'
     | 'viewer'
-    | 'controller';
+    | 'controller'
+    | 'panel';
 
 export type PluginBridgeRequestType =
     | 'machine:get:context'
@@ -216,7 +225,31 @@ export type PluginBridgeRequestType =
     | 'storage:set:all'
     | 'storage:clear'
     | 'app:navigate'
-    | 'file:save';
+    | 'file:save'
+    | 'panel:get:bounds'
+    | 'panel:set:size'
+    | 'panel:reset:size'
+    | 'panel:maximize'
+    | 'panel:close';
+
+/** Mirrors the SDK's PanelBounds: the plugin's visualizer-overlay panel size
+ * and the limits it can be resized within, in CSS px. */
+export type PanelBounds = {
+    open: boolean;
+    width: number;
+    height: number;
+    maxWidth: number;
+    maxHeight: number;
+    minWidth: number;
+    minHeight: number;
+};
+
+/** Mirrors the SDK's PanelSizeRequest. Omitted axes are left unchanged;
+ * `height: 'full'` stretches the panel to the visualizer's height. */
+export type PanelSizeRequest = {
+    width?: number;
+    height?: number | 'full';
+};
 
 /** Mirrors the SDK's FileSavePayload/FileSaveResult */
 export type FileSavePayload = {
@@ -310,13 +343,15 @@ export type PluginBridgeResponse = {
 };
 
 // reactive state that plugins can subscribe to for live updates.
-// "viewer" and "controller" are push-only event streams.
+// "viewer" and "controller" are push-only event streams. "panel" is a
+// per-plugin snapshot of that plugin's overlay panel bounds.
 export type PluginBridgeTopic =
     | 'workspace'
     | 'redux'
     | 'parser'
     | 'viewer'
-    | 'controller';
+    | 'controller'
+    | 'panel';
 
 /**
  * A pushed event, as opposed to a topic snapshot.

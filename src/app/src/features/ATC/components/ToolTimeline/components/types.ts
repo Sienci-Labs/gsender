@@ -14,6 +14,7 @@ export interface ToolTimelineProps {
     progress: number;
     onToggle?: () => void;
     isCollapsed?: boolean;
+    mode?: 'tools' | 'queue';
 }
 
 export type ToolStatus = 'probed' | 'unprobed' | 'current' | 'error';

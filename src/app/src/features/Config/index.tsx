@@ -1,3 +1,4 @@
+import { useAppTranslation } from 'app/i18n';
 import {
     Tabs,
     TabsContent,
@@ -39,6 +40,7 @@ interface ConfigProps {
 }
 
 export function Config({ showMenu = true }: ConfigProps) {
+    const { t } = useAppTranslation();
     const dispatch = useDispatch();
     // const [activeSection, setActiveSection] = React.useState<number>(0);
     // const [showFlashDialog, setShowFlashDialog] = React.useState(false);
@@ -221,7 +223,7 @@ export function Config({ showMenu = true }: ConfigProps) {
                             className="w-full dark:text-content-primary"
                             onClick={() => setActiveTab('config')}
                         >
-                            All Config
+                            {t('config:page.allConfigTab')}
                         </TabsTrigger>
                         <TabsTrigger
                             value="eeprom"

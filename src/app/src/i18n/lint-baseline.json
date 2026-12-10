@@ -1,0 +1,460 @@
+{
+  "src/app/src/components/SortableTable/index.tsx": {
+    "hardcoded: <<": 1,
+    "hardcoded: >>": 1
+  },
+  "src/app/src/features/AccessoryConnectivity/AccessoryConnectivityToast.tsx": {
+    "hardcoded: Device available": 1,
+    "hardcoded: Manage": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/Completion.tsx": {
+    "hardcoded: Reconnect to your CNC to start using your ATC.": 1,
+    "hardcoded: Setup Complete!": 1,
+    "hardcoded: Suggested Next Steps:": 1,
+    "hardcoded: • Perform spindle warm up": 1,
+    "hardcoded: • Test your ATC with a tool change": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/ControllerConfiguration.tsx": {
+    "hardcoded: Homing direction": 1,
+    "hardcoded: Input and output pin settings": 1,
+    "hardcoded: Select": 1,
+    "hardcoded: Startup g-code": 1,
+    "hardcoded: The following controller settings are being updated to ensure\n                compatibility with the ATC.": 1,
+    "hardcoded: Tool number persistence": 1,
+    "hardcoded: to apply these changes.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/MacroConfiguration.tsx": {
+    "hardcoded: 12 Tool Rack": 1,
+    "hardcoded: 6 Tool Rack": 1,
+    "hardcoded: No tool rack": 1,
+    "hardcoded: Rack Size": 1,
+    "hardcoded: Sienci ATC operates using a set of macro programs stored in the\n                micro SD card of your controller.": 1,
+    "hardcoded: Specify your rack size and press": 1,
+    "hardcoded: to\n                upload the relevant program files into the SD card. This can be\n                changed later.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/Modbus.tsx": {
+    "hardcoded: Additional spindle settings are applied in this step.": 1,
+    "hardcoded: Press": 1,
+    "hardcoded: Reconnect to your controller. Please ignore any alarms that\n                    pop-up.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/PositionSetter.tsx": {
+    "hardcoded: Go To": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/RackPosition.tsx": {
+    "hardcoded: Automatic": 1,
+    "hardcoded: Find Rack Position Method": 1,
+    "hardcoded: For ATC Configuration, you selected “No Tool Rack” and so do\n                    not need to set a rack position.": 1,
+    "hardcoded: If you have a rack installed, please return to the previous\n                    step to correct your selection.": 1,
+    "hardcoded: Install a tool holder (with pull-stud removed) into\n                            the left-most slot": 1,
+    "hardcoded: Lower the spindle taper onto the tool holder until\n                            the tapers match": 1,
+    "hardcoded: Manual": 1,
+    "hardcoded: Populate your tool rack with tool holders": 1,
+    "hardcoded: Position the spindle so that the tool-stud sensor is\n                            directly over the right most tool holder. Once in\n                            the proper position, the LED on the sensor will\n                            light up.": 1,
+    "hardcoded: Press": 1,
+    "hardcoded: Press the": 1,
+    "hardcoded: The machine will take a few minutes to check the\n                        position of the left-most and right-most position of\n                        each tool rack.": 1,
+    "hardcoded: button for the wizard\n                            to determine the precise position of your tool\n                            holders.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/RestartAndRehome.tsx": {
+    "hardcoded: Homing movements have been updated and require the machine to be\n                rehomed.": 1,
+    "hardcoded: Rehome": 1,
+    "hardcoded: Select": 1,
+    "hardcoded: to continue.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/SpindleSetRestart.tsx": {
+    "hardcoded: Click": 1,
+    "hardcoded: Press": 1,
+    "hardcoded: Your spindle settings are applied in this step and the\n                controller will restart automatically.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/atc/components/TLSPosition.tsx": {
+    "hardcoded: Please jog until just above the Tool Length Sensor and set the\n                position of your tool length sensor using the": 1,
+    "hardcoded: button.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/autospin/components/Completion.tsx": {
+    "hardcoded: Next Steps:": 1,
+    "hardcoded: Setup Complete!": 1,
+    "hardcoded: Your AutoSpin has been successfully configured and is ready to\n                use.": 1,
+    "hardcoded: • Reconnect in gSender and verify your spindle starts\n                        and stops from the Carve page.": 1,
+    "hardcoded: • Restart your controller using the power switch": 1,
+    "hardcoded: • Turn the AutoSpin dial to \"S\" and turn on the power\n                        toggle": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/autospin/components/EepromConfig.tsx": {
+    "hardcoded: Click": 1,
+    "hardcoded: Press": 1,
+    "hardcoded: Reboot your controller using the power switch and reconnect": 1,
+    "hardcoded: Your AutoSpin EEPROM settings are applied in this step based on\n                your connected firmware type.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/autospin/components/TestAutoSpin.tsx": {
+    "hardcoded: Choose a speed with the slider": 1,
+    "hardcoded: Press": 1,
+    "hardcoded: RPM": 1,
+    "hardcoded: RPM ($31 - $30)": 1,
+    "hardcoded: Range": 1,
+    "hardcoded: Speed": 1,
+    "hardcoded: Test your AutoSpin setup by running the spindle at a set speed.": 1,
+    "hardcoded: Turn on the spindle using the power toggle": 1,
+    "hardcoded: Turn the AutoSpin dial to \"S\"": 1,
+    "hardcoded: to run the spindle (M3)": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/spindle/components/Completion.tsx": {
+    "hardcoded: Next Steps:": 1,
+    "hardcoded: Setup Complete!": 1,
+    "hardcoded: Sienci Spindle": 1,
+    "hardcoded: Your spindle has been successfully configured and is ready to\n                use.": 1,
+    "hardcoded: • Ensure the VFD is turned on before restarting the\n                        controller": 1,
+    "hardcoded: • Reconnect in gSender and verify your spindle is\n                        working as expected.": 1,
+    "hardcoded: • Restart your controller using the power switch": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/spindle/components/ControllerReboot.tsx": {
+    "hardcoded: I am step 2": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/spindle/components/ModbusConfig.tsx": {
+    "hardcoded: Additional spindle settings are applied in this step.": 1,
+    "hardcoded: Press": 1,
+    "hardcoded: Reconnect to your controller. Please ignore any alarms that\n                    pop-up.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/spindle/components/SpindleConfig.tsx": {
+    "hardcoded: Click": 1,
+    "hardcoded: Press": 1,
+    "hardcoded: Reboot your controller using the power switch and\n                        reconnect": 1,
+    "hardcoded: Your spindle settings are applied in this step and the\n                controller will restart automatically.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/tls/components/Completion.tsx": {
+    "hardcoded: If you change your spindle or router's physical position\n                    (e.g. reinstalling it or a mounting bracket), you may need\n                    to update these settings in": 1,
+    "hardcoded: Next Steps:": 1,
+    "hardcoded: Setup Complete!": 1,
+    "hardcoded: Your Tool Length Sensor and tool change behaviour have been\n                configured.": 1,
+    "hardcoded: or run this\n                    installation wizard again.": 1,
+    "hardcoded: • Reconnect in gSender to finish setting up your\n                            Tool Length Sensor.": 1,
+    "hardcoded: • Restart your controller using the power switch\n                            (power cycle)": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/tls/components/ContinuityCheck.tsx": {
+    "hardcoded: Continuity check passed. Your TLS is working\n                                    correctly.": 1,
+    "hardcoded: Error": 1,
+    "hardcoded: Firmly press the TLS sensor to verify the connection.": 1,
+    "hardcoded: Let's confirm your Tool Length Sensor is wired correctly. Press\n                the TLS down when prompted below.": 1,
+    "hardcoded: Probe pin immediately asserted. Check\n                                        your wiring or probe for a short and\n                                        confirm $6 (Invert Probe Pin) is set\n                                        correctly.": 1,
+    "hardcoded: Success": 1,
+    "hardcoded: Try Again": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/tls/components/ManualToolChangePosition.tsx": {
+    "hardcoded: Jog to the location you'd like the machine to move to for manual\n                tool changes, then set the position using the": 1,
+    "hardcoded: The fields below are already filled with a recommended position.\n                Hit": 1,
+    "hardcoded: button.": 1,
+    "hardcoded: to send the machine there, then jog to\n                fine-tune it from that starting point before setting the\n                position.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/tls/components/TLSContinuitySidebar.tsx": {
+    "hardcoded: $6 - Invert Probe Pin": 1,
+    "hardcoded: $668 - Legacy Tool Sensor": 1,
+    "hardcoded: Related Settings": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/tls/components/TLSInputEnable.tsx": {
+    "hardcoded: $6 - Invert Probe Pin": 1,
+    "hardcoded: Enable TLS Input": 1,
+    "hardcoded: Probe Type": 1,
+    "hardcoded: TLS Input": 1,
+    "hardcoded: TLS input enable command sent.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/tls/components/TLSLocation.tsx": {
+    "hardcoded: Install the tallest bit you own in your spindle or router. Jog\n                until it's positioned just above (10-20mm) the Tool Length\n                Sensor, then set the position using the": 1,
+    "hardcoded: Using your tallest tool gives the most Z-axis clearance above\n                the sensor, so its measured position ends up negative — this is\n                what lets gSender accurately probe tools of any length during a\n                tool change without running out of travel.": 1,
+    "hardcoded: button.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/tls/components/TLSOptions.tsx": {
+    "hardcoded: Configure how gSender should handle tool changes with your Tool\n                Length Sensor (TLS).": 1,
+    "hardcoded: First tool behaviour": 1,
+    "hardcoded: Move the CNC to a more convenient location for manual\n                        tool changes instead of prompting to change over the\n                        sensor.": 1,
+    "hardcoded: Select": 1,
+    "hardcoded: Set manual tool change location": 1,
+    "hardcoded: to set your tool change strategy to Fixed\n                Tool Sensor and save these options.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/vacuum-table/components/LoadGridFile.tsx": {
+    "hardcoded: Load the alignment grid pattern for your vacuum table. This will\n                open the file in the main visualizer.": 1,
+    "hardcoded: Use a 3/8\" (0.375 in) bit.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/vacuum-table/components/LoadMountingFile.tsx": {
+    "hardcoded: Load the mounting-hole pattern for your vacuum table. This will\n                open the file in the main visualizer.": 1,
+    "hardcoded: Use a 3/8\" (0.375 in) bit.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/vacuum-table/components/SelectSize.tsx": {
+    "hardcoded: Choose your vacuum table type.": 1
+  },
+  "src/app/src/features/AccessoryInstaller/Wizards/vacuum-table/components/ZeroPosition.tsx": {
+    "hardcoded: Jog to the front-left corner of your vacuum table.": 1,
+    "hardcoded: Once you're in position, zero the X and Y axes so the mounting\n                and grid files line up with the table.": 1
+  },
+  "src/app/src/features/Config/components/EEPROMInputs/BitValueIndicator.tsx": {
+    "hardcoded: Value:": 2
+  },
+  "src/app/src/features/Config/components/SettingInputs/EEPROMSettingInput.tsx": {
+    "hardcoded: HI": 1
+  },
+  "src/app/src/features/Config/components/SettingInputs/JogInput.tsx": {
+    "hardcoded: A:": 1,
+    "hardcoded: XY:": 1,
+    "hardcoded: Z:": 1
+  },
+  "src/app/src/features/Config/components/SettingInputs/LocationInput.tsx": {
+    "hardcoded: X:": 1,
+    "hardcoded: Y:": 1,
+    "hardcoded: Z:": 1
+  },
+  "src/app/src/features/Config/components/wizards/AccessoryOutputWizard.tsx": {
+    "hardcoded: M3": 1,
+    "hardcoded: M4": 1,
+    "hardcoded: M5": 1,
+    "hardcoded: M7": 1,
+    "hardcoded: M8": 1,
+    "hardcoded: M9": 1
+  },
+  "src/app/src/features/Config/components/wizards/LimitSwitchIndicators.tsx": {
+    "hardcoded: A:": 1,
+    "hardcoded: X:": 1,
+    "hardcoded: Y:": 1,
+    "hardcoded: Z:": 1
+  },
+  "src/app/src/features/GcodeStepper/components/ToolVisibilityPanel.tsx": {
+    "hardcoded: RPM": 1
+  },
+  "src/app/src/features/Plugins/components/InstallPluginDialog.tsx": {
+    "hardcoded: A gSender plugin is a folder holding a": 1,
+    "hardcoded: From .zip…": 1,
+    "hardcoded: From folder…": 1,
+    "hardcoded: Installing": 1,
+    "hardcoded: Nothing was left half-installed. You can\n                                        pick a different folder or zip and try\n                                        again.": 1,
+    "hardcoded: Only continue if you trust where this plugin came from.": 1,
+    "hardcoded: Only install plugins from sources you\n                                        trust.": 1,
+    "hardcoded: Permissions": 1,
+    "hardcoded: Permissions marked “declared, not confirmed”\n                        are ones the plugin asks for that we could not find in\n                        its code. That is normal for plugins that bundle\n                        gSender's SDK, but it does mean you are taking the\n                        author's word for it.": 1,
+    "hardcoded: Pick the plugin you want to install.\n                                        Nothing is copied anywhere until you\n                                        have seen what it can do.": 1,
+    "hardcoded: Reading the plugin…": 1,
+    "hardcoded: This is a downgrade.": 1,
+    "hardcoded: This plugin's use of gSender cannot be fully verified.": 1,
+    "hardcoded: Version numbers could not be compared.": 1,
+    "hardcoded: Your previous version is kept until this\n                                        finishes.": 1,
+    "hardcoded: build, or a": 1,
+    "hardcoded: declared, not confirmed": 1,
+    "hardcoded: gSender registers plugin pages when it\n                                        starts, so it needs a restart before you\n                                        can open this plugin.": 1,
+    "hardcoded: is already installed.": 1,
+    "hardcoded: manifest and a": 1,
+    "hardcoded: of that folder.": 1
+  },
+  "src/app/src/features/Plugins/components/PluginManager.tsx": {
+    "hardcoded: Each plugin is a folder containing": 1,
+    "hardcoded: Install Plugin": 1,
+    "hardcoded: Loading plugins...": 1,
+    "hardcoded: No plugins installed.": 1,
+    "hardcoded: Plugins directory:": 1,
+    "hardcoded: Refresh": 1,
+    "hardcoded: Restart gSender to apply plugin changes. Mount\n                            routes are registered when the server starts.": 1,
+    "hardcoded: Restart now": 1,
+    "hardcoded: Slots:": 1,
+    "hardcoded: Uninstall": 1,
+    "hardcoded: and a": 1,
+    "hardcoded: build output. After\n                    installing, removing or enabling a plugin, restart gSender\n                    for mount routes to apply.": 1,
+    "hardcoded: · v": 1
+  },
+  "src/app/src/features/Plugins/components/PluginPage.tsx": {
+    "hardcoded: Plugin not found or disabled. Install plugins to": 1,
+    "hardcoded: folder and\n                        restart gSender.": 1
+  },
+  "src/app/src/features/Plugins/components/PluginVisualizerOverlayHost.tsx": {
+    "hardcoded: Close plugin": 1
+  },
+  "src/app/src/features/Spindle/components/SpindleControls.tsx": {
+    "hardcoded: RPM": 2
+  },
+  "src/app/src/features/Stats/About.tsx": {
+    "hardcoded: GNU GPLv3 License": 1,
+    "hardcoded: gSender": 1
+  },
+  "src/pendant/src/components/ATCPanel.tsx": {
+    "hardcoded: No tool changes in loaded file.": 1,
+    "hardcoded: Tool Timeline": 1,
+    "hardcoded: Tools": 1
+  },
+  "src/pendant/src/components/BottomDrawer.tsx": {
+    "hardcoded: Close": 1,
+    "hardcoded: Load": 1,
+    "hardcoded: Load File": 1,
+    "hardcoded: No file loaded": 1,
+    "hardcoded: No recent files.": 1,
+    "hardcoded: Recent files": 1
+  },
+  "src/pendant/src/components/carve/locked/AlarmHelperCard.tsx": {
+    "hardcoded: Alarm": 1,
+    "hardcoded: The controller is in an alarm state. Unlock to clear it,\n                        or reset the controller.": 1
+  },
+  "src/pendant/src/components/carve/locked/HoldCard.tsx": {
+    "hardcoded: Hold": 1,
+    "hardcoded: Resume to continue from where motion stopped, or reset to drop\n                the hold and return to Idle.": 1
+  },
+  "src/pendant/src/components/carve/run/IsoFader.tsx": {
+    "hardcoded: Reset": 1
+  },
+  "src/pendant/src/components/carve/run/RapidPresets.tsx": {
+    "hardcoded: Rapid": 1
+  },
+  "src/pendant/src/components/carve/run/RunProgress.tsx": {
+    "hardcoded: Lines sent": 1,
+    "hardcoded: Remaining": 1
+  },
+  "src/pendant/src/components/carve/setup/FileTab.tsx": {
+    "hardcoded: Bounding box": 1,
+    "hardcoded: Hold to close file": 1,
+    "hardcoded: Hold to load": 1,
+    "hardcoded: No file loaded": 1,
+    "hardcoded: No recent files.": 1,
+    "hardcoded: Open": 1,
+    "hardcoded: Open a G-code file to get started": 1,
+    "hardcoded: Open file": 1,
+    "hardcoded: Recent files": 1,
+    "hardcoded: Run": 1,
+    "hardcoded: Set": 1
+  },
+  "src/pendant/src/components/carve/setup/PrepTab.tsx": {
+    "hardcoded: (S)": 1,
+    "hardcoded: Coolant": 1,
+    "hardcoded: Hold icon to swap to": 1
+  },
+  "src/pendant/src/components/carve/toolchange/TcLeft.tsx": {
+    "hardcoded: Back": 1,
+    "hardcoded: The controller is waiting on a tool change. Follow the steps\n                    on gSender, then resume the job.": 1,
+    "hardcoded: Tool change": 1
+  },
+  "src/pendant/src/components/carve/toolchange/TcRight.tsx": {
+    "hardcoded: No tool-change guide was loaded on the pendant. Use\n                            Jog to position the machine if you need to.": 1
+  },
+  "src/pendant/src/components/carve/topbar/CarveTopBar.tsx": {
+    "hardcoded: E-STOP": 1,
+    "hardcoded: Home": 1
+  },
+  "src/pendant/src/components/carve/viz/PinnedToolsMenu.tsx": {
+    "hardcoded: Pinned tools": 1
+  },
+  "src/pendant/src/components/carve/viz/VizStage.tsx": {
+    "hardcoded: Cancel move": 1,
+    "hardcoded: Move armed — hold on a spot to move": 1
+  },
+  "src/pendant/src/components/carve/viz/VizViewTray.tsx": {
+    "hardcoded: Center on machine": 1,
+    "hardcoded: Tap the canvas to jog there": 1
+  },
+  "src/pendant/src/components/ConnectionWidget.tsx": {
+    "hardcoded: Connect to CNC": 1,
+    "hardcoded: Connecting…": 1,
+    "hardcoded: Connection failed": 1,
+    "hardcoded: Firmware:": 1,
+    "hardcoded: Hold the button to disconnect.": 1,
+    "hardcoded: No devices found": 1,
+    "hardcoded: Port:": 1,
+    "hardcoded: Recognized": 1,
+    "hardcoded: Unrecognized Ports": 1
+  },
+  "src/pendant/src/components/DepthGauge.tsx": {
+    "hardcoded: Not homed": 1
+  },
+  "src/pendant/src/components/DROCard.tsx": {
+    "hardcoded: ZERO": 1
+  },
+  "src/pendant/src/components/FileLoadingOverlay.tsx": {
+    "hardcoded: building toolpath...": 1
+  },
+  "src/pendant/src/components/GcodeToolPreviewVisualizer.tsx": {
+    "hardcoded: No g-code generated yet.": 1,
+    "hardcoded: Please generate g-code first.": 1
+  },
+  "src/pendant/src/components/JoggingCard.tsx": {
+    "hardcoded: A+": 1,
+    "hardcoded: A-": 1,
+    "hardcoded: Z+": 1,
+    "hardcoded: Z-": 1
+  },
+  "src/pendant/src/components/MacrosPanel.tsx": {
+    "hardcoded: ? This\n                        cannot be undone.": 1,
+    "hardcoded: Cancel": 1,
+    "hardcoded: Delete": 2,
+    "hardcoded: No macros yet": 1,
+    "hardcoded: Running": 1
+  },
+  "src/pendant/src/components/MovePanel.tsx": {
+    "hardcoded: Corner Select": 1,
+    "hardcoded: Go To Position": 1,
+    "hardcoded: Go to position": 1,
+    "hardcoded: Target:": 1,
+    "hardcoded: · Hold to move": 1
+  },
+  "src/pendant/src/components/PendantConfigView.tsx": {
+    "hardcoded: Config crashed:": 1
+  },
+  "src/pendant/src/components/PendantToolsView.tsx": {
+    "hardcoded: Tools": 1,
+    "hardcoded: Tools are plugins that can be installed and used to extend the\n                functionality of gSender. Some are built in to gSender, some are\n                third party plugins. Star a tool to pin it to the carve screen.": 1
+  },
+  "src/pendant/src/components/PendantTopBar.tsx": {
+    "hardcoded: E-STOP": 1,
+    "hardcoded: gSender": 1
+  },
+  "src/pendant/src/components/PlaceholderView.tsx": {
+    "hardcoded: Coming soon": 1
+  },
+  "src/pendant/src/components/probe-wizard/ContinuityCheck.tsx": {
+    "hardcoded: Error": 1,
+    "hardcoded: Sensor triggered immediately. Check your\n                                        wiring or probe for a short and confirm\n                                        $6 (Invert Probe Pin) is set correctly.": 1,
+    "hardcoded: Touch the probe to the workpiece to verify the\n                        connection.": 1,
+    "hardcoded: Try Again": 1
+  },
+  "src/pendant/src/components/probe-wizard/CornerSelector.tsx": {
+    "hardcoded: Non-default corner selected. Confirm this is correct for the\n                    current job.": 1,
+    "hardcoded: selected": 1
+  },
+  "src/pendant/src/components/probe-wizard/ProbeWizardDrawer.tsx": {
+    "hardcoded: Corner": 2,
+    "hardcoded: Next": 1,
+    "hardcoded: Not needed for the": 1,
+    "hardcoded: Probe diameter": 2,
+    "hardcoded: Ready to run": 1,
+    "hardcoded: Routine": 1,
+    "hardcoded: Start probe": 1,
+    "hardcoded: Step": 1,
+    "hardcoded: of 3": 1,
+    "hardcoded: routine. Choose\n                                    XY, XYZ, X, or Y in the routine selector to\n                                    set a diameter.": 1
+  },
+  "src/pendant/src/components/ProbePanel.tsx": {
+    "hardcoded: Configuration": 1,
+    "hardcoded: Repeat last:": 1,
+    "hardcoded: Set Up Probe": 1
+  },
+  "src/pendant/src/components/ProgressAreaWrapper.tsx": {
+    "hardcoded: Progress": 1
+  },
+  "src/pendant/src/components/SpindlePanel.tsx": {
+    "hardcoded: Duration": 1,
+    "hardcoded: Laser": 1,
+    "hardcoded: Spindle": 1,
+    "hardcoded: sec": 1
+  },
+  "src/pendant/src/components/tools/PendantToolHost.tsx": {
+    "hardcoded: Back": 1
+  },
+  "src/pendant/src/components/VisualizerCard.tsx": {
+    "hardcoded: Bed": 1,
+    "hardcoded: Cut": 1,
+    "hardcoded: No file loaded": 1,
+    "hardcoded: Open G-code file": 2,
+    "hardcoded: Open file": 1,
+    "hardcoded: Rapid": 1,
+    "hardcoded: Tap here to open a G-code file": 1
+  },
+  "src/pendant/src/components/WorkspaceSelector.tsx": {
+    "hardcoded: Select workspace": 1
+  },
+  "src/pendant/src/MachineStatus.tsx": {
+    "hardcoded: Controller": 1,
+    "hardcoded: Waiting for connection": 1
+  },
+  "src/pendant/src/PendantDRO.tsx": {
+    "hardcoded: Waiting for connection…": 1,
+    "hardcoded: Work Position": 1
+  }
+}

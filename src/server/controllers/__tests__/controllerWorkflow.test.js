@@ -199,7 +199,9 @@ describe.each(FIRMWARES)(
 				expect(c.workflow.state).toBe("idle");
 				expect(f.events("job:stop")).toEqual([[]]);
 				expect(trigger).toHaveBeenCalledWith(PROGRAM_END);
-				expect(f.writes()).toEqual([]);
+				// grblHAL re-reads the firmware tool table ($#) once a job ends;
+				// mid-job tool offsets are estimated from PRB reports.
+				expect(f.writes()).toEqual(firmware === "Grbl" ? [] : ["$#\n"]);
 			},
 		);
 
@@ -219,13 +221,117 @@ describe.each(FIRMWARES)(
 				await jest.advanceTimersByTimeAsync(1);
 				expect(f.writes()).toEqual([...prefix, "\x18"]);
 				if (wcs !== "G54") {
-					expect(trigger).not.toHaveBeenCalled();
 					await jest.advanceTimersByTimeAsync(200);
 					expect(f.writes()).toEqual([...prefix, "\x18", "G55\n"]);
 				}
+				// Program end waits for the controller to come back from reset
+				expect(trigger).not.toHaveBeenCalled();
+				c.runner.parse(
+					firmware === "Grbl"
+						? "Grbl 1.1h ['$' for help]"
+						: "GrblHAL 1.1f ['$' or '$HELP' for help]",
+				);
+				expect(trigger).toHaveBeenCalledTimes(1);
 				expect(trigger).toHaveBeenCalledWith(PROGRAM_END);
+				await jest.advanceTimersByTimeAsync(5000);
+				expect(trigger).toHaveBeenCalledTimes(1);
 			},
 		);
+
+		test("force stop runs program end after a fallback if no startup message arrives", async () => {
+			c.workflow.start();
+			const trigger = jest.spyOn(c.event, "trigger");
+			c.command("gcode:stop", { force: true });
+			await jest.advanceTimersByTimeAsync(700);
+			expect(trigger).not.toHaveBeenCalled();
+			await jest.advanceTimersByTimeAsync(2999);
+			expect(trigger).not.toHaveBeenCalled();
+			await jest.advanceTimersByTimeAsync(1);
+			expect(trigger).toHaveBeenCalledWith(PROGRAM_END);
+		});
+
+		describe("jogging after a stop or reset", () => {
+			const banner =
+				firmware === "Grbl"
+					? "Grbl 1.1h ['$' for help]"
+					: "GrblHAL 1.1f ['$' or '$HELP' for help]";
+			const startJog = () => c.jogStreamer.start({ axes: { x: 1 } });
+
+			beforeEach(() => {
+				c.state.status.activeState = "Idle";
+			});
+
+			test("a feeder ok lost to a reset no longer blocks jogging", () => {
+				c.feeder.feed(["M5"]);
+				c.feeder.next();
+				expect(c.feeder.hasOutstanding()).toBe(true);
+				expect(startJog()).toBe(false);
+				// Reset banner arrives with the workflow already idle
+				c.runner.parse(banner);
+				expect(c.feeder.hasOutstanding()).toBe(false);
+				expect(startJog()).toBe(true);
+			});
+
+			test("stop during the program start event clears the feeder and the pending start", () => {
+				jest
+					.spyOn(c.event, "hasEnabledEvent")
+					.mockImplementation((event) => event === PROGRAM_START);
+				c.sender.load("job.nc", "G1 X1\nG1 X2");
+				c.command("gcode:start");
+				expect(c.feederCB).not.toBeNull();
+				c.feeder.feed(["G4 P5"]);
+				c.feeder.next();
+				c.command("gcode:stop");
+				expect(c.feederCB).toBeNull();
+				// The start event's dwell is forgotten. grblHAL re-reads its
+				// tool table after a stop, which is answered normally.
+				expect(c.feeder.state.outstandingCommands).toEqual(
+					firmware === "Grbl" ? [] : ["$#"],
+				);
+				if (firmware === "grblHAL") c.runner.parse("ok");
+				expect(startJog()).toBe(true);
+			});
+
+			test("a refused jog says why on the console", () => {
+				c.workflow.start();
+				expect(startJog()).toBe(false);
+				expect(f.events("serialport:write")).toContainEqual([
+					"Jog blocked - a job is running\n",
+					expect.anything(),
+				]);
+			});
+
+			test("sender counts only block jogging while a job is paused", () => {
+				c.sender.load("job.nc", "G1 X1\nG1 X2");
+				c.sender.state.sent = 2;
+				c.sender.state.received = 1;
+				expect(startJog()).toBe(true);
+				c.jogStreamer.abort("cancel");
+				c.workflow.start();
+				c.workflow.pause();
+				c.sender.state.sent = 2;
+				c.sender.state.received = 1;
+				expect(startJog()).toBe(false);
+			});
+
+			test("a stale feeder count is cleared once the machine has sat idle", async () => {
+				c.feeder.feed(["G4 P1"]);
+				c.feeder.next();
+				await jest.advanceTimersByTimeAsync(4999);
+				expect(startJog()).toBe(false);
+				await jest.advanceTimersByTimeAsync(1);
+				expect(startJog()).toBe(true);
+				expect(c.feeder.hasOutstanding()).toBe(false);
+			});
+
+			test("a feeder count is never treated as stale while the machine is busy", async () => {
+				c.feeder.feed(["G4 P1"]);
+				c.feeder.next();
+				c.state.status.activeState = "Run";
+				await jest.advanceTimersByTimeAsync(10000);
+				expect(startJog()).toBe(false);
+			});
+		});
 
 		if (firmware === "grblHAL")
 			test("stop cancels its pending automatic resume", async () => {

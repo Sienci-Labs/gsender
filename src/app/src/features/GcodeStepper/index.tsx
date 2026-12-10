@@ -30,6 +30,7 @@ import {
 import { FILE_TYPE, METRIC_UNITS } from 'app/constants';
 import { getLastWorkerGeometry } from 'app/features/Visualizer/lastWorkerGeometry';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
+import { useAppTranslation } from 'app/i18n';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { cn } from 'app/lib/utils';
 import store from 'app/store';
@@ -44,15 +45,15 @@ import StepThroughVisualizer, {
     type StepThroughVisualizerHandle,
 } from './components/StepThroughVisualizer';
 import ToolVisibilityPanel from './components/ToolVisibilityPanel';
-import type { LinePositionIndex } from './definitions';
+import { useLinePositionIndex } from './hooks/useLinePositionIndex';
 import {
-    buildLinePositionIndex,
     senderLineCountAt,
     modalsAtLine,
     positionAtLine,
 } from './utils/linePositionIndex';
 import {
     activeToolIndexForLine,
+    buildQueueStepperTools,
     buildStepperTools,
     buildToolFrameGroups,
 } from './utils/tools';
@@ -74,6 +75,7 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
     open,
     onOpenChange,
 }) => {
+    const { t } = useAppTranslation();
     const {
         content,
         total,
@@ -87,8 +89,6 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
 
     const [currentLine, setCurrentLine] = useState(1);
     const [hiddenTools, setHiddenTools] = useState<Set<number>>(new Set());
-    const [index, setIndex] = useState<LinePositionIndex | null>(null);
-    const [indexProgress, setIndexProgress] = useState(0);
     const [geometry, setGeometry] = useState<WorkerSegmentsData | null>(null);
     // True only while the scrubber thumb is held. Drives the source panel's
     // deferred re-centring; everything else still tracks the drag live.
@@ -111,9 +111,16 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
     );
     const totalLines = lines.length || total || 0;
 
+    // A loaded job queue has its M6s commented out, so group by queued file
+    // (toolpath) instead of by toolchange. The queue is cleared whenever a
+    // different file loads, so entries here always belong to this file.
+    const jobQueue = useTypedSelector((state) => state.jobQueue);
     const tools = useMemo(
-        () => buildStepperTools(spindleToolEvents, totalLines, toolSet),
-        [spindleToolEvents, totalLines, toolSet],
+        () =>
+            jobQueue.active && jobQueue.entries.length > 0
+                ? buildQueueStepperTools(jobQueue.entries, spindleToolEvents)
+                : buildStepperTools(spindleToolEvents, totalLines, toolSet),
+        [jobQueue, spindleToolEvents, totalLines, toolSet],
     );
 
     const isRotaryFile =
@@ -157,36 +164,7 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
     }, [open]);
 
     // Walk the file once per open to learn the position at every line.
-    useEffect(() => {
-        if (!open || lines.length === 0) {
-            return;
-        }
-
-        let cancelled = false;
-        setIndex(null);
-        setIndexProgress(0);
-
-        buildLinePositionIndex(lines, {
-            onProgress: (processed, count) => {
-                if (!cancelled) {
-                    setIndexProgress(count > 0 ? processed / count : 1);
-                }
-            },
-            shouldAbort: () => cancelled,
-        })
-            .then((built) => {
-                if (!cancelled && built) {
-                    setIndex(built);
-                }
-            })
-            .catch((err) =>
-                console.error('step-through line index failed', err),
-            );
-
-        return () => {
-            cancelled = true;
-        };
-    }, [open, lines, content]);
+    const { index, progress: indexProgress } = useLinePositionIndex(lines);
 
     const position = useMemo(
         () => positionAtLine(index, currentLine),
@@ -314,13 +292,13 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
                 <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden">
                     <div className="flex flex-shrink-0 items-center justify-between">
                         <DialogTitle className="mb-0">
-                            G-code Step Through
+                            {t('workspace:gcodeStepper.title')}
                         </DialogTitle>
                         {/* The dialog's built-in 16px close affordance is too small to hit
 						    on a touchscreen; it's hidden in favour of this one. */}
                         <button
                             type="button"
-                            aria-label="Close step through"
+                            aria-label={t('workspace:gcodeStepper.close')}
                             onClick={() => onOpenChange(false)}
                             className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 dark:text-content-muted dark:hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
@@ -362,8 +340,14 @@ export const GcodeStepper: React.FC<GcodeStepperProps> = ({
                                 />
                                 {indexing && (
                                     <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-xs text-white">
-                                        Reading positions…{' '}
-                                        {Math.round(indexProgress * 100)}%
+                                        {t(
+                                            'workspace:gcodeStepper.readingPositions',
+                                            {
+                                                percent: Math.round(
+                                                    indexProgress * 100,
+                                                ),
+                                            },
+                                        )}
                                     </div>
                                 )}
                             </div>

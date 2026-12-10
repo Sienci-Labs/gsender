@@ -6,6 +6,7 @@ import { ToolLink } from 'app/features/Config/components/wizards/SquaringToolWiz
 import { getDatatypeInput } from 'app/features/Config/utils/EEPROM.ts';
 import { translateGrblCoreKey } from 'app/features/Config/utils/grblCoreMigration.ts';
 import { useSettings } from 'app/features/Config/utils/SettingsContext.tsx';
+import { translateKey, useAppTranslation } from 'app/i18n';
 import { RootState } from 'app/store/redux';
 import cn from 'classnames';
 import get from 'lodash/get';
@@ -39,6 +40,7 @@ export function EEPROMSettingRow({
     min,
     max,
 }: EEPROMSettingRowProps) {
+    const { t } = useAppTranslation();
     const {
         EEPROM,
         eepromMap,
@@ -76,10 +78,13 @@ export function EEPROMSettingRow({
 
         const detailString = (
             <span>
-                {filterNewlines(EEPROMData.details)}
+                {filterNewlines(translateKey(EEPROMData.details))}
                 <span>
                     {' '}
-                    ({EEPROMData.setting}, Default {inputDefault})
+                    {t('config:eepromRow.settingDefault', {
+                        setting: EEPROMData.setting,
+                        value: inputDefault,
+                    })}
                 </span>
             </span>
         );
@@ -96,18 +101,22 @@ export function EEPROMSettingRow({
                 )}
             >
                 <div className="w-full sm:w-1/5 flex flex-row gap-2 items-center justify-between sm:justify-start text-gray-700 relative dark:text-content-muted mb-2 sm:mb-0">
-                    <span>{EEPROMData.description}</span>
+                    <span>{translateKey(EEPROMData.description)}</span>
                     <span className="flex flex-row gap-2 sm:hidden">
                         {!isDefault && (
-                            <Tooltip content="Reset to default value">
+                            <Tooltip content={t('config:row.resetTooltip')}>
                                 <button
                                     className="text-3xl"
                                     onClick={() => {
                                         Confirm({
-                                            title: 'Reset Single EEPROM Value',
-                                            content:
-                                                'Are you sure you want to reset this value to default?',
-                                            confirmLabel: 'Yes',
+                                            title: t(
+                                                'config:eepromRow.resetTitle',
+                                            ),
+                                            content: t(
+                                                'config:row.resetConfirm',
+                                            ),
+                                            confirmLabel:
+                                                t('common:actions.yes'),
                                             onConfirm: () => {
                                                 resetHandler(
                                                     EEPROMData.setting,
@@ -121,7 +130,7 @@ export function EEPROMSettingRow({
                                 </button>
                             </Tooltip>
                         )}
-                        <Tooltip content="Machine setting">
+                        <Tooltip content={t('config:eepromRow.machineSetting')}>
                             <span className="text-robin-500 text-4xl">
                                 <FaMicrochip />
                             </span>
@@ -144,21 +153,23 @@ export function EEPROMSettingRow({
                     />
                     {link && (
                         <div>
-                            <ToolLink link={link} label={linkLabel} />
+                            <ToolLink
+                                link={link}
+                                label={translateKey(linkLabel)}
+                            />
                         </div>
                     )}
                 </div>
                 <span className="hidden sm:flex w-1/5 text-xs px-4 flex-row gap-2 order-3 justify-end">
                     {!isDefault && (
-                        <Tooltip content="Reset to default value">
+                        <Tooltip content={t('config:row.resetTooltip')}>
                             <button
                                 className="text-3xl"
                                 onClick={() => {
                                     Confirm({
-                                        title: 'Reset Single EEPROM Value',
-                                        content:
-                                            'Are you sure you want to reset this value to default?',
-                                        confirmLabel: 'Yes',
+                                        title: t('config:eepromRow.resetTitle'),
+                                        content: t('config:row.resetConfirm'),
+                                        confirmLabel: t('common:actions.yes'),
                                         onConfirm: () => {
                                             resetHandler(
                                                 EEPROMData.setting,
@@ -172,7 +183,7 @@ export function EEPROMSettingRow({
                             </button>
                         </Tooltip>
                     )}
-                    <Tooltip content="Machine setting">
+                    <Tooltip content={t('config:eepromRow.machineSetting')}>
                         <span className="text-robin-500 text-4xl">
                             <FaMicrochip />
                         </span>

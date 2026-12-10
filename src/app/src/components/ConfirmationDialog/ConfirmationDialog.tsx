@@ -48,6 +48,8 @@ interface DialogOptions {
     onConfirm?: () => void;
     confirmLabel?: string;
     cancelLabel?: string;
+    altLabel?: string;
+    onAlt?: () => void;
     hideClose?: boolean;
     hideConfirm?: boolean;
     show: boolean;
@@ -61,6 +63,8 @@ const ConfirmationDialog = () => {
     const [onConfirm, setOnConfirm] = useState<(() => void) | null>(null);
     const [confirmLabel, setConfirmLabel] = useState<string | null>(null);
     const [cancelLabel, setCancelLabel] = useState<string | null>(null);
+    const [altLabel, setAltLabel] = useState<string | null>(null);
+    const [onAlt, setOnAlt] = useState<(() => void) | null>(null);
     const [hideClose, setHideClose] = useState(false);
     const [hideConfirm, setHideConfirm] = useState(false);
 
@@ -80,6 +84,8 @@ const ConfirmationDialog = () => {
                 setOnConfirm(() => options.onConfirm);
                 setConfirmLabel(options.confirmLabel || null);
                 setCancelLabel(options.cancelLabel || null);
+                setAltLabel(options.altLabel || null);
+                setOnAlt(() => options.onAlt ?? null);
                 setHideClose(options.hideClose || false);
                 setHideConfirm(options.hideConfirm || false);
                 setShow(options.show);
@@ -109,6 +115,18 @@ const ConfirmationDialog = () => {
                             }}
                         >
                             {cancelLabel}
+                        </AlertDialogCancel>
+                    )}
+                    {altLabel && (
+                        <AlertDialogCancel
+                            onClick={() => {
+                                if (onAlt !== null) {
+                                    onAlt();
+                                }
+                                setShow(false);
+                            }}
+                        >
+                            {altLabel}
                         </AlertDialogCancel>
                     )}
                     {!hideConfirm && (

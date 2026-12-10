@@ -57,6 +57,7 @@ import { PluginParserChain } from "../../lib/plugin-parsers";
 import Sender, { SP_TYPE_CHAR_COUNTING } from "../../lib/Sender";
 import ToolChanger from "../../lib/ToolChanger";
 import translateExpression from "../../lib/translate-expression";
+import getMacroSettings from "../../lib/get-macro-settings";
 import Workflow, {
 	WORKFLOW_STATE_IDLE,
 	WORKFLOW_STATE_PAUSED,
@@ -76,9 +77,11 @@ import {
 	Y_AXIS_COMMANDS,
 } from "../constants";
 import { dispatchCommand } from "../shared/commands";
+import { getJogBlockReason } from "../shared/jogGate";
 import {
 	GRBL,
 	GRBL_ACTIVE_STATE_ALARM,
+	GRBL_ACTIVE_STATE_CHECK,
 	GRBL_ACTIVE_STATE_HOLD,
 	GRBL_ACTIVE_STATE_HOME,
 	GRBL_ACTIVE_STATE_IDLE,
@@ -95,8 +98,22 @@ const WAIT = "%wait";
 const PREHOOK_COMPLETE = "%pre_complete";
 const POSTHOOK_COMPLETE = "%toolchange_complete";
 const PAUSE_START = "%pause_start";
+// Placed before each file of a stitched job queue program (see the client's
+// features/JobQueue/utils/queue.ts). Format: `%job_queue_change <index> ;<comment>`
+const JOB_QUEUE_CHANGE = "%job_queue_change";
+// Job queue boundaries always need the re-zero wizard; options that don't open
+// one fall back to the standard re-zero flow.
+const JOB_QUEUE_WIZARD_OPTIONS = [
+	"Standard Re-zero",
+	"Flexible Re-zero",
+	"Fixed Tool Sensor",
+];
 
 const log = logger("controller:Grbl");
+
+// How long a force stop waits for the controller to come back from its reset
+// before running the program end event anyway.
+const PROGRAM_END_FALLBACK_MS = 3000;
 
 const noop = _.noop;
 
@@ -161,7 +178,11 @@ class GrblController {
 
 	timePaused = null;
 
-	waitingForStatus = false;
+	// $$ is waiting for a machine state that accepts $ commands
+	initPending = false;
+
+	// $$ has been sent for this connection (or since the last reset)
+	settingsRequested = false;
 
 	actionMask = {
 		queryParserState: {
@@ -188,6 +209,10 @@ class GrblController {
 	feeder = null;
 
 	feederCB = null;
+
+	// Set when the tool change post-hook (%toolchange_complete) has been fed;
+	// the job resumes once the firmware acks its closing dwell.
+	pendingToolChangeResume = false;
 
 	FOQueue = []; // feedrate override queue
 	runningFOQ = false;
@@ -305,10 +330,12 @@ class GrblController {
 						return "G4 P0.5";
 					}
 					if (line === POSTHOOK_COMPLETE) {
-						log.debug("Finished toolchange, resuming program");
-						setTimeout(() => {
-							this.workflow.resume();
-						}, 500);
+						// Resume once this dwell is acked (see ackFeeder). A timer
+						// would race the ok: the dwell only finishes after the
+						// return moves, and an ok arriving after resume gets
+						// counted against the job instead of the feeder.
+						log.debug("Finished toolchange, resuming after dwell");
+						this.pendingToolChangeResume = true;
 						return "G4 P0.5";
 					}
 					if (line === PAUSE_START) {
@@ -375,6 +402,12 @@ class GrblController {
 					this.updateSpindleModal(spindleCommand);
 				}
 
+				// Optimistically update units modal so toolchange/macros see the latest value before the next $G report
+				const unitsCommand = _.intersection(words, ["G20", "G21"])[0];
+				if (unitsCommand) {
+					this.updateUnitsModal(unitsCommand);
+				}
+
 				// // M6 Tool Change
 				//const passthroughM6 = store.get('preferences.toolChange.passthrough', false);
 				const passthroughM6 = _.get(
@@ -422,6 +455,8 @@ class GrblController {
 				source: WRITE_SOURCE_FEEDER,
 			});
 
+			// The jog gate uses this to spot a feeder line whose ok was lost
+			this.feederLastWriteAt = Date.now();
 			this.connection.write(line + "\n", {
 				...context,
 				source: WRITE_SOURCE_FEEDER,
@@ -460,6 +495,11 @@ class GrblController {
 				const { sent, received } = this.sender.state;
 
 				if (line[0] === "%") {
+					// Job queue boundary: pause and open the queue wizard
+					if (line.startsWith(JOB_QUEUE_CHANGE)) {
+						return this.handleJobQueueChange(line, sent, commentString);
+					}
+
 					// %wait
 					if (line === WAIT) {
 						log.debug(
@@ -520,6 +560,12 @@ class GrblController {
 					this.updateSpindleModal(spindleCommand);
 				}
 
+				// Optimistically update units modal so toolchange/macros see the latest value before the next $G report
+				const unitsCommand = _.intersection(words, ["G20", "G21"])[0];
+				if (unitsCommand) {
+					this.updateUnitsModal(unitsCommand);
+				}
+
 				/* Emit event to UI for toolchange handler */
 				if (_.includes(words, "M6")) {
 					log.debug(
@@ -550,6 +596,12 @@ class GrblController {
 							const count = this.sender.incrementToolChanges();
 
 							this.toolChanger.addInterval(() => {
+								log.debug(
+									`Opening tool change wizard: line=${sent + 1}, sent=${this.sender.state.sent}, received=${this.sender.state.received}, state=${_.get(this.runner.state, "status.activeState")}`,
+								);
+								// A step callback from the previous wizard must not
+								// fire inside this one
+								this.feederCB = null;
 								// Emit the current state so latest tool info is available
 								this.runner.setTool(toolNumber); // set tool in runner state
 								this.emit("controller:state", GRBL, this.state, toolNumber); // set tool in redux
@@ -655,6 +707,10 @@ class GrblController {
 		});
 		this.workflow.on("stop", (...args) => {
 			this.emit("workflow:state", this.workflow.state);
+			this.pendingToolChangeResume = false;
+			// A wizard step callback armed for this job must not fire later
+			this.feederCB = null;
+			this.toolChanger?.clearInterval();
 			this.feeder.reset();
 			this.sender.rewind();
 		});
@@ -699,11 +755,7 @@ class GrblController {
 			// nobody else is waiting on one. Deliberately not gated on an idle
 			// workflow: jogging while a job is paused for a tool change is
 			// exactly when an operator reaches for the jog controls.
-			canStream: () =>
-				this.isOpen() &&
-				this.workflow.state !== WORKFLOW_STATE_RUNNING &&
-				!this.feeder.hasOutstanding() &&
-				this.sender.state.received >= this.sender.state.sent,
+			getBlockReason: () => getJogBlockReason(this, { log }),
 			lineFilter: (line) => this.applyRotaryTranslation(line),
 			rxBufferSize: 128,
 			log,
@@ -732,6 +784,9 @@ class GrblController {
 			announceJog(summary);
 		});
 		this.jogStreamer.on("feedrate", ({ summary }) => {
+			announceJog(summary);
+		});
+		this.jogStreamer.on("refused", ({ summary }) => {
 			announceJog(summary);
 		});
 		this.jogStreamer.on("stop", () => {
@@ -764,7 +819,6 @@ class GrblController {
 			const { raw } = data;
 			if (raw) {
 				this.ready = true;
-				this.waitingForStatus = false;
 			}
 
 			// feed() already swallows everything; this is the second belt so a
@@ -777,12 +831,8 @@ class GrblController {
 		});
 
 		this.runner.on("status", (res) => {
-			if (
-				!this.runner.hasSettings() &&
-				res.activeState === GRBL_ACTIVE_STATE_IDLE
-			) {
-				this.initialized = true;
-				this.initController();
+			if (this.initPending && this.canRunStartupCommands()) {
+				this.requestInit();
 			}
 
 			if (this.homingStarted) {
@@ -810,18 +860,6 @@ class GrblController {
 			if (this.actionMask.replyStatusReport) {
 				this.actionMask.replyStatusReport = false;
 				this.emit("serialport:read", res.raw);
-			}
-
-			if (this.waitingForStatus) {
-				this.ready = true;
-				this.waitingForStatus = false;
-				if (res.activeState === GRBL_ACTIVE_STATE_ALARM) {
-					log.debug("System is alarm locked. Soft resetting");
-					this.write("\x18");
-				} else {
-					log.debug("Status found. Getting version info");
-					this.write("$I");
-				}
 			}
 
 			// Check if the receive buffer is available in the status report
@@ -903,9 +941,7 @@ class GrblController {
 
 			this.emit("serialport:read", res.raw);
 
-			// Feeder
-			this.feeder.ack();
-			this.feeder.next();
+			this.ackFeeder();
 		});
 
 		this.runner.on("error", (res) => {
@@ -1010,9 +1046,7 @@ class GrblController {
 				this.emit("serialport:read", res.raw);
 			}
 
-			// Feeder
-			this.feeder.ack();
-			this.feeder.next();
+			this.ackFeeder();
 		});
 
 		this.runner.on("alarm", (res) => {
@@ -1148,16 +1182,24 @@ class GrblController {
 			// Set ready flag to true when a startup message has arrived
 			this.ready = true;
 
+			// Nothing sent before a reset will be acknowledged: end any job and
+			// forget what was in flight, or a lost feeder ok (or the post-hook
+			// dwell ok) blocks jogging and tool change resume until a reconnect.
+			this.workflow.stop();
+			this.clearInFlightState("reset");
+
 			// Clear sender - for physical buttons
 			//this.sender.unload();
 
-			//Init if no settings or not initialized
-			if (!this.initialized || !this.runner.hasSettings()) {
-				this.initialized = true;
-
-				// Initialize controller
-				this.initController();
+			// A reset: settings may have changed (e.g. $RST), so ask again once
+			// the controller accepts $ commands.
+			if (!this.runner.hasSettings()) {
+				this.settingsRequested = false;
+				this.requestInit();
 			}
+
+			// A force stop holds back its end-of-program event until now
+			this.triggerPendingProgramEnd();
 		});
 
 		this.runner.on("others", (res) => {
@@ -1169,7 +1211,15 @@ class GrblController {
 				if (!this.runner) {
 					return false;
 				}
-				return this.runner.isIdle();
+				// Idle alone is not enough: during a dwell the firmware reports
+				// Idle while the lines streamed ahead of the M6 are still
+				// queued behind it. Those lines are only acked once executed.
+				const { sent, received } = this.sender.state;
+				return (
+					this.runner.isIdle() &&
+					received >= sent &&
+					!this.feeder.hasOutstanding()
+				);
 			},
 			intervalTimer: 200,
 		});
@@ -1314,12 +1364,40 @@ class GrblController {
 		// Load file if it exists in CNC engine (AKA it was loaded before connection
 	}
 
+	// Grbl 1.1 rejects $ commands (error:8) outside Idle, Alarm and Check.
+	canRunStartupCommands() {
+		const activeState = _.get(this.runner, "state.status.activeState");
+		return (
+			activeState === GRBL_ACTIVE_STATE_IDLE ||
+			activeState === GRBL_ACTIVE_STATE_ALARM ||
+			activeState === GRBL_ACTIVE_STATE_CHECK
+		);
+	}
+
+	// Send $$ now if the machine state allows it, otherwise once a status
+	// report says it does. At most once per connection/reset.
+	requestInit() {
+		this.initialized = true;
+		if (this.settingsRequested) {
+			return;
+		}
+		if (!this.canRunStartupCommands()) {
+			this.initPending = true;
+			return;
+		}
+		this.initPending = false;
+		this.settingsRequested = true;
+		this.initController();
+	}
+
 	async initController() {
 		// $13=0 (report in mm)
 		// $13=1 (report in inches)
 		this.writeln("$$");
 		await delay(50);
-		this.event.trigger(CONTROLLER_READY);
+		if (this.event) {
+			this.event.trigger(CONTROLLER_READY);
+		}
 	}
 
 	populateContext(context = {}) {
@@ -1367,6 +1445,9 @@ class GrblController {
 
 		// Spindle RPM
 		const spindleRate = this.runner.getCurrentSpindleRate();
+
+		// EEPROM settings
+		const eepromSettings = getMacroSettings(this.settings.settings);
 
 		return Object.assign(context || {}, {
 			// User-defined global variables
@@ -1422,9 +1503,43 @@ class GrblController {
 			// Current spindle RPM
 			spindleRate: spindleRate,
 
+			// EEPROM settings - settings.$xxx
+			settings: eepromSettings,
+
 			// Global objects
 			...globalObjects,
 		});
+	}
+
+	// Forget everything waiting on the firmware: after a reset or stop none of
+	// it will be acknowledged.
+	clearInFlightState(jogReason) {
+		this.feeder.reset();
+		this.feederCB = null;
+		this.pendingToolChangeResume = false;
+		this.toolChanger?.clearInterval();
+		this.jogStreamer?.abort(jogReason);
+		this.sender.rewind();
+	}
+
+	deferProgramEnd() {
+		this.pendingProgramEnd = true;
+		clearTimeout(this.programEndTimeout);
+		// Fallback in case the startup message never shows up
+		this.programEndTimeout = setTimeout(
+			() => this.triggerPendingProgramEnd(),
+			PROGRAM_END_FALLBACK_MS,
+		);
+	}
+
+	triggerPendingProgramEnd() {
+		if (!this.pendingProgramEnd) {
+			return;
+		}
+		this.pendingProgramEnd = false;
+		clearTimeout(this.programEndTimeout);
+		this.programEndTimeout = null;
+		this.event.trigger(PROGRAM_END);
 	}
 
 	clearActionValues() {
@@ -1440,6 +1555,9 @@ class GrblController {
 
 	destroy() {
 		this.jogStreamer?.abort("destroy");
+		clearTimeout(this.programEndTimeout);
+		this.programEndTimeout = null;
+		this.pendingProgramEnd = false;
 
 		if (this.queryTimer) {
 			clearInterval(this.queryTimer);
@@ -1503,7 +1621,9 @@ class GrblController {
 		};
 	}
 
-	open(port, baudrate, refresh, callback = noop) {
+	// detection: Connection's firmware detection result for a fresh open; its
+	// lines (banner, status report) are replayed so they are not lost.
+	open(port, baudrate, refresh, callback = noop, detection = null) {
 		if (!refresh) {
 			this.connection.on("data", this.connectionEventListener.data);
 			this.connection.on("close", this.connectionEventListener.close);
@@ -1527,18 +1647,16 @@ class GrblController {
 		// Clear action values
 		this.clearActionValues();
 
-		// set timeout to wait for connection
-		this.waitForInfo();
-	}
+		// No soft reset here: firmware detection already established the board
+		// is responsive (or sent its one reset if it was silent), and a reset
+		// on connect would abort a running job.
+		this.initialized = false;
+		this.settingsRequested = false;
+		this.initPending = true;
+		const lines = (detection && detection.lines) || [];
+		lines.forEach((line) => this.runner.parse(line));
 
-	waitForInfo() {
-		// We need to query version after waiting for connection, so wait 0.5 seconds and query $I
-		// We set controller ready if version found
-		setTimeout(() => {
-			if (!this.ready && this.connection) {
-				this.write("\x18");
-			}
-		}, 500);
+		this.requestInit();
 	}
 
 	close(callback, currentLineRunning) {
@@ -1567,6 +1685,8 @@ class GrblController {
 
 		// Clear initialized flag
 		this.initialized = false;
+		this.initPending = false;
+		this.settingsRequested = false;
 
 		// Flush any open plugin blocks with complete:false, so a subscriber that
 		// was waiting on a block the disconnect made impossible to finish gets a
@@ -1591,7 +1711,7 @@ class GrblController {
 	}
 
 	isOpen() {
-		return this.connection && this.connection.isOpen;
+		return !!this.connection && !!this.connection.isOpen();
 	}
 
 	isClose() {
@@ -1779,6 +1899,23 @@ class GrblController {
 		}
 	}
 
+	// Credit a firmware response to the feeder and send its next line, or
+	// resume the job if this was the tool change post-hook's closing dwell.
+	ackFeeder() {
+		this.feeder.ack();
+		if (
+			this.pendingToolChangeResume &&
+			!this.feeder.hasOutstanding() &&
+			this.feeder.size() === 0
+		) {
+			this.pendingToolChangeResume = false;
+			log.debug("Post-hook dwell complete, resuming program");
+			this.workflow.resume();
+			return;
+		}
+		this.feeder.next();
+	}
+
 	consumeFOQ() {
 		if (!this.runningFOQ) {
 			this.runningFOQ = true;
@@ -1890,6 +2027,7 @@ class GrblController {
 				this.emit(
 					"job:start",
 					Boolean(lineToStartFrom && lineToStartFrom <= totalLines),
+					lineToStartFrom,
 				);
 
 				this.command("gcode", "%global.state.workspace=modal.wcs");
@@ -1969,6 +2107,8 @@ class GrblController {
 
 					// Move up and then to cut start position
 					modalGCode.push(this.event.getEventCode(PROGRAM_START));
+                    // switch to file wcs before getting into the start position
+					modalGCode.push(modalWcs);
 					modalGCode.push(`G0 G90 G21 Z${zMax + safeHeight}`);
 					if (hasSpindle) {
 						modalGCode.push(
@@ -2019,6 +2159,9 @@ class GrblController {
 			// @param {boolean} [options.force] Whether to force stop a G-code program. Defaults to false.
 			"gcode:stop": async () => {
 				this.workflow.stop();
+				// Also covers a stop during a job's start-up commands (start
+				// event, start-from-line preamble), before the workflow runs
+				this.clearInFlightState("workflow");
 
 				const [options] = args;
 				const { force = false } = { ...options };
@@ -2036,14 +2179,18 @@ class GrblController {
 
 					await delay(700); // delay 700ms
 					this.write("\x18"); // ^x
+					// Program end commands sent while the controller reboots
+					// would be lost (and leave the feeder waiting on them), so
+					// run them once its startup message arrives.
+					this.deferProgramEnd();
 					// Handle resetting workspace after stop back to selected one
 					if (wcs !== "G54") {
 						await delay(200);
 						this.writeln(wcs);
 					}
+				} else {
+					this.event.trigger(PROGRAM_END);
 				}
-				// Moved this to end so it triggers AFTER the reset on force stop
-				this.event.trigger(PROGRAM_END);
 			},
 			"gcode:pause": async () => {
 				if (this.event.hasEnabledEvent(PROGRAM_PAUSE)) {
@@ -2249,6 +2396,62 @@ class GrblController {
 	updateSpindleModal(modal) {
 		this.state.parserstate.modal.spindle = modal;
 		this.emit("controller:state", GRBL, this.state);
+	}
+
+	updateUnitsModal(units) {
+		if (this.runner.getModalGroup().units === units) {
+			return;
+		}
+		this.runner.setUnits(units);
+		this.emit("controller:state", GRBL, this.runner.state);
+	}
+
+	/**
+	 * Pauses at a job queue file boundary and opens the tool change wizard in
+	 * queue mode, mirroring the M6 wizard flow. The wizard resumes the program
+	 * with %toolchange_complete like any other tool change.
+	 */
+	handleJobQueueChange(line, sent, commentString = "") {
+		const currentState = _.get(this.state, "status.activeState", "");
+		if (currentState === "Check") {
+			return "(job queue)";
+		}
+
+		const rest = line.slice(JOB_QUEUE_CHANGE.length).split(";")[0];
+		const index = Number.parseInt(rest.trim(), 10) || 0;
+		const { toolChangeOption } = this.toolChangeContext;
+		const option = JOB_QUEUE_WIZARD_OPTIONS.includes(toolChangeOption)
+			? toolChangeOption
+			: JOB_QUEUE_WIZARD_OPTIONS[0];
+
+		log.debug(
+			`Job queue change: index=${index}, line=${sent + 1}, sent=${sent}, received=${this.sender.state.received}`,
+		);
+
+		this.workflow.pause({ data: "M6", comment: commentString });
+		const count = this.sender.incrementToolChanges();
+
+		this.toolChanger.addInterval(() => {
+			log.debug(
+				`Opening job queue wizard: index=${index}, sent=${this.sender.state.sent}, received=${this.sender.state.received}`,
+			);
+			// A step callback from the previous wizard must not fire inside this one
+			this.feederCB = null;
+			this.emit(
+				"gcode:toolChange",
+				{
+					line: sent + 1,
+					count,
+					block: line,
+					tool: null,
+					option,
+					queue: { index },
+				},
+				commentString,
+			);
+		});
+
+		return "(job queue)";
 	}
 
 	/* Runs specified code segment on M6 command before alerting the UI as to what's happened */

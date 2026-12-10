@@ -41,7 +41,7 @@ const Slider = React.forwardRef<
         >
             <SliderPrimitive.Track
                 className={cx(trackClassName, {
-                    'bg-gray-400 relative h-2 w-full grow overflow-hidden rounded-full bg-secondary':
+                    'bg-gray-400 relative h-2 w-full grow overflow-hidden rounded-full':
                         !trackClassName,
                 })}
             >

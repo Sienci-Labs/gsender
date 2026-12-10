@@ -92,7 +92,6 @@ export interface State {
     units: UNITS_EN;
     theme: THEMES_T;
     isPortrait: boolean;
-    showSoftLimitsWarning: boolean;
     workflow: {
         state: WORKFLOW_STATES_T;
     };
@@ -224,7 +223,7 @@ export interface Actions {
         toFreeView: () => void;
     };
     armMoveToHere: () => void;
-    disarmMoveToHere: () => void;
+    disarmMoveToHere: (opts?: { keepView?: boolean }) => void;
     toggleMoveToHere: () => void;
     moveToHereMachineReady: () => boolean;
     handleMoveToHerePick: (p: {

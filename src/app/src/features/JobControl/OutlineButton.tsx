@@ -1,6 +1,7 @@
 import { usePostHog } from '@posthog/react';
 import { Button } from 'app/components/shadcn/Button';
-import { LASER_MODE } from 'app/constants';
+import { i18n, useAppTranslation } from 'app/i18n';
+import { isLaserMode } from 'app/lib/laserMode';
 import { getZUpTravel } from 'app/lib/SoftLimits.js';
 import { toast } from 'app/lib/toaster';
 import store from 'app/store';
@@ -45,8 +46,7 @@ export const runOutline = (
                 'widgets.spindle.laser.laserOnOutline',
                 false,
             );
-            const spindleMode = store.get('widgets.spindle.mode');
-            const isLaser = laserOnOutline && spindleMode === LASER_MODE;
+            const isLaser = laserOnOutline && isLaserMode();
             const outlineSpeed = store.get('workspace.outlineSpeed', null);
             const settings = get(
                 reduxStore.getState(),
@@ -58,7 +58,7 @@ export const runOutline = (
 
             maxRuntime = setTimeout(() => {
                 outlineWorker.terminate();
-                toast.error('Outline generation timed out. Please try again.');
+                toast.error(i18n.t('notifications:jobControl.outlineTimedOut'));
                 outlineRunning = false;
             }, 15000);
 
@@ -74,7 +74,7 @@ export const runOutline = (
                 clearTimeout(maxRuntime);
                 outlineWorker.terminate();
                 console.error('Outline worker failed', event);
-                toast.error('Outline generation failed. Please try again.');
+                toast.error(i18n.t('notifications:jobControl.outlineFailed'));
                 outlineRunning = false;
             };
             outlineWorker.onerror = onWorkerError;
@@ -106,6 +106,7 @@ export const runOutline = (
 
 const OutlineButton: React.FC<OutlineButtonProps> = ({ disabled }) => {
     const posthog = usePostHog();
+    const { t } = useAppTranslation();
 
     return (
         <Button
@@ -120,7 +121,8 @@ const OutlineButton: React.FC<OutlineButtonProps> = ({ disabled }) => {
             )}
             onClick={() => runOutline(posthog)}
         >
-            <TbVector className="text-2xl mr-1" /> Outline
+            <TbVector className="text-2xl mr-1" />{' '}
+            {t('workspace:jobControl.outline')}
         </Button>
     );
 };

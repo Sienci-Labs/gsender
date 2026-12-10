@@ -21,6 +21,7 @@
  *
  */
 
+import { i18n } from 'app/i18n';
 import pubsub from 'pubsub-js';
 import type { ReactNode } from 'react';
 
@@ -36,19 +37,24 @@ interface ConfirmOptions {
     onConfirm?: () => void;
     confirmLabel?: string;
     cancelLabel?: string;
+    // Optional third button, between cancel and confirm
+    altLabel?: string;
+    onAlt?: () => void;
     hideClose?: boolean;
     show?: boolean;
 }
 
 export const Confirm = (options: ConfirmOptions = {}): void => {
     const {
-        title = 'Confirm',
+        title = i18n.t('common:actions.confirm'),
         buttons = [],
-        content = 'Are you sure you want to do this?',
+        content = i18n.t('notifications:confirm.defaultContent'),
         onClose = null,
         onConfirm = null,
-        confirmLabel = 'Confirm',
-        cancelLabel = 'Cancel',
+        confirmLabel = i18n.t('common:actions.confirm'),
+        cancelLabel = i18n.t('common:actions.cancel'),
+        altLabel = null,
+        onAlt = null,
         show = true,
         hideClose = false,
         hideConfirm,
@@ -62,6 +68,8 @@ export const Confirm = (options: ConfirmOptions = {}): void => {
         onConfirm,
         confirmLabel,
         cancelLabel,
+        altLabel,
+        onAlt,
         hideClose,
         show,
     });

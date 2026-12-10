@@ -44,6 +44,7 @@ import {
     TOOLBAR_CATEGORY,
     VISUALIZER_CATEGORY,
 } from 'app/constants';
+import { i18n, useAppTranslation } from 'app/i18n';
 import combokeys from 'app/lib/combokeys';
 import type {
     CommandKey,
@@ -73,6 +74,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import CategoryFilter from '../CategoryFilter';
 import ShortcutsTable from '../ShortcutsTable';
+import { getCategoryLabel, getShortcutTitle } from '../shortcutLabels';
 import { generateList } from '../utils';
 import EditArea from './EditArea';
 
@@ -83,6 +85,7 @@ type ShortcutByCategory = CommandKey & { title: string; category: string };
  * @prop {Boolean} active Check if this page is currently active or not
  */
 const Keyboard = () => {
+    const { t } = useAppTranslation();
     const [shortcutsList, setShortcutsList] = useState<CommandKeys>(
         store.get('commandKeys', {}),
     );
@@ -122,9 +125,10 @@ const Keyboard = () => {
             color:
                 categoryColors[category as keyof typeof categoryColors] ||
                 'bg-gray-100 text-gray-800',
-            label:
+            label: getCategoryLabel(
                 SHORTCUT_CATEGORY[category as keyof typeof SHORTCUT_CATEGORY] ||
-                category,
+                    category,
+            ),
         };
     };
 
@@ -214,7 +218,7 @@ const Keyboard = () => {
     }, []);
 
     const showToast = _.throttle(
-        (msg = 'Shortcut Updated') => {
+        (msg = i18n.t('notifications:keyboard.shortcutUpdated')) => {
             toast.info(msg, {
                 duration: 3000,
                 position: 'bottom-right',
@@ -237,7 +241,7 @@ const Keyboard = () => {
         updatedShortcuts[shortcut.cmd].keys = '';
         updateKeybindings(updatedShortcuts, false);
 
-        showToast('Shortcut Cleared');
+        showToast(i18n.t('notifications:keyboard.shortcutCleared'));
     };
 
     /**
@@ -353,13 +357,13 @@ const Keyboard = () => {
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
 
-            toast.success('Shortcuts exported successfully!', {
+            toast.success(i18n.t('notifications:keyboard.exported'), {
                 duration: 3000,
                 position: 'bottom-right',
             });
         } catch (error) {
             console.error('Export error:', error);
-            toast.error('Failed to export shortcuts.', {
+            toast.error(i18n.t('notifications:keyboard.exportFailed'), {
                 position: 'bottom-right',
             });
         }
@@ -406,18 +410,15 @@ const Keyboard = () => {
 
                     updateKeybindings(mergedShortcuts, false);
 
-                    toast.success('Shortcuts imported successfully!', {
+                    toast.success(i18n.t('notifications:keyboard.imported'), {
                         duration: 3000,
                         position: 'bottom-right',
                     });
                 } catch (error) {
                     console.error('Import error:', error);
-                    toast.error(
-                        'Failed to import shortcuts. Please check the file format.',
-                        {
-                            position: 'bottom-right',
-                        },
-                    );
+                    toast.error(i18n.t('notifications:keyboard.importFailed'), {
+                        position: 'bottom-right',
+                    });
                 }
             };
 
@@ -447,7 +448,10 @@ const Keyboard = () => {
                 }
                 shortcutsByCategory[categoryName].push({
                     ...shortcut,
-                    title: (shortcutData as ShuttleEvent).title || shortcut.cmd, // title is a migration
+                    title: getShortcutTitle(
+                        shortcut.cmd,
+                        (shortcutData as ShuttleEvent).title || shortcut.cmd, // title is a migration
+                    ),
                     category: categoryKey,
                 });
             });
@@ -471,8 +475,8 @@ const Keyboard = () => {
 
             let printContent = `
                 <div class="header">
-                    <h1>gSender Keyboard Shortcuts</h1>
-                    <p class="subtitle">Generated on ${new Date().toLocaleDateString()}</p>
+                    <h1>${t('workspace:keyboard.print.heading')}</h1>
+                    <p class="subtitle">${t('workspace:keyboard.print.generatedOn', { date: new Date().toLocaleDateString() })}</p>
                 </div>
             `;
 
@@ -517,7 +521,7 @@ const Keyboard = () => {
                     <!DOCTYPE html>
                     <html>
                     <head>
-                        <title>Keyboard Shortcuts</title>
+                        <title>${t('workspace:keyboard.print.documentTitle')}</title>
                         <style>
                             body {
                                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
@@ -668,13 +672,16 @@ const Keyboard = () => {
                     iframe.contentWindow?.print();
                 };
             } else {
-                toast.error('Unable to create print document.', {
-                    position: 'bottom-right',
-                });
+                toast.error(
+                    i18n.t('notifications:keyboard.printDocumentFailed'),
+                    {
+                        position: 'bottom-right',
+                    },
+                );
             }
         } catch (error) {
             console.error('Print error:', error);
-            toast.error('Failed to print shortcuts.', {
+            toast.error(i18n.t('notifications:keyboard.printFailed'), {
                 position: 'bottom-right',
             });
         }
@@ -696,17 +703,21 @@ const Keyboard = () => {
                     <Button
                         onClick={handleImportShortcuts}
                         icon={<DownloadIcon size={16} />}
-                        text="Import"
+                        text={t('workspace:keyboard.actions.import')}
                         tooltip={{
-                            content: 'Import shortcuts from a file',
+                            content: t(
+                                'workspace:keyboard.actions.importTooltip',
+                            ),
                         }}
                     />
                     <Button
                         onClick={handleExportShortcuts}
                         icon={<UploadIcon size={16} />}
-                        text="Export"
+                        text={t('workspace:keyboard.actions.export')}
                         tooltip={{
-                            content: 'Export shortcuts to a file',
+                            content: t(
+                                'workspace:keyboard.actions.exportTooltip',
+                            ),
                         }}
                     />
                 </div>
@@ -715,26 +726,32 @@ const Keyboard = () => {
                         onClick={enableAllShortcuts}
                         disabled={allShortcutsEnabled}
                         icon={<ToggleRightIcon size={16} />}
-                        text="Enable All"
+                        text={t('workspace:keyboard.actions.enableAll')}
                         tooltip={{
-                            content: 'Enable all shortcuts',
+                            content: t(
+                                'workspace:keyboard.actions.enableAllTooltip',
+                            ),
                         }}
                     />
                     <Button
                         onClick={disableAllShortcuts}
                         disabled={allShortcutsDisabled}
                         icon={<ToggleLeftIcon size={16} />}
-                        text="Disable All"
+                        text={t('workspace:keyboard.actions.disableAll')}
                         tooltip={{
-                            content: 'Disable all shortcuts',
+                            content: t(
+                                'workspace:keyboard.actions.disableAllTooltip',
+                            ),
                         }}
                     />
                     <Button
                         onClick={handlePrintShortcuts}
                         icon={<PrinterIcon size={16} />}
-                        text="Print"
+                        text={t('workspace:keyboard.actions.print')}
                         tooltip={{
-                            content: 'Print shortcuts',
+                            content: t(
+                                'workspace:keyboard.actions.printTooltip',
+                            ),
                         }}
                     />
                 </div>
@@ -747,10 +764,12 @@ const Keyboard = () => {
                 >
                     <DialogContent className="p-6 w-3/4 max-w-[800px]">
                         <DialogHeader>
-                            <DialogTitle>Edit Shortcut</DialogTitle>
+                            <DialogTitle>
+                                {t('workspace:keyboard.editDialog.title')}
+                            </DialogTitle>
 
                             <DialogDescription>
-                                Update the keybinding for this shortcut
+                                {t('workspace:keyboard.editDialog.description')}
                             </DialogDescription>
                         </DialogHeader>
 

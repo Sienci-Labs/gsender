@@ -80,6 +80,7 @@ const SpindleWidget = () => {
         spindleMin,
         spindleMax,
         laserAsSpindle,
+        hasLaserSetting,
         wcs,
         wpos,
         units,
@@ -99,6 +100,8 @@ const SpindleWidget = () => {
             spindleMin: Number(state.controller.settings.settings.$31 ?? 1000),
             spindleMax: Number(state.controller.settings.settings.$30 ?? 30000),
             laserAsSpindle: Number(state.controller.settings.settings.$32 ?? 0),
+            hasLaserSetting:
+                state.controller.settings.settings.$32 !== undefined,
             wcs: state.controller.modal.wcs ?? '',
             wpos: state.controller.wpos ?? { x: 0, y: 0 },
             units: state.controller.modal.units ?? {},
@@ -155,6 +158,19 @@ const SpindleWidget = () => {
         pendingSpindle ??
         lastKnownSpindleRef.current ??
         fallbackSpindle;
+
+    // if connected and $32 is populated, check $32 (aka laserAsSpindle)
+    // otherwise use the saved setting
+    const displayedMode: SPINDLE_LASER_T =
+        isConnected && hasLaserSetting
+            ? laserAsSpindle
+                ? LASER_MODE
+                : SPINDLE_MODE
+            : state.mode === LASER_MODE
+              ? LASER_MODE
+              : SPINDLE_MODE;
+    const displayedModeRef = useRef<SPINDLE_LASER_T>(displayedMode);
+    displayedModeRef.current = displayedMode;
 
     useEffect(() => {
         const tokens = [
@@ -219,6 +235,22 @@ const SpindleWidget = () => {
     useEffect(() => {
         stateRef.current = state;
     }, [state]);
+
+    // The saved mode in settings and $32 can drift apart
+    // (ex. connecting to a new machine with a diff $32)
+    // so resync the saved mode and let the visualizer redraw
+    useEffect(() => {
+        if (!isConnected || !hasLaserSetting) {
+            return;
+        }
+        if (stateRef.current.mode !== displayedModeRef.current) {
+            setState((prevState) => ({
+                ...prevState,
+                mode: displayedModeRef.current,
+            }));
+            pubsub.publish('spindle:mode', displayedModeRef.current);
+        }
+    }, [isConnected, hasLaserSetting, laserAsSpindle]);
 
     useEffect(() => {
         if (enabledSpindle) {
@@ -486,8 +518,9 @@ const SpindleWidget = () => {
 
     const actions = {
         handleModeToggle: () => {
+            // flip from what the toggle shows, not from the saved mode
             const newMode =
-                stateRef.current.mode === LASER_MODE
+                displayedModeRef.current === LASER_MODE
                     ? SPINDLE_MODE
                     : LASER_MODE;
             setState((prevState) => ({ ...prevState, mode: newMode }));
@@ -496,6 +529,7 @@ const SpindleWidget = () => {
             } else {
                 enableLaserMode();
             }
+            // make the visualizer reparse
             pubsub.publish('spindle:mode', newMode);
 
             posthog?.capture('spindle_mode_changed', { mode: newMode });

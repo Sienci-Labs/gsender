@@ -51,6 +51,7 @@ import {
 import { getGRBLLog } from './electron-app/grblLogs';
 import { createPendantWindow } from './electron-app/pendant-window';
 import { parseAndReturnGCode } from './electron-app/RecentFiles';
+import { createSplashProgress } from './electron-app/splashProgress';
 import WindowManager from './electron-app/WindowManager';
 import pkg from './package.json';
 import launchServer from './server-cli';
@@ -336,10 +337,28 @@ const main = () => {
                 frame: false,
                 transparent: true,
                 backgroundColor: '#00000000',
+                // Local page only; needs ipcRenderer to receive the loading
+                // bar's progress (see app/assets/splash.html)
+                webPreferences: {
+                    nodeIntegration: true,
+                    contextIsolation: false,
+                },
             });
             splashScreen.loadFile(
-                path.join(__dirname, 'app/assets/Splashscreen.webp'),
+                path.join(__dirname, 'app/assets/splash.html'),
             );
+            // A missing splash page never fires did-finish-load, so the
+            // splash silently never shows; make that visible in the log
+            splashScreen.webContents.on(
+                'did-fail-load',
+                (_e, code, description, failedUrl) => {
+                    log.error(
+                        `[startup] splash failed to load: ${code} ${description} ${failedUrl}`,
+                    );
+                },
+            );
+            const splashProgress = createSplashProgress(splashScreen);
+            splashProgress.report('splash');
             splashScreen.webContents.on('did-finish-load', () => {
                 splashScreen.show();
             });
@@ -387,7 +406,9 @@ const main = () => {
             } else {
                 let res;
                 try {
+                    splashProgress.report('server-start');
                     res = await launchServer();
+                    splashProgress.report('server-ready');
                 } catch (error) {
                     const isBindingError =
                         error.errData?.bindingErr ||
@@ -574,6 +595,9 @@ const main = () => {
                     options,
                     splashScreen,
                     false,
+                    false,
+                    null,
+                    splashProgress,
                 );
             }
 
@@ -803,6 +827,7 @@ const main = () => {
                         additionalOptions.defaultPath = prevDirectory;
                     }
                     const file = await dialog.showOpenDialog(gSenderWindow, {
+                        ...additionalOptions,
                         properties: ['openFile'],
                         filters: [
                             {
@@ -902,6 +927,11 @@ const main = () => {
             });
 
             ipcMain.on('open-new-window', (msg, route) => {
+                // One pop-out per route - a repeat request focuses it.
+                if (windowManager.focusChildWindow(route)) {
+                    return;
+                }
+
                 const factor = screen.getPrimaryDisplay().scaleFactor;
                 const childOptions = {
                     width: 550 / factor,
@@ -923,6 +953,7 @@ const main = () => {
                     null,
                     shouldMaximize,
                     isChild,
+                    route,
                 );
             });
 
@@ -936,13 +967,13 @@ const main = () => {
                     ) {
                         shouldReconnect =
                             !event.sender.browserWindowOptions.parent &&
-                            windowManager.childWindows.length > 0;
+                            windowManager.getChildWindows().length > 0;
                     }
                 } catch (err) {
                     log.error(err);
                 }
                 if (shouldReconnect) {
-                    windowManager.childWindows.forEach((window) => {
+                    windowManager.getChildWindows().forEach((window) => {
                         window.webContents.send('reconnect', options);
                     });
                 }
@@ -954,7 +985,7 @@ const main = () => {
 
             ipcMain.on('receive-data', (event, msg) => {
                 const { widget, data } = msg;
-                windowManager.childWindows.forEach((window) => {
+                windowManager.getChildWindows().forEach((window) => {
                     window.webContents.send('recieve-data-' + widget, data);
                 });
             });

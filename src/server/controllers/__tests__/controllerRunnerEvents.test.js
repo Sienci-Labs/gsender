@@ -85,11 +85,12 @@ describe.each(FIRMWARES)(
 				expect(f.writes()).toHaveLength(1);
 				f.connection.isOpen = () => false;
 				c[queue].emit("data", "G1 X2", {});
-				// Grbl reads isOpen as a property; grblHAL calls the method.
-				expect(f.writes()).toHaveLength(firmware === "Grbl" ? 2 : 1);
+				// Both firmwares call connection.isOpen() (Grbl used to read it
+				// as a property, which was always truthy).
+				expect(f.writes()).toHaveLength(1);
 				c.connection = null;
 				c[queue].emit("data", "G1 X3", {});
-				expect(f.writes()).toHaveLength(firmware === "Grbl" ? 2 : 1);
+				expect(f.writes()).toHaveLength(1);
 			},
 		);
 

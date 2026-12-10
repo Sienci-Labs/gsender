@@ -34,7 +34,7 @@ jobs:
   # per-platform production deps (incl. native prebuilds) itself.
   build-web:
     name: Build web bundle
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: CI
     steps:
       - name: Checkout code
@@ -87,7 +87,9 @@ jobs:
   build-linux:
     name: Build Linux packages
     needs: build-web
-    runs-on: ubuntu-latest
+    # Explicit images (what *-latest mapped to when v1.6.4 was built) so a
+    # runner-image rollover can't silently change the build.
+    runs-on: ubuntu-24.04
     environment: CI
     permissions:
       contents: write
@@ -154,7 +156,7 @@ jobs:
     needs: build-web
     name: Build macOS packages (${{ matrix.arch }})
     environment: CI
-    runs-on: macos-latest
+    runs-on: macos-26
     strategy:
       fail-fast: false
       matrix:
@@ -227,7 +229,7 @@ jobs:
     needs: build-web
     name: Build Windows packages
     environment: CI
-    runs-on: windows-latest
+    runs-on: windows-2025
     permissions:
       contents: write
     steps:
