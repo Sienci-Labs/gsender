@@ -1677,11 +1677,15 @@ async function wireTabs(tabs) {
         }
         if (!o.links) continue;
         const texts = ownLayers(comp).filter((n) => n.type === 'TEXT');
+        // Each button stops short of a row it shares with another (Exit
+        // Wizard beside Restart Wizard), or one would take the other's link.
+        const linkTexts = new Set(o.links.map((l) => norm(l.text)));
+        const buttons = texts.filter((n) => linkTexts.has(norm(n.characters)));
         for (const link of o.links) {
             const to = byValue[norm(link.to)];
             if (!to || to === comp) continue;
             const text = texts.find((n) => norm(n.characters) === norm(link.text));
-            if (text) await set(clickTarget(text, comp), to, `${link.text} in ${o.value}`);
+            if (text) await set(clickTarget(text, comp, buttons), to, `${link.text} in ${o.value}`);
         }
     }
     return wired;
