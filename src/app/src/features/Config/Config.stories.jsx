@@ -74,7 +74,7 @@ export const ChangeAndApplySetting = {
         );
         // Toasts fade in
         await waitFor(() =>
-            expect(canvas.getByText('Updated 1 settings.')).toBeVisible(),
+            expect(canvas.getByText('Updated 1 setting.')).toBeVisible(),
         );
     },
 };
