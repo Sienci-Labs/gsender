@@ -4,10 +4,7 @@ import {
     adaptForJobQueue,
     getQueueComment,
     getQueueToolLabel,
-<<<<<<< HEAD
-=======
     getQueueToolString,
->>>>>>> 02f0d514aa4bcff95f8708ee75307bdd326dad62
 } from 'app/wizards/jobQueueChange';
 
 const info = {
@@ -68,8 +65,6 @@ describe('adaptForJobQueue', () => {
             '02-Profile.gcode\n1/4in Flat End Mill',
         );
     });
-<<<<<<< HEAD
-=======
 
     it('gives the XY check and start actions their own button labels', () => {
         const adapted = adaptForJobQueue(manualToolChange(), info);
@@ -155,7 +150,6 @@ describe('reference only (first file, bit installed)', () => {
             'G10 L20 P0 Z[global.toolchange.TOOL_OFFSET]',
         );
     });
->>>>>>> 02f0d514aa4bcff95f8708ee75307bdd326dad62
 });
 
 describe('use existing zero (first file, bit installed, XYZ zero set)', () => {
