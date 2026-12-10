@@ -2496,7 +2496,7 @@ async function buildStates(states, frame, state) {
         let set = null;
         // A machine state whose tabs look just like an earlier state's (the
         // plugin UI marks them) uses that state's component set, so a big
-        // tab group (the Configuration page's) is built once, not six times.
+        // tab group (the Configuration page's) is built once, not once per state.
         const shared = st.sameAs && sharedTabs.get(`${doc.modeGroup}|${st.sameAs}|${st.key}`);
         if (st.sameAs && !shared) continue;
         if (shared) {

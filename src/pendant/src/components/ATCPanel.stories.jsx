@@ -74,7 +74,8 @@ export const FirmwareWithoutATC = {
 
 export const ToolInSpindle = {
     play: async ({ canvas }) => {
-        await expect(canvas.getByText('Load')).toBeVisible();
+        // The panel fills in once the controller's ATC report is read
+        await expect(await canvas.findByText('Load')).toBeVisible();
         await expect(canvas.getByText('Unload')).toBeVisible();
     },
 };
@@ -88,14 +89,15 @@ export const EmptySpindle = {
     parameters: { machine: { ...ATC_READY, status: { currentTool: 0 } } },
 };
 
-// The job's tool changes, as the file parser publishes them
+// The job's tool changes, as the file parser publishes them; a comment on
+// the M6 line (T3 here) shows as the tool's nickname under it
 export const JobToolTimeline = {
     parameters: { machine: { ...ATC_READY, file: FILE } },
     play: async () => {
         pubsub.publishSync('file:toolchanges', {
             toolEvents: {
                 12: { M: 6, T: 1 },
-                1600: { M: 6, T: 3 },
+                1600: { M: 6, T: 3, comment: '60° V-bit' },
                 3100: { M: 6, T: 7 },
             },
             total: FILE.total,
@@ -105,7 +107,7 @@ export const JobToolTimeline = {
 
 export const ToolTable = {
     play: async ({ canvas, canvasElement, userEvent }) => {
-        await userEvent.click(canvas.getByText('Tools'));
+        await userEvent.click(await canvas.findByText('Tools'));
         const dialog = await body(canvasElement).findByRole('dialog');
         // The dialog zooms in
         await waitFor(() => expect(dialog).toBeVisible());

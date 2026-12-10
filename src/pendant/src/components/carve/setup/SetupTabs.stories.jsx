@@ -14,7 +14,12 @@ const POSITION = { x: 120.5, y: 45.25, z: -3.175 };
 // CarveScreen owns the active tab and the shared file actions; this stands in
 // for it so tapping a tab switches it, while the `activeTab` control still
 // picks the starting tab
-function SetupTabsHost({ activeTab: initialTab, onTabChange, onOpenEditor }) {
+function SetupTabsHost({
+    activeTab: initialTab,
+    onTabChange,
+    onOpenEditor,
+    onOpenStepper,
+}) {
     const fileActions = useFileActions();
     const [activeTab, setActiveTab] = useState(initialTab);
     useEffect(() => setActiveTab(initialTab), [initialTab]);
@@ -27,6 +32,7 @@ function SetupTabsHost({ activeTab: initialTab, onTabChange, onOpenEditor }) {
             }}
             fileActions={fileActions}
             onOpenEditor={onOpenEditor}
+            onOpenStepper={onOpenStepper}
         />
     );
 }
@@ -44,7 +50,12 @@ const meta = {
         pendant: { width: CARVE_LEFT, height: 540 },
         machine: { preset: 'idle', wpos: POSITION, mpos: POSITION },
     },
-    args: { activeTab: 'File', onTabChange: fn(), onOpenEditor: fn() },
+    args: {
+        activeTab: 'File',
+        onTabChange: fn(),
+        onOpenEditor: fn(),
+        onOpenStepper: fn(),
+    },
     argTypes: {
         activeTab: {
             description:
@@ -89,7 +100,7 @@ export const Prep = {
     args: { activeTab: 'Prep' },
     play: async ({ canvas }) => {
         await expect(
-            canvas.getByRole('button', { name: 'Set spindle speed' }),
+            canvas.getByRole('button', { name: 'Hold to start spindle CW' }),
         ).toBeVisible();
     },
 };

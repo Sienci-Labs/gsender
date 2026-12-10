@@ -34,6 +34,15 @@ const STATE_ARGS = {
         { control: { type: 'inline-radio' }, options: [GRBLHAL, GRBL] },
         GRBLHAL,
     ],
+    machineHomingEnabled: [
+        MACHINE,
+        'homingEnabled',
+        {
+            description:
+                "Homing cycle enabled in firmware ($22); unset leaves the story's settings. Off hides the pendant's Home button",
+            control: { type: 'boolean' },
+        },
+    ],
     machineHasHomed: [
         MACHINE,
         'hasHomed',
@@ -92,7 +101,7 @@ const STATE_ARGS = {
         'file',
         {
             description:
-                'Loaded G-code file, e.g. { name: "part.nc", total: 4000 }; unset for none',
+                'Loaded G-code file, e.g. { name: "part.nc", total: 4000 }; add content (the G-code text) for the line stepper; unset for none',
             control: { type: 'object' },
         },
     ],

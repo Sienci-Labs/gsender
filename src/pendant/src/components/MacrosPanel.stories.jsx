@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { expect, spyOn, within } from 'storybook/test';
+import { expect, spyOn, waitFor, within } from 'storybook/test';
 import controller from 'app/lib/controller';
 import {
     DRAWER_EXPANDED,
@@ -112,9 +112,10 @@ export const Disconnected = {
 export const AddMacro = {
     play: async ({ canvas, canvasElement, userEvent }) => {
         await userEvent.click(canvas.getByText('Add'));
-        // The add dialog portals to document.body
-        await expect(
-            await within(canvasElement.ownerDocument.body).findByRole('dialog'),
-        ).toBeVisible();
+        // The add dialog portals to document.body and zooms in
+        const dialog = await within(
+            canvasElement.ownerDocument.body,
+        ).findByRole('dialog');
+        await waitFor(() => expect(dialog).toBeVisible());
     },
 };

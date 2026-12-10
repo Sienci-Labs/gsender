@@ -375,7 +375,7 @@
         $('busy').hidden = true;
         busy = null;
     }
-    // A capture of every machine state repeats each tab group six times, and
+    // A capture of every machine state repeats each tab group once per state, and
     // on the Configuration page one is ~10,000 layers: too much for Figma.
     // Where a state's tab group looks just like an earlier state's, it is
     // sent as "same as" that state and Figma reuses what it built.

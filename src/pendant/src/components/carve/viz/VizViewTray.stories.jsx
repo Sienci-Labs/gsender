@@ -49,7 +49,12 @@ const meta = {
             ],
         },
     },
-    args: { jogArmed: false, toolsDisabled: false, onOpenTool: fn() },
+    args: {
+        jogArmed: false,
+        toolsDisabled: false,
+        previewing: false,
+        onOpenTool: fn(),
+    },
     argTypes: {
         jogArmed: {
             description:
@@ -58,6 +63,11 @@ const meta = {
         },
         toolsDisabled: {
             description: 'Pinned tools only open from Setup',
+            control: { type: 'boolean' },
+        },
+        previewing: {
+            description:
+                'Stepping through the file: tap-to-move gives way to centring on the stepped line',
             control: { type: 'boolean' },
         },
         visualizerRef: { table: { disable: true } },
@@ -104,5 +114,20 @@ export const Disconnected = {
         await expect(
             canvas.getByRole('button', { name: 'Center on current position' }),
         ).toBeDisabled();
+    },
+};
+
+export const SteppingThroughFile = {
+    args: { previewing: true },
+    parameters: { machine: { preset: 'idle', file: FILE } },
+    play: async ({ canvas }) => {
+        await expect(
+            canvas.getByRole('button', { name: 'Center on stepped position' }),
+        ).toBeEnabled();
+        await expect(
+            canvas.queryByRole('button', {
+                name: 'Tap the canvas to jog there',
+            }),
+        ).toBeNull();
     },
 };

@@ -431,13 +431,17 @@ To use it, select the screen and press **Present** (▶ at the top right, or
 
 **Machine states.** Tick **Every machine state** in the launcher (or pass
 `--modes all`, or a list such as `--modes idle,alarm`) and each screen is
-captured six times: Idle (connected, no file), File loaded (connected, a job
-ready to start), Running, Hold, Alarm and Disconnected. gSender is
+captured seven times: Idle (connected, no file), File loaded (connected, a job
+ready to start), Running, Hold, Tool change (an M6 mid-job), Alarm and
+Disconnected. gSender is
 put into each state the way the Storybook presets do it, through its Redux
 store plus the controller events the connection button and status pill
-listen for. What the real machine reports is held back meanwhile and
+listen for. On the pendant (`--pendant`, `--android`) the carve screen follows
+the state too: setup when idle, the run layout while Running, the hold card,
+the tool change layout and the alarm screen, and the top bar's connection
+badge connects and disconnects with it (without opening the real port). What the real machine reports is held back meanwhile and
 restored afterwards. File loaded, Running and Hold load `sign-carving.nc` when
-no file is loaded (Running and Hold 30% of the way through it); Alarm is a hard-limit alarm (code 1). It needs the
+no file is loaded (Running, Hold and Tool change 30% of the way through it); Alarm is a hard-limit alarm (code 1). It needs the
 dev build (`yarn vite:dev`), and adds about a minute per screen.
 
 In a playground the states become one screen with a **Machine state** bar
@@ -449,13 +453,13 @@ aren't swapped in on these screens, so a widget can't disagree with the bar.
 A tab group that looks the same in several states is built once and shared:
 the plugin compares them before import. That matters on the Configuration
 page, whose two tabs hold the whole settings page (~10,000 layers); Idle,
-File loaded, Running, Hold and Alarm share one copy and only Disconnected gets
-its own, instead of six copies that Figma runs out of memory on.
+File loaded, Running, Hold, Tool change and Alarm share one copy and only
+Disconnected gets its own, instead of seven copies that Figma runs out of memory on.
 
 If the bar's buttons don't respond in a playground imported before 20 Nov
 2026, click **Make playground from this page** on the Playground page; it
 re-links them.
-Without the playground the states import as six screens side by side, named
+Without the playground the states import as seven screens side by side, named
 `… · Alarm` and so on.
 
 - **Scrolling lists** (each Configuration tab, captured in full) scroll.

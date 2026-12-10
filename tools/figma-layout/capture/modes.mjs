@@ -28,11 +28,14 @@ export const MODES = {
     ready: { label: 'File loaded', connected: true, active: 'Idle', workflow: 'idle', file: true },
     running: { label: 'Running', connected: true, active: 'Run', workflow: 'running', job: true },
     hold: { label: 'Hold', connected: true, active: 'Hold', workflow: 'paused', job: true, status: { subState: 0 } },
+    // An M6 mid-job: the pendant's carve screen swaps to its tool change
+    // layout, the desktop status pill shows Tool.
+    toolchange: { label: 'Tool change', connected: true, active: 'Tool', workflow: 'paused', job: true },
     alarm: { label: 'Alarm', connected: true, active: 'Alarm', workflow: 'idle', status: { alarmCode: 1 } },
     disconnected: { label: 'Disconnected', connected: false, active: '', workflow: 'idle' },
 };
 
-export const MODE_ORDER = ['idle', 'ready', 'running', 'hold', 'alarm', 'disconnected'];
+export const MODE_ORDER = ['idle', 'ready', 'running', 'hold', 'toolchange', 'alarm', 'disconnected'];
 
 // "all" or a comma list → known mode names, in MODE_ORDER.
 export function parseModes(value) {
@@ -79,6 +82,52 @@ const CONTROLLER = `
             return (await import(url)).default;
         } catch (e) {
             return null;
+        }
+    };
+    // Another of the app's modules, the same instance the app uses.
+    const appModule = async (pattern) => {
+        const url = performance.getEntriesByType('resource').map((e) => e.name).find((n) => pattern.test(n));
+        if (!url) return null;
+        try {
+            const mod = await import(url);
+            return mod.default || mod;
+        } catch (e) {
+            return null;
+        }
+    };
+    // The pendant's connection badge (ConnectionWidget) keeps its own
+    // connected/disconnected state: serialport:close turns it off, and only a
+    // successful controller.openPort turns it on. Turn it on the way its
+    // "reconnect" request does, with openPort answering at once so the real
+    // port is never touched. The desktop app has no such widget.
+    const syncPendantBadge = async (ctl) => {
+        if (!ctl || !document.body.classList.contains('pendant-mode')) return;
+        const pubsub = await appModule(/\\/pubsub-js\\.js(\\?|$)/);
+        const appStore = await appModule(/\\/src\\/store\\/index\\.ts(\\?|$)/);
+        if (!pubsub || !pubsub.publishSync || !appStore || !appStore.get) return;
+        const openPort = ctl.openPort;
+        const get = appStore.get;
+        const set = appStore.set;
+        ctl.openPort = (_port, _options, callback) => callback && callback(null);
+        // A connect saves its port and baud rate to the user's settings;
+        // keep this pretend one out of them.
+        appStore.set = function (key, value) {
+            return /^widgets\\.connection\\./.test(key) ? this.state : set.call(this, key, value);
+        };
+        // It reconnects to the last port; there may be none yet.
+        appStore.get = function (key, fallback) {
+            const value = get.call(this, key, fallback);
+            return key === 'widgets.connection.port' && !value ? ctl.port || 'COM3' : value;
+        };
+        try {
+            pubsub.publishSync('reconnect');
+        } finally {
+            ctl.openPort = openPort;
+            // Back to the store's own methods (from its class, not own props).
+            for (const [k, fn] of [['get', get], ['set', set]]) {
+                if (Object.getPrototypeOf(appStore)[k] === fn) delete appStore[k];
+                else appStore[k] = fn;
+            }
         }
     };
     const fire = (ctl, event, ...args) => {
@@ -143,6 +192,7 @@ export function applyModeScript(mode) {
             ctl.type = now.type;
             ctl.state = Object.assign({}, now.state);
             fire(ctl, 'controller:state', now.type, ctl.state);
+            await syncPendantBadge(ctl);
         } else {
             fire(ctl, 'serialport:close', { port: ctl.port });
         }
@@ -173,6 +223,7 @@ export const RESTORE_SCRIPT = `(async () => {${CONTROLLER}
         if (b.connection && b.connection.isConnected) {
             fire(s.ctl, 'serialport:openController', b.controller.type);
             fire(s.ctl, 'controller:state', b.controller.type, b.controller.state);
+            await syncPendantBadge(s.ctl);
         } else fire(s.ctl, 'serialport:close', { port: s.port });
     }
     delete window.__l2fModes;

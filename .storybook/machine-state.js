@@ -33,6 +33,7 @@ import {
     GRBL_ACTIVE_STATE_HOLD,
     GRBL_ACTIVE_STATE_IDLE,
     GRBL_ACTIVE_STATE_RUN,
+    GRBL_ACTIVE_STATE_TOOL,
     METRIC_UNITS,
     WORKFLOW_STATE_IDLE,
     WORKFLOW_STATE_PAUSED,
@@ -65,6 +66,12 @@ export const PRESETS = {
         activeState: GRBL_ACTIVE_STATE_ALARM,
         workflow: WORKFLOW_STATE_IDLE,
     },
+    // An M6 mid-job: the pendant's carve screen shows its tool change layout
+    toolchange: {
+        isConnected: true,
+        activeState: GRBL_ACTIVE_STATE_TOOL,
+        workflow: WORKFLOW_STATE_PAUSED,
+    },
 };
 
 const ORIGIN = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
@@ -84,6 +91,8 @@ export function applyMachineState(
         wpos = mpos,
         axes = ['X', 'Y', 'Z'],
         settings = {},
+        // Homing cycle on/off ($22); overrides `settings.$22` when set
+        homingEnabled,
         hasHomed = false,
         // Firmware build options, e.g. { NEWOPT: { YM: '' } } for YMODEM SD transfers
         info = {},
@@ -136,7 +145,13 @@ export function applyMachineState(
             settings: {
                 parameters: {},
                 groups: {},
-                settings: { ...DEFAULT_SETTINGS, ...settings },
+                settings: {
+                    ...DEFAULT_SETTINGS,
+                    ...settings,
+                    ...(homingEnabled !== undefined && {
+                        $22: homingEnabled ? '1' : '0',
+                    }),
+                },
                 info,
                 ...(version && { version }),
                 ...(toolTable && { toolTable }),

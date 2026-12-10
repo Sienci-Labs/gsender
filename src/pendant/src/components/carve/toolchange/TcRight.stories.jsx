@@ -14,7 +14,7 @@ import WizardBridge from './WizardBridge';
 const loadToolChange = () =>
     pubsub.publishSync('wizard:load', {
         title: 'Standard Re-zero Tool Change',
-        instructions: manualToolChange,
+        instructions: manualToolChange(),
         context: {},
         comment: '',
     });

@@ -85,13 +85,18 @@ const meta = {
     beforeEach() {
         spyOn(controller, 'command').mockImplementation(() => {});
     },
-    args: { mode: 'setup', onOpenTool: fn() },
+    args: { mode: 'setup', onOpenTool: fn(), stepPreview: null },
     argTypes: {
         mode: {
             description:
                 'Carve screen mode (resolved from connection, workflow and active state in the app)',
             control: { type: 'select' },
             options: CARVE_MODES,
+        },
+        stepPreview: {
+            description:
+                'Set while the File tab\'s step-through is open, e.g. { line: 412, totalLines: 18250, position: { x: 120, y: 45, z: -3 } }: the crosshair marks that line, a "Line N / M" pill shows and the job controls hide',
+            control: { type: 'object' },
         },
     },
 };
@@ -169,5 +174,19 @@ export const ToolChange = {
             sender: SENDER,
             status: { activeState: 'Tool' },
         },
+    },
+};
+
+export const SteppingThroughFile = {
+    args: {
+        stepPreview: {
+            line: 412,
+            totalLines: FILE.total,
+            position: { x: 120, y: 45, z: -3 },
+        },
+    },
+    parameters: { machine: { preset: 'idle', file: FILE } },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByText(/^Line 412 \//)).toBeVisible();
     },
 };

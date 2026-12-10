@@ -8,6 +8,7 @@ import { mswLoader } from 'msw-storybook-addon/csf3';
 import { configure } from 'storybook/test';
 import { store as reduxStore } from 'app/store/redux';
 import appStore from 'app/store';
+import { initI18n } from 'app/i18n';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { useWidgetState } from 'app/hooks/useWidgetState';
 import { Toaster } from 'app/components/shadcn/Sonner';
@@ -20,6 +21,11 @@ import {
     argTypesEnhancers,
     stateFromArgs,
 } from './machine-args';
+
+// entry-client.tsx and entry-pendant.tsx initialize i18next before rendering;
+// without it every t() call renders its raw key. English is bundled, so this
+// initializes synchronously; stories always render the source language.
+initI18n('en');
 
 // useWorkspaceState and useWidgetState snapshot app/store at import and only
 // subscribe once a component using them mounts, so on a fresh page they would

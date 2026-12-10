@@ -92,12 +92,19 @@ const config = {
             },
             resolve: {
                 ...appShared.resolve,
-                alias: {
-                    ...appShared.resolve.alias,
+                // The app's config gives its aliases as an array of { find,
+                // replacement } (regex entries pin i18next to the root copy);
+                // accept the object form too.
+                alias: [
+                    ...(Array.isArray(appShared.resolve.alias)
+                        ? appShared.resolve.alias
+                        : Object.entries(appShared.resolve.alias ?? {}).map(
+                              ([find, replacement]) => ({ find, replacement }),
+                          )),
                     // From src/app/tsconfig.json paths, which vite-tsconfig-paths only finds
                     // when Vite's root is src/app (Storybook's root is the repo root)
-                    'app-root': appDir,
-                },
+                    { find: 'app-root', replacement: appDir },
+                ],
             },
             css: {
                 ...appShared.css,

@@ -1,27 +1,54 @@
+import {
+    Lightbulb,
+    LightbulbOff,
+    RotateCcw,
+    RotateCw,
+    Square,
+} from 'lucide-react';
 import { expect, fn } from 'storybook/test';
 import {
     CARVE_LEFT,
+    holdToActivate,
     pendantParameters,
     withPendant,
 } from '../../../../../../.storybook/pendant';
 
 import Segmented from './Segmented';
 
-// The option lists the carve screen passes: Position tab (Manual / Probe) and
-// the Prep tab's power card (spindle direction, laser on/off)
+// The option lists the carve screen passes: the Position tab's small
+// Manual / Probe switch, and the Prep tab's large power card segments, where
+// starting is a press-and-hold and Stop / Off is a tap
 const OPTION_SETS = {
     method: [
         { value: 'manual', label: 'Manual' },
         { value: 'probe', label: 'Probe' },
     ],
     spindle: [
-        { value: 'cw', label: 'CW' },
-        { value: 'ccw', label: 'CCW' },
-        { value: 'off', label: 'Off' },
+        {
+            value: 'cw',
+            label: 'CW',
+            icon: RotateCw,
+            hold: true,
+            holdHint: 'Hold to start spindle CW',
+        },
+        {
+            value: 'ccw',
+            label: 'CCW',
+            icon: RotateCcw,
+            hold: true,
+            holdHint: 'Hold to start spindle CCW',
+        },
+        { value: 'off', label: 'Stop', icon: Square, danger: true },
     ],
     laser: [
-        { value: 'on', label: 'On' },
-        { value: 'off', label: 'Off' },
+        {
+            value: 'on',
+            label: 'On',
+            icon: Lightbulb,
+            hold: true,
+            holdHint: 'Hold to turn laser on',
+        },
+        { value: 'off', label: 'Off', icon: LightbulbOff, danger: true },
     ],
 };
 
@@ -32,13 +59,14 @@ const meta = {
     decorators: [withPendant],
     parameters: {
         ...pendantParameters,
-        docs: { story: { inline: false, height: '90px' } },
+        docs: { story: { inline: false, height: '110px' } },
         pendant: { width: CARVE_LEFT, padding: 10 },
     },
     args: {
         options: 'method',
         value: 'manual',
         tone: 'robin',
+        size: 'sm',
         disabled: false,
         onChange: fn(),
     },
@@ -60,6 +88,12 @@ const meta = {
             description: 'Accent of the selected segment and the border',
             control: { type: 'inline-radio' },
             options: ['robin', 'laser'],
+        },
+        size: {
+            description:
+                'sm: compact switch (Position tab); lg: tall segments with icons, hold-to-start and red Stop (Prep tab)',
+            control: { type: 'inline-radio' },
+            options: ['sm', 'lg'],
         },
         disabled: { control: { type: 'boolean' } },
     },
@@ -83,74 +117,80 @@ export const Probe = {
     },
 };
 
+const SPINDLE = { options: 'spindle', size: 'lg' };
+const LASER = { options: 'laser', size: 'lg', tone: 'laser' };
+const button = (canvas, name) => canvas.getByRole('button', { name });
+
 export const SpindleClockwise = {
-    args: { options: 'spindle', value: 'cw' },
+    args: { ...SPINDLE, value: 'cw' },
     play: async ({ args, canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'CCW' }));
+        const ccw = button(canvas, 'Hold to start spindle CCW');
+        // A tap only explains; starting takes a full hold
+        await userEvent.click(ccw);
+        await expect(args.onChange).not.toHaveBeenCalled();
+        await holdToActivate(userEvent, ccw);
         await expect(args.onChange).toHaveBeenCalledWith('ccw');
     },
 };
 
 export const SpindleCounterClockwise = {
-    args: { options: 'spindle', value: 'ccw' },
+    args: { ...SPINDLE, value: 'ccw' },
     play: async ({ canvas }) => {
-        await expect(canvas.getByRole('button', { name: 'CCW' })).toHaveClass(
+        await expect(button(canvas, 'Hold to start spindle CCW')).toHaveClass(
             'text-robin-400',
         );
     },
 };
 
-export const SpindleOff = {
-    args: { options: 'spindle', value: 'off' },
+export const SpindleStopped = {
+    args: { ...SPINDLE, value: 'off' },
     play: async ({ canvas }) => {
-        await expect(canvas.getByRole('button', { name: 'Off' })).toHaveClass(
-            'text-robin-400',
-        );
+        await expect(button(canvas, 'Stop')).toHaveClass('text-red-300');
     },
 };
 
 export const LaserOn = {
-    args: { options: 'laser', value: 'on', tone: 'laser' },
+    args: { ...LASER, value: 'on' },
     play: async ({ args, canvas, userEvent }) => {
-        await expect(canvas.getByRole('button', { name: 'On' })).toHaveClass(
+        await expect(button(canvas, 'Hold to turn laser on')).toHaveClass(
             'text-purple-200',
         );
-        await userEvent.click(canvas.getByRole('button', { name: 'Off' }));
+        // Off is an instant tap
+        await userEvent.click(button(canvas, 'Off'));
         await expect(args.onChange).toHaveBeenCalledWith('off');
     },
 };
 
 export const LaserOff = {
-    args: { options: 'laser', value: 'off', tone: 'laser' },
+    args: { ...LASER, value: 'off' },
     play: async ({ canvas }) => {
-        await expect(canvas.getByRole('button', { name: 'Off' })).toHaveClass(
-            'text-purple-200',
-        );
+        await expect(button(canvas, 'Off')).toHaveClass('text-red-300');
     },
 };
 
 // Disconnected: the power card passes no value, so no segment is selected
 export const NothingSelected = {
-    args: { options: 'spindle', value: 'none' },
+    args: { ...SPINDLE, value: 'none' },
     play: async ({ canvas }) => {
-        for (const button of canvas.getAllByRole('button')) {
-            await expect(button).toHaveClass('text-content-disabled');
-        }
+        await expect(
+            button(canvas, 'Hold to start spindle CW'),
+        ).not.toHaveClass('text-robin-400');
+        await expect(button(canvas, 'Stop')).toHaveClass('text-red-400');
     },
 };
 
 export const Disabled = {
-    args: { options: 'spindle', value: 'cw', disabled: true },
+    args: { ...SPINDLE, value: 'cw', disabled: true },
     play: async ({ canvas }) => {
-        for (const button of canvas.getAllByRole('button')) {
-            await expect(button).toBeDisabled();
+        for (const segment of canvas.getAllByRole('button')) {
+            await expect(segment).toBeDisabled();
         }
     },
 };
 
 export const DisabledLaser = {
-    args: { options: 'laser', value: 'off', tone: 'laser', disabled: true },
+    args: { ...LASER, value: 'off', disabled: true },
     play: async ({ canvas }) => {
-        await expect(canvas.getByRole('button', { name: 'On' })).toBeDisabled();
+        await expect(button(canvas, 'Hold to turn laser on')).toBeDisabled();
     },
 };

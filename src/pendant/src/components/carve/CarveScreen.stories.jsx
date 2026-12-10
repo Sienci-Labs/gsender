@@ -2,6 +2,7 @@ import pubsub from 'pubsub-js';
 import { http, HttpResponse } from 'msw';
 import { expect, fn, waitFor } from 'storybook/test';
 import { CarveVisibleContext } from 'app/hooks/useCarveVisible';
+// Builds the Standard Re-zero tool change's steps (translated at build time)
 import manualToolChange from 'app/wizards/manualToolchange';
 import {
     pendantParameters,
@@ -136,7 +137,7 @@ export const SetupWithFile = {
             canvas.getByRole('tab', { name: 'Position' }),
         ).toHaveAttribute('aria-selected', 'true');
         await expect(
-            canvas.getByRole('button', { name: /Start/ }),
+            canvas.getByRole('button', { name: /start job/i }),
         ).toBeEnabled();
     },
 };
@@ -213,8 +214,9 @@ export const AlarmHomingRequired = {
         await expect(
             canvas.getByText(/Homing is required before any motion/),
         ).toBeVisible();
+        // The top bar's and the Position tab's hold-to-home buttons
         await expect(
-            canvas.getByRole('button', { name: 'Home' }),
+            canvas.getAllByRole('button', { name: 'Hold to home machine' })[0],
         ).toBeEnabled();
     },
 };
@@ -228,7 +230,7 @@ export const ToolChange = {
         // The Standard Re-zero tool change, loaded as the pendant sagas do on M6
         pubsub.publishSync('wizard:load', {
             title: 'Standard Re-zero Tool Change',
-            instructions: manualToolChange,
+            instructions: manualToolChange(),
             context: {},
             comment: '',
         });

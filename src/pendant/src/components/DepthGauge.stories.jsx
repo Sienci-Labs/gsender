@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { pendantParameters, withPendant } from '../../../../.storybook/pendant';
 
 import DepthGauge from './DepthGauge';
@@ -42,9 +42,13 @@ export default meta;
 const gauge = (canvasElement) =>
     canvasElement.querySelector('[data-testid="pendant-frame"] > div');
 
+// The scale draws once the gauge has measured its height
+const drawn = (canvasElement) =>
+    waitFor(() => expect(gauge(canvasElement)).not.toBeEmptyDOMElement());
+
 export const Homed = {
     play: async ({ canvas, canvasElement }) => {
-        await expect(gauge(canvasElement)).not.toBeEmptyDOMElement();
+        await drawn(canvasElement);
         await expect(canvas.queryByText('Not homed')).toBeNull();
     },
 };
@@ -60,7 +64,7 @@ export const HomedWithJob = {
         },
     },
     play: async ({ canvasElement }) => {
-        await expect(gauge(canvasElement)).not.toBeEmptyDOMElement();
+        await drawn(canvasElement);
     },
 };
 
@@ -75,7 +79,7 @@ export const BelowJobBottom = {
         },
     },
     play: async ({ canvasElement }) => {
-        await expect(gauge(canvasElement)).not.toBeEmptyDOMElement();
+        await drawn(canvasElement);
     },
 };
 

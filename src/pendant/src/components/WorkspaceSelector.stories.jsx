@@ -1,4 +1,4 @@
-import { expect, spyOn } from 'storybook/test';
+import { expect, spyOn, waitFor } from 'storybook/test';
 import controller from 'app/lib/controller';
 import { pendantParameters, withPendant } from '../../../../.storybook/pendant';
 
@@ -70,7 +70,10 @@ export const MenuAlignedLeft = {
 export const ActiveG55 = {
     parameters: { machine: { preset: 'idle', modal: { wcs: 'G55' } } },
     play: async ({ canvas }) => {
-        await expect(trigger(canvas)).toHaveTextContent('G55 (P2)');
+        // Follows the parser state once it is read
+        await waitFor(() =>
+            expect(trigger(canvas)).toHaveTextContent('G55 (P2)'),
+        );
     },
 };
 

@@ -1,6 +1,7 @@
 import { expect, spyOn, waitFor } from 'storybook/test';
 import controller from 'app/lib/controller';
 import {
+    holdToActivate,
     pendantParameters,
     stubPendantConnection,
     withPendant,
@@ -25,8 +26,9 @@ const meta = {
     component: CarveTopBar,
     tags: ['ai-generated'],
     decorators: [withPendant],
-    // `mode` sets the badge tone and alarm headline; connection, the badge label
-    // and whether Home / E-STOP are enabled come from the machine state
+    // `mode` sets the badge tone and alarm headline; connection, the badge label,
+    // whether E-STOP is enabled and whether the hold-to-home button shows (homing
+    // on in $22, not yet homed, no alarm but a homing one) come from the machine state
     parameters: {
         ...pendantParameters,
         docs: { story: { inline: false, height: '120px' } },
@@ -47,6 +49,9 @@ const meta = {
 export default meta;
 
 const button = (canvas, name) => canvas.getByRole('button', { name });
+const HOME = 'Hold to home machine';
+const ESTOP = 'Emergency stop';
+const home = (canvas) => canvas.queryByRole('button', { name: HOME });
 const badge = (canvas, name) => canvas.findByRole('button', { name });
 
 export const Disconnected = {
@@ -57,8 +62,9 @@ export const Disconnected = {
         await waitFor(() =>
             expect(canvas.getByText('Connect to CNC')).toBeVisible(),
         );
-        await expect(button(canvas, 'Home')).toBeDisabled();
-        await expect(button(canvas, 'E-STOP')).toBeDisabled();
+        // Nothing to home until connected
+        await expect(home(canvas)).toBeNull();
+        await expect(button(canvas, ESTOP)).toBeDisabled();
     },
 };
 
@@ -68,8 +74,18 @@ export const Idle = {
         const command = spyOn(controller, 'command').mockImplementation(
             () => {},
         );
-        await userEvent.click(button(canvas, 'Home'));
+        // A tap only shows the hint; homing takes a full hold
+        await holdToActivate(userEvent, button(canvas, HOME));
         await expect(command).toHaveBeenCalledWith('homing');
+    },
+};
+
+export const AlreadyHomed = {
+    parameters: { machine: { hasHomed: true } },
+    play: async ({ canvas }) => {
+        await expect(await badge(canvas, /Idle/)).toBeVisible();
+        // Homing is a once-per-connect call to action
+        await expect(home(canvas)).toBeNull();
     },
 };
 
@@ -78,8 +94,8 @@ export const HomingDisabledInFirmware = {
     parameters: { machine: { settings: { $22: '0' } } },
     play: async ({ canvas }) => {
         await expect(await badge(canvas, /Idle/)).toBeVisible();
-        await expect(button(canvas, 'Home')).toBeDisabled();
-        await expect(button(canvas, 'E-STOP')).toBeEnabled();
+        await expect(home(canvas)).toBeNull();
+        await expect(button(canvas, ESTOP)).toBeEnabled();
     },
 };
 
@@ -90,8 +106,8 @@ export const Running = {
     },
     play: async ({ canvas }) => {
         await expect(await badge(canvas, /Run\./)).toBeVisible();
-        await expect(button(canvas, 'Home')).toBeDisabled();
-        await expect(button(canvas, 'E-STOP')).toBeEnabled();
+        await expect(button(canvas, HOME)).toBeDisabled();
+        await expect(button(canvas, ESTOP)).toBeEnabled();
     },
 };
 
@@ -119,7 +135,8 @@ export const Alarm = {
         await expect(await badge(canvas, /Alarm/)).toBeVisible();
         // The alarm's description takes the clock's place
         await expect(canvas.getByRole('status')).toBeVisible();
-        await expect(button(canvas, 'Home')).toBeDisabled();
+        // Homing doesn't clear a hard limit; Home would cover the message
+        await expect(home(canvas)).toBeNull();
     },
 };
 
@@ -136,7 +153,7 @@ export const AlarmHomingRequired = {
     play: async ({ canvas }) => {
         await expect(await badge(canvas, /on COM4/)).toBeVisible();
         // Homing is the way out of this alarm, so Home stays available
-        await expect(button(canvas, 'Home')).toBeEnabled();
+        await expect(button(canvas, HOME)).toBeEnabled();
     },
 };
 

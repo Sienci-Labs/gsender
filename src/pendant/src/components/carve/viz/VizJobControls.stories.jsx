@@ -55,8 +55,10 @@ const button = (canvas, name) => canvas.getByRole('button', { name });
 export const ReadyToStart = {
     parameters: { machine: { preset: 'idle', file: FILE } },
     play: async ({ canvas }) => {
-        await expect(button(canvas, /Start/)).toBeEnabled();
+        await expect(button(canvas, /start job/i)).toBeEnabled();
         await expect(button(canvas, /Stop/)).toBeVisible();
+        // Outline moved here from the File tab
+        await expect(button(canvas, 'Hold to trace outline')).toBeEnabled();
     },
 };
 
@@ -72,7 +74,7 @@ export const DisconnectedWithFile = {
     args: { mode: 'disconnected' },
     parameters: { machine: { preset: 'disconnected', file: FILE } },
     play: async ({ canvas }) => {
-        await expect(button(canvas, /Start/)).toBeDisabled();
+        await expect(button(canvas, /start job/i)).toBeDisabled();
     },
 };
 

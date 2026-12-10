@@ -51,10 +51,19 @@ const FILE = {
 
 // The tab takes the carve screen's shared useFileActions() result; the real hook
 // runs here, reading recent files from localStorage (parameters.recentFiles)
-function FileTabWithActions({ onOpenEditor }) {
+function FileTabWithActions({ onOpenEditor, onOpenStepper }) {
     const actions = useFileActions();
-    return <FileTab actions={actions} onOpenEditor={onOpenEditor} />;
+    return (
+        <FileTab
+            actions={actions}
+            onOpenEditor={onOpenEditor}
+            onOpenStepper={onOpenStepper}
+        />
+    );
 }
+
+// The Editor and Step through rows each have an Open button, in that order
+const openButtons = (canvas) => canvas.getAllByRole('button', { name: 'Open' });
 
 const meta = {
     title: 'Pendant/Carve/FileTab',
@@ -77,7 +86,7 @@ const meta = {
         );
         return () => window.localStorage.removeItem(RECENT_KEY);
     },
-    args: { onOpenEditor: fn() },
+    args: { onOpenEditor: fn(), onOpenStepper: fn() },
     argTypes: { actions: { table: { disable: true } } },
     render: (args) => <FileTabWithActions {...args} />,
 };
@@ -118,9 +127,11 @@ export const FileLoaded = {
         await expect(canvas.getByText('sign-pocket.nc')).toBeVisible();
         await expect(canvas.getByText('18,250')).toBeVisible();
         await expect(canvas.getByText('Bounding box')).toBeVisible();
-        await expect(canvas.getByRole('button', { name: 'Run' })).toBeEnabled();
-        await userEvent.click(canvas.getByRole('button', { name: 'Open' }));
+        const [editor, stepper] = openButtons(canvas);
+        await userEvent.click(editor);
         await expect(args.onOpenEditor).toHaveBeenCalled();
+        await userEvent.click(stepper);
+        await expect(args.onOpenStepper).toHaveBeenCalled();
     },
 };
 
@@ -137,16 +148,14 @@ export const FileLoadedImperial = {
 export const FileLoadedDisconnected = {
     parameters: { machine: { preset: 'disconnected', file: FILE } },
     play: async ({ canvas }) => {
-        // Outline and Start From need an idle, connected machine
-        await expect(
-            canvas.getByRole('button', { name: 'Run' }),
-        ).toBeDisabled();
+        // Start From needs an idle, connected machine; the editor and the
+        // line stepper only read the file
         await expect(
             canvas.getByRole('button', { name: 'Set' }),
         ).toBeDisabled();
-        await expect(
-            canvas.getByRole('button', { name: 'Open' }),
-        ).toBeEnabled();
+        for (const open of openButtons(canvas)) {
+            await expect(open).toBeEnabled();
+        }
     },
 };
 

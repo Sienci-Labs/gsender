@@ -68,8 +68,9 @@ Options
       --no-states          Don't click through tabs or open menus/popovers to
                            capture their other states
       --modes <list|all>   Capture the screen once per machine state instead
-                           of as it is: idle, ready (file loaded), running, hold, alarm,
-                           disconnected (comma-separated, or all). gSender is
+                           of as it is: idle, ready (file loaded), running, hold,
+                           toolchange, alarm, disconnected (comma-separated,
+                           or all). gSender is
                            put into each through its Redux store, as the
                            Storybook presets do; the plugin's playground
                            switches the whole screen between them.

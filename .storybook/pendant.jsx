@@ -136,3 +136,12 @@ export function stubPendantConnection({ parameters, argsByTarget }) {
     appStore.replace('widgets.connection.autoReconnect', isConnected);
     appStore.replace('widgets.connection.port', isConnected ? port : '');
 }
+
+// Presses and holds a pendant HoldButton (Home, Start, spindle and coolant
+// segments, ...) until it fires, the way a finger would: useHoldToActivate
+// fires after HOLD_MS (700ms; LONG_HOLD_MS is 1000ms) of an unbroken press.
+export async function holdToActivate(userEvent, target, ms = 1000) {
+    await userEvent.pointer({ keys: '[MouseLeft>]', target });
+    await new Promise((resolve) => setTimeout(resolve, ms + 150));
+    await userEvent.pointer({ keys: '[/MouseLeft]', target });
+}
