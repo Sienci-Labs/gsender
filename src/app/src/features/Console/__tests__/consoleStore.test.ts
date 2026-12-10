@@ -4,6 +4,7 @@ import {
     consoleWrite,
     flushConsoleWrites,
     getMessages,
+    seedConsole,
     subscribe,
 } from '../consoleStore';
 import { matchesFilter } from '../definitions';
@@ -147,5 +148,62 @@ describe('matchesFilter', () => {
         expect(matchesFilter(message('gcode'), 'gcode')).toBe(true);
         expect(matchesFilter(message('response'), 'gcode')).toBe(false);
         expect(matchesFilter(message('system'), 'system')).toBe(true);
+    });
+});
+
+describe('seedConsole', () => {
+    beforeEach(() => {
+        clearConsole();
+    });
+
+    it('puts seeded history ahead of lines already written', () => {
+        consoleWrite('live', 'response');
+        seedConsole([
+            { message: 'G0 X1', type: 'gcode' },
+            { message: 'ok', type: 'response' },
+        ]);
+
+        expect(getMessages().map((item) => item.message)).toEqual([
+            'G0 X1',
+            'ok',
+            'live',
+        ]);
+    });
+
+    it('issues ids that do not collide with existing ones', () => {
+        consoleWrite('live');
+        flushConsoleWrites();
+        seedConsole([{ message: 'a', type: 'system' }]);
+
+        const ids = getMessages().map((item) => item.id);
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('keeps only the most recent lines within the history limit', () => {
+        seedConsole(
+            Array.from({ length: CONSOLE_HISTORY_LIMIT + 5 }, (_, i) => ({
+                message: `line ${i}`,
+                type: 'response' as const,
+            })),
+        );
+
+        const all = getMessages();
+        expect(all).toHaveLength(CONSOLE_HISTORY_LIMIT);
+        expect(all[all.length - 1].message).toBe(
+            `line ${CONSOLE_HISTORY_LIMIT + 4}`,
+        );
+    });
+
+    it('notifies subscribers, and ignores empty history', () => {
+        const listener = jest.fn();
+        const unsubscribe = subscribe(listener);
+
+        seedConsole([]);
+        expect(listener).not.toHaveBeenCalled();
+
+        seedConsole([{ message: 'ok', type: 'response' }]);
+        expect(listener).toHaveBeenCalledTimes(1);
+
+        unsubscribe();
     });
 });

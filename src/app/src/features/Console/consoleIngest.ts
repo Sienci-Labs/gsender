@@ -42,6 +42,15 @@ export function classifyControllerWrite(source?: string): ConsoleMessageType {
 // the connection, not to each of those notifications.
 let announcedPort: string | null = null;
 
+/**
+ * For a window seeded with history that already contains this connection's
+ * banner - joining the port will echo 'serialport:open', which shouldn't
+ * print the banner a second time.
+ */
+export function markPortAnnounced(port: string): void {
+    announcedPort = port || null;
+}
+
 const controllerEvents = {
     'serialport:open': ({
         port,
