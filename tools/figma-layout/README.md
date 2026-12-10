@@ -223,8 +223,18 @@ there (`Tools › Accessory Installation`) with a property per item
 (`Wizard=Sienci ATC`). Items are named by `data-figma-screen-item`, else
 their title. With `--modes` this happens in the first state only, with the
 machine counted as homed so wizards that need homing open; `--no-screens`
-skips it. Later wizard steps and screens behind other buttons still need
-live mode.
+skips it.
+
+Every step of each wizard is captured too, with its completion page, as a
+`… — steps` component set with a `Step` property. Steps normally unlock one
+by one as the machine work is done; gSender's wizard marks itself with
+`data-figma-steps` and offers the capture a way to show any step directly,
+so none of that work happens. Only the wizard's area is captured per step,
+not the whole screen. Screens behind other buttons still need live mode.
+
+Tab groups are keyed by name (`t-pendant-views`), so a group that is on
+screen in several machine states is matched up and built once, even where
+the tabs before it come and go.
 Connecting to the machine works the same way. Tabs and menus are broken out
 everywhere, since the pendant has no `<main>` area to limit them to.
 

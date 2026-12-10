@@ -1619,7 +1619,17 @@
                 .forEach((e) => e.removeAttribute(attr));
         }
         const states = [];
-        let k = 0;
+        // Keyed by name, not position, so a group (the pendant's nav bar)
+        // has the same key in every machine state even when the tabs before
+        // it come and go; the plugin matches groups across states by key.
+        const usedKeys = new Set();
+        const stableKey = (prefix, name) => {
+            const base = `${prefix}-${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'group'}`;
+            let key = base;
+            for (let n = 2; usedKeys.has(key); n++) key = `${base}-${n}`;
+            usedKeys.add(key);
+            return key;
+        };
         for (const list of document.querySelectorAll('[role="tablist"]')) {
             if (!isShown(list) || !inScope(list)) continue;
             // Tabs scrolled out of the strip still count.
@@ -1641,7 +1651,11 @@
                 panel && isShown(panel)
                     ? commonAncestor(list, panel)
                     : tabsWithContent(list);
-            const key = 't' + k++;
+            const name =
+                list.getAttribute('aria-label') ||
+                reactComponentName(group) ||
+                'Tabs';
+            const key = stableKey('t', name);
             group.setAttribute('data-l2f-state', key);
             tabs.forEach((t, i) =>
                 t.setAttribute('data-l2f-tab', `${key}:${i}`),
@@ -1649,10 +1663,7 @@
             states.push({
                 key,
                 kind: 'tabs',
-                name:
-                    list.getAttribute('aria-label') ||
-                    reactComponentName(group) ||
-                    'Tabs',
+                name,
                 tabs: tabs.map((t) => ({
                     label: labelOf(t),
                     selected: t === selected,
@@ -1667,13 +1678,14 @@
             const items = [...menu.querySelectorAll('[data-figma-section-item]')].filter(isShown);
             if (items.length < 2) continue;
             const active = items.find((i) => i.getAttribute('data-figma-active') === 'true') || items[0];
-            const key = 's' + k++;
+            const name = reactComponentName(menu) || 'Sections';
+            const key = stableKey('s', name);
             menu.setAttribute('data-l2f-state', key);
             items.forEach((item, i) => item.setAttribute('data-l2f-section', `${key}:${i}`));
             states.push({
                 key,
                 kind: 'sections',
-                name: reactComponentName(menu) || 'Sections',
+                name,
                 tabs: items.map((item) => ({ label: labelOf(item), selected: item === active })),
             });
         }
@@ -1759,6 +1771,28 @@
         const control = hit.closest('button, a[href], [role="button"], input');
         if (control && control !== item && item.contains(control)) return null;
         return { x, y };
+    }
+
+    // A wizard on screen (gSender marks its WizardContainer with
+    // data-figma-steps, the step titles, and gives it figmaShowStep): its
+    // steps, and showing one without doing what the steps before it ask.
+    function shownWizard() {
+        return [...document.querySelectorAll('[data-figma-steps]')].find(isShown) || null;
+    }
+    function wizardSteps() {
+        const el = shownWizard();
+        if (!el || typeof el.figmaShowStep !== 'function') return null;
+        try {
+            return JSON.parse(el.getAttribute('data-figma-steps'));
+        } catch (e) {
+            return null;
+        }
+    }
+    function showWizardStep(index) {
+        const el = shownWizard();
+        if (!el || typeof el.figmaShowStep !== 'function') return false;
+        el.figmaShowStep(index);
+        return true;
     }
 
     // Whether every shown same-origin iframe (a plugin's page) has loaded
@@ -2200,6 +2234,8 @@
         findScreenMenus,
         screenItemPoint,
         framesReady,
+        wizardSteps,
+        showWizardStep,
         clickSection,
         markSectionMenu,
         preparePopover,

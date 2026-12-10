@@ -679,6 +679,7 @@ const MAX_SCREENS = 60;
 async function captureScreens(cdp, doc, found, raster, onProgress) {
     const api = 'window.__layoutToFigma';
     const out = [];
+    const stepSets = [];
     let n = 0;
     let budget = MAX_SCREENS;
     for (const st of found.filter((s) => s.kind === 'tabs')) {
@@ -751,6 +752,16 @@ async function captureScreens(cdp, doc, found, raster, onProgress) {
                             node,
                         });
                         opened.push({ here, label });
+                        // A wizard: every step and its completion page
+                        const steps = await captureWizardSteps(
+                            cdp,
+                            doc,
+                            `w${n++}`,
+                            raster,
+                            [...names, label],
+                            onProgress,
+                        );
+                        if (steps) stepSets.push(steps);
                     }
                     if (options.length)
                         out.push({
@@ -769,7 +780,56 @@ async function captureScreens(cdp, doc, found, raster, onProgress) {
         await cdp.evaluate(`${api}.clickTab(${key}, ${original})`);
         await settle(cdp);
     }
-    return out;
+    return out.concat(stepSets);
+}
+
+// The wizard on screen, shown at each step through the app's own hook
+// (gSender's WizardContainer), so steps that need machine work first are
+// captured too. Only the wizard's area: a full screen per step would be
+// too much for Figma. Leaves the wizard at its last page; the caller
+// reopens the tab before going on.
+async function captureWizardSteps(cdp, doc, key, raster, names, onProgress) {
+    const api = 'window.__layoutToFigma';
+    const titles = await cdp.evaluate(`${api}.wizardSteps()`);
+    if (!Array.isArray(titles) || titles.length < 2) return null;
+    const options = [];
+    for (const [i, title] of titles.entries()) {
+        onProgress(`${names.join(' › ')} › ${title}`);
+        if (!(await cdp.evaluate(`${api}.showWizardStep(${i})`))) break;
+        await settle(cdp);
+        // A step that can't render without what the steps before it set up
+        // takes the wizard (or the app) down; say so rather than go blank.
+        if (!(await cdp.evaluate(`${api}.wizardSteps()`))) {
+            console.warn(
+                `\n! ${names.join(' › ')}: the wizard closed at step ${i + 1} (${title}); its later steps aren't captured.`,
+            );
+            break;
+        }
+        if (!(await cdp.evaluate(`${api}.framesReady()`)))
+            await retry(() => cdp.evaluate(`${api}.framesReady()`), 8000, 250);
+        const node = await captureSubtree(
+            cdp,
+            doc,
+            '[data-figma-steps]',
+            `${key}x${i}n`,
+            raster,
+            true,
+        );
+        if (node)
+            options.push({
+                value: `${i + 1} ${title}`,
+                selected: !options.length,
+                node,
+            });
+    }
+    if (options.length < 2) return null;
+    return {
+        key,
+        kind: 'tabs',
+        name: `${names.join(' › ')} — steps`,
+        property: 'Step',
+        options,
+    };
 }
 
 // For file names that sort by when they were captured: 20261116-143005

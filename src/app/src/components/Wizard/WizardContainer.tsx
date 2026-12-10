@@ -4,7 +4,7 @@
 /** biome-ignore-all lint/a11y/noSvgWithoutTitle: <> */
 import { translateKey, useAppTranslation } from 'app/i18n';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Button from '../Button';
 import { useDefaultContext } from './DefaultContext';
 import ProgressBar from './ProgressBar';
@@ -36,7 +36,42 @@ export function WizardContainer({ subWizard, onWizardExit }: Props) {
     const isCurrentStepComplete = completedSteps.has(currentStepIndex);
     const isSingleStep = subWizard.steps.length === 1;
 
+    // The Figma capture (tools/figma-layout) shows each step and the
+    // completion page through `figmaShowStep` on the wizard's element,
+    // without the machine work that unlocks Next. It moves as Next and
+    // Previous do, telling the wizard's context (which may keep its own step,
+    // as Squaring does) one step at a time. A step it opens isn't skipped
+    // for being already done.
+    const figmaPreview = useRef(false);
+    const figmaNav = useRef({ onNext, reset, stepIndex: currentStepIndex });
+    figmaNav.current = { onNext, reset, stepIndex: currentStepIndex };
+    const figmaSteps = useCallback(
+        (el: HTMLDivElement | null) => {
+            if (!el) return;
+            (el as any).figmaShowStep = (index: number) => {
+                figmaPreview.current = true;
+                const last = subWizard.steps.length - 1;
+                const target = Math.min(index, last);
+                const nav = figmaNav.current;
+                if (target < nav.stepIndex) {
+                    nav.reset?.();
+                    for (let i = 0; i < target; i++) nav.onNext?.();
+                } else {
+                    for (let i = nav.stepIndex; i < target; i++) nav.onNext?.();
+                }
+                setShowCompletion(index > last);
+                setCurrentStepIndex(target);
+            };
+        },
+        [subWizard.steps.length],
+    );
+    const figmaStepTitles = JSON.stringify([
+        ...subWizard.steps.map((s) => translateKey(s.title)),
+        ...(subWizard.completionPage ? [t('common:wizard.complete')] : []),
+    ]);
+
     useEffect(() => {
+        if (figmaPreview.current) return;
         if (!currentStep.autoComplete?.()) return;
 
         const newCompletedSteps = new Set(completedSteps).add(currentStepIndex);
@@ -121,7 +156,11 @@ export function WizardContainer({ subWizard, onWizardExit }: Props) {
     const CompletionComponent = subWizard.completionPage;
 
     return (
-        <div className="fixed-content-area min-h-0 bg-gray-50 dark:bg-surface-base flex flex-col">
+        <div
+            className="fixed-content-area min-h-0 bg-gray-50 dark:bg-surface-base flex flex-col"
+            ref={figmaSteps}
+            data-figma-steps={figmaStepTitles}
+        >
             {isSingleStep ? (
                 <div className="bg-white dark:bg-surface-raised border-b border-gray-200 px-4 py-2 flex items-center justify-between">
                     <span className="text-sm font-medium text-gray-700 dark:text-content-secondary">
