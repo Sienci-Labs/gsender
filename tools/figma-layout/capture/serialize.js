@@ -1756,8 +1756,10 @@
             }))
             .filter((m) => m.items.length > 0);
     }
-    // Where to click to open an item, or null if something covers it.
-    function screenItemPoint(menuIndex, itemIndex) {
+    // Where to click to open an item, or null if something covers it, and
+    // the item's box relative to the tab group `key` (for the playground's
+    // link from it).
+    function screenItemPoint(menuIndex, itemIndex, key) {
         const menu = screenMenus()[menuIndex];
         const item = menu && screenItems(menu)[itemIndex];
         if (!item) return null;
@@ -1770,7 +1772,9 @@
         // Not a control inside the item (a card's pin button)
         const control = hit.closest('button, a[href], [role="button"], input');
         if (control && control !== item && item.contains(control)) return null;
-        return { x, y };
+        const group = key && document.querySelector(`[data-l2f-state="${key}"]`);
+        const g = group ? group.getBoundingClientRect() : { left: 0, top: 0 };
+        return { x, y, box: { x: r.left - g.left, y: r.top - g.top, w: r.width, h: r.height } };
     }
 
     // A wizard on screen (gSender marks its WizardContainer with
@@ -2050,6 +2054,14 @@
             .querySelectorAll('[data-l2f-raster]')
             .forEach((e) => e.removeAttribute('data-l2f-raster'));
         const shownHeight = el.getBoundingClientRect().height;
+        // A group that is the whole screen (the pendant's views) is kept
+        // as the screen shows it: opening its scroll areas would push what
+        // sits below them (the nav bar) off the screen.
+        const box = el.getBoundingClientRect();
+        const wholeScreen =
+            box.width >= document.documentElement.clientWidth - 1 &&
+            box.height >= window.innerHeight - 1;
+        if (wholeScreen) options = { ...options, expand: false };
         // The page around it may grow too; a scrollbar appearing would
         // narrow it and change how text wraps.
         if (options.expand) {

@@ -1567,7 +1567,35 @@ function ownLayers(root) {
     return out;
 }
 
-// Each tab of each variant changes to that tab's variant on click.
+// The layer to put a click on for a label: the label's button, climbing
+// from the text while the box stays button-sized and holds no other label
+// (`others`), so a nav button is wired rather than its caption or the bar.
+function clickTarget(text, comp, others = []) {
+    let target = text;
+    for (let p = text.parent; p && p !== comp && p.type === 'FRAME'; p = p.parent) {
+        if (p.height >= 120 || p.width >= comp.width * 0.9) break;
+        if (others.some((o) => o !== text && isInside(o, p))) break;
+        target = p;
+    }
+    return target;
+}
+
+function isInside(node, ancestor) {
+    for (let p = node.parent; p; p = p.parent) if (p === ancestor) return true;
+    return false;
+}
+
+function hasAncestorNamed(node, name, stop) {
+    const want = String(name).toLowerCase();
+    for (let p = node.parent; p && p !== stop; p = p.parent)
+        if (String(p.name).toLowerCase().includes(want)) return true;
+    return false;
+}
+
+// Each tab of each variant changes to that tab's variant on click. Screens
+// the capture opened from a tab (a tool, a wizard, a wizard's steps) are
+// variants too: the layer clicked to reach one (`via`) goes there, and its
+// Back / Exit / Next / Previous buttons (`links`) go on.
 async function wireTabs(tabs) {
     const { st, components } = tabs;
     const byValue = {};
@@ -1575,7 +1603,16 @@ async function wireTabs(tabs) {
     const norm = (t) => String(t).trim().toLowerCase();
     st.options.forEach((o, i) => (byValue[norm(o.value)] = components[i]));
     let wired = 0;
-    const labels = new Set(Object.keys(byValue));
+    const set = async (target, to, what) => {
+        try {
+            await target.setReactionsAsync(click([changeTo(to)]));
+            wired++;
+        } catch (e) {
+            console.warn(`${what} not wired`, e);
+        }
+    };
+    // The labels on the tab strip: options that are tabs, not screens.
+    const labels = new Set(st.options.filter((o) => !o.via && !o.links).map((o) => norm(o.value)));
     for (const comp of components) {
         if (!comp) continue;
         const layers = ownLayers(comp);
@@ -1583,22 +1620,17 @@ async function wireTabs(tabs) {
         for (const label of labels) {
             const to = byValue[label];
             if (!to || to === comp) continue;
-            // The tab strip is above the panel, so the topmost label is the tab.
             const texts = labelled
                 .filter((n) => norm(n.characters) === label)
                 .map((n) => ({ n, b: boxIn(n, comp) }))
-                .filter((t) => t.b)
-                .sort((a, b) => a.b.y - b.b.y);
-            if (!texts.length) continue;
-            const text = texts[0].n;
-            const p = text.parent;
-            const target = p && p !== comp && p.type === 'FRAME' && p.height < 80 ? p : text;
-            try {
-                await target.setReactionsAsync(click([changeTo(to)]));
-                wired++;
-            } catch (e) {
-                console.warn('tab not wired', label, e);
-            }
+                .filter((t) => t.b);
+            // On the strip itself (its frame is named after the tab list),
+            // not a heading that says the same ("Tools" over the tool list);
+            // otherwise the strip is above the panel, so the topmost label.
+            const onStrip = texts.filter((t) => hasAncestorNamed(t.n, st.name, comp));
+            const pick = (onStrip.length ? onStrip : texts).sort((a, b) => a.b.y - b.b.y);
+            if (!pick.length) continue;
+            await set(clickTarget(pick[0].n, comp, labelled), to, `tab ${label}`);
         }
         // A strip too narrow for every tab has scroll arrows; they step to
         // the next or previous tab, so the hidden ones can be reached.
@@ -1611,12 +1643,30 @@ async function wireTabs(tabs) {
             if (!to) continue;
             const arrow = layers.find((n) => n.type === 'FRAME' && pattern.test(n.name));
             if (!arrow || arrow.reactions.length) continue;
-            try {
-                await arrow.setReactionsAsync(click([changeTo(to)]));
-                wired++;
-            } catch (e) {
-                console.warn('tab arrow not wired', e);
+            await set(arrow, to, 'tab arrow');
+        }
+    }
+    for (const [i, o] of st.options.entries()) {
+        const comp = components[i];
+        if (!comp) continue;
+        const from = o.via && byValue[norm(o.via.from)];
+        if (from && from !== comp && o.via.at) {
+            const boxes = [];
+            for (const n of ownLayers(from)) {
+                if (!('setReactionsAsync' in n)) continue;
+                const b = boxIn(n, from);
+                if (b && b.w > 0 && b.h > 0) boxes.push({ n, b });
             }
+            const trigger = triggerLayer(from, o.via.at, boxes);
+            if (trigger) await set(trigger, comp, `${o.value} link`);
+        }
+        if (!o.links) continue;
+        const texts = ownLayers(comp).filter((n) => n.type === 'TEXT');
+        for (const link of o.links) {
+            const to = byValue[norm(link.to)];
+            if (!to || to === comp) continue;
+            const text = texts.find((n) => norm(n.characters) === norm(link.text));
+            if (text) await set(clickTarget(text, comp), to, `${link.text} in ${o.value}`);
         }
     }
     return wired;

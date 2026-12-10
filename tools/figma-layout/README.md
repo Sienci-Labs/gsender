@@ -214,23 +214,23 @@ is a tab strip, so a batch capture clicks through Carve, Tools and Config and
 the plugin builds them as one component with a Tab property.
 
 It also opens what those tabs lead to. Any menu the app marks with
-`data-figma-screen-menu="<property>"` (the pendant's tool cards, the
-accessory installer's wizards, a wizard's configurations) has each item
-opened and the screen it shows captured, three levels deep: every tool,
-every accessory wizard, and the first step of each wizard configuration.
-Each menu becomes its own component set beside the screen, named by the way
-there (`Tools › Accessory Installation`) with a property per item
-(`Wizard=Sienci ATC`). Items are named by `data-figma-screen-item`, else
-their title. With `--modes` this happens in the first state only, with the
-machine counted as homed so wizards that need homing open; `--no-screens`
-skips it.
+`data-figma-screen-menu` (the pendant's tool cards, the accessory
+installer's wizards, a wizard's configurations) has each item opened, three
+levels deep, and every step of a wizard among them is shown too, with its
+completion page. gSender's wizard marks itself with `data-figma-steps` and
+offers the capture a way to show any step directly, so none of the machine
+work that normally unlocks Next happens.
 
-Every step of each wizard is captured too, with its completion page, as a
-`… — steps` component set with a `Step` property. Steps normally unlock one
-by one as the machine work is done; gSender's wizard marks itself with
-`data-figma-steps` and offers the capture a way to show any step directly,
-so none of that work happens. Only the wizard's area is captured per step,
-not the whole screen. Screens behind other buttons still need live mode.
+Each of these is the whole screen, so it becomes another variant of the
+nav bar's component (`Tab=Tools › Accessory Installation › Sienci ATC`),
+and the playground goes there: in Present mode a tool card opens its tool,
+Back and Exit return, Next and Previous step through a wizard, and the nav
+bar works on every one. Items are named by `data-figma-screen-item`, else
+their title. A tab group that is the whole screen is captured as the device
+shows it, scroll areas and all, so the nav bar stays at the bottom. With
+`--modes` this happens in the first state only, with the machine counted as
+homed so wizards that need homing open; `--no-screens` skips it. Screens
+behind other buttons still need live mode.
 
 Tab groups are keyed by name (`t-pendant-views`), so a group that is on
 screen in several machine states is matched up and built once, even where

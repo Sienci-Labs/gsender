@@ -471,9 +471,7 @@ async function serializeNow(
                 await settle(cdp);
             }
             try {
-                doc.states.push(
-                    ...(await captureScreens(cdp, doc, found, raster, onProgress)),
-                );
+                await captureScreens(cdp, doc, found, raster, onProgress, doc.states);
             } finally {
                 if (screensTeardown) {
                     await cdp.evaluate(screensTeardown);
@@ -667,169 +665,156 @@ async function captureStates(cdp, doc, found, raster, onProgress) {
 }
 
 // Screens a tab's menus open (data-figma-screen-menu: the pendant's tool
-// cards, the accessory wizards), and the menus those screens hold, down to
-// SCREEN_DEPTH. Each menu becomes a tab-like state whose options are the
-// whole tab group as each item leaves it; it has no node in the screen to
-// swap, so the plugin builds it as a component set beside it. Nothing is
-// navigated back: the tab is left and reopened, which remounts it, and the
-// clicks so far are replayed.
+// cards, the accessory wizards), the menus those screens hold, down to
+// SCREEN_DEPTH, and every step of a wizard among them. Each is the whole tab
+// group as it then shows, so it joins the tab group's own variants
+// ("Tools › Surfacing") and the playground can go there: `via` is the
+// variant and the box clicked to reach it, `links` the buttons that lead on
+// (Back, Exit, Next, Previous) by their text. Nothing is navigated back: the
+// tab is left and reopened, which remounts it, and the clicks replayed.
 const SCREEN_DEPTH = 3;
-const MAX_SCREENS = 60;
+const MAX_SCREENS = 120;
 
-async function captureScreens(cdp, doc, found, raster, onProgress) {
+// Buttons that leave a screen: gSender's tool host "Back" goes to the tool
+// list (the tab); a wizard's "Back to …" and "Exit" to the screen before.
+const leaveLinks = (tab, parent) => [
+    { text: 'Back', to: tab },
+    { text: 'Back to Tools', to: parent },
+    { text: 'Back to Wizards', to: parent },
+    { text: 'Exit', to: parent },
+];
+
+async function captureScreens(cdp, doc, found, raster, onProgress, states) {
     const api = 'window.__layoutToFigma';
-    const out = [];
-    const stepSets = [];
     let n = 0;
     let budget = MAX_SCREENS;
     for (const st of found.filter((s) => s.kind === 'tabs')) {
-        if (st.tabs.length < 2) continue;
+        const target = states.find((s) => s.kind === 'tabs' && s.key === st.key);
+        if (!target || st.tabs.length < 2) continue;
         const original = Math.max(
             0,
             st.tabs.findIndex((t) => t.selected),
         );
         const key = JSON.stringify(st.key);
         const group = `[data-l2f-state="${st.key}"]`;
+        const capture = () =>
+            captureSubtree(cdp, doc, group, `${st.key}-${n++}n`, raster, true);
         for (let i = 0; i < st.tabs.length; i++) {
-            const tab = st.tabs[i].label;
+            const tab = target.options[i] ? target.options[i].value : st.tabs[i].label;
             // Leaving the tab unmounts what it opened; coming back starts
-            // it fresh. Then replay the clicks that led to this menu.
+            // it fresh. Then replay the clicks that led to this menu, and
+            // return where the last one landed, relative to the group.
             const reopen = async (path) => {
-                await cdp.evaluate(
-                    `${api}.clickTab(${key}, ${i === 0 ? 1 : 0})`,
-                );
+                await cdp.evaluate(`${api}.clickTab(${key}, ${i === 0 ? 1 : 0})`);
                 await settle(cdp);
                 await cdp.evaluate(`${api}.clickTab(${key}, ${i})`);
                 await settle(cdp);
+                let box = null;
                 for (const step of path) {
                     const at = await retry(() =>
                         cdp.evaluate(
-                            `${api}.screenItemPoint(${step.menu}, ${step.item})`,
+                            `${api}.screenItemPoint(${step.menu}, ${step.item}, ${key})`,
                         ),
                     );
-                    if (!at) return false;
+                    if (!at) return null;
+                    box = at.box;
                     await click(cdp, at);
                     await settle(cdp);
                 }
                 // A plugin's page loads in an iframe after the click settles
                 if (!(await cdp.evaluate(`${api}.framesReady()`))) {
-                    await retry(
-                        () => cdp.evaluate(`${api}.framesReady()`),
-                        8000,
-                        250,
-                    );
+                    await retry(() => cdp.evaluate(`${api}.framesReady()`), 8000, 250);
                     await sleep(500);
                     await settle(cdp);
                 }
-                return true;
+                return { box };
             };
-            const walk = async (path, names) => {
+            const walk = async (path, names, parent) => {
                 if (path.length >= SCREEN_DEPTH || budget <= 0) return;
                 if (!(await reopen(path))) return;
                 const menus = await cdp.evaluate(`${api}.findScreenMenus()`);
                 for (const [m, menu] of menus.entries()) {
-                    const stKey = `d${n++}`;
-                    const options = [];
                     const opened = [];
                     for (const [j, label] of menu.items.entries()) {
                         if (budget <= 0) break;
                         const here = path.concat({ menu: m, item: j });
-                        onProgress(`${[...names, label].join(' › ')}`);
-                        if (!(await reopen(here))) continue;
-                        const node = await captureSubtree(
-                            cdp,
-                            doc,
-                            group,
-                            `${stKey}x${j}n`,
-                            raster,
-                            true,
-                        );
+                        const value = [...names, label].join(' › ');
+                        onProgress(value);
+                        const landed = await reopen(here);
+                        if (!landed) continue;
+                        const node = await capture();
                         if (!node) continue;
                         budget--;
-                        options.push({
-                            value: label,
-                            selected: !options.length,
+                        const option = {
+                            value,
+                            selected: false,
                             node,
-                        });
-                        opened.push({ here, label });
-                        // A wizard: every step and its completion page
-                        const steps = await captureWizardSteps(
-                            cdp,
-                            doc,
-                            `w${n++}`,
-                            raster,
-                            [...names, label],
+                            via: { from: parent, at: landed.box },
+                            links: leaveLinks(tab, parent),
+                        };
+                        target.options.push(option);
+                        opened.push({ here, label, value });
+                        await captureWizardSteps(cdp, option, {
+                            capture,
+                            tab,
+                            parent,
                             onProgress,
-                        );
-                        if (steps) stepSets.push(steps);
-                    }
-                    if (options.length)
-                        out.push({
-                            key: stKey,
-                            kind: 'tabs',
-                            name: names.join(' › '),
-                            property: menu.name,
-                            options,
+                            add: (o) => {
+                                budget--;
+                                target.options.push(o);
+                            },
                         });
-                    for (const { here, label } of opened)
-                        await walk(here, [...names, label]);
+                    }
+                    for (const { here, label, value } of opened)
+                        await walk(here, [...names, label], value);
                 }
             };
-            await walk([], [tab]);
+            await walk([], [tab], tab);
         }
         await cdp.evaluate(`${api}.clickTab(${key}, ${original})`);
         await settle(cdp);
     }
-    return out.concat(stepSets);
 }
 
-// The wizard on screen, shown at each step through the app's own hook
-// (gSender's WizardContainer), so steps that need machine work first are
-// captured too. Only the wizard's area: a full screen per step would be
-// too much for Figma. Leaves the wizard at its last page; the caller
-// reopens the tab before going on.
-async function captureWizardSteps(cdp, doc, key, raster, names, onProgress) {
+// The wizard on screen (gSender's WizardContainer), shown at each step
+// through the app's own hook, so steps that need machine work first are
+// captured too. The screen it opened on is step 1; Next and Previous link
+// the steps. Leaves the wizard at its last page; the caller reopens the tab
+// before going on.
+async function captureWizardSteps(cdp, first, { capture, tab, parent, onProgress, add }) {
     const api = 'window.__layoutToFigma';
     const titles = await cdp.evaluate(`${api}.wizardSteps()`);
-    if (!Array.isArray(titles) || titles.length < 2) return null;
-    const options = [];
-    for (const [i, title] of titles.entries()) {
-        onProgress(`${names.join(' › ')} › ${title}`);
+    if (!Array.isArray(titles) || titles.length < 2) return;
+    const values = titles.map((title, i) =>
+        i === 0 ? first.value : `${first.value} › ${i + 1} ${title}`,
+    );
+    let previous = first;
+    for (let i = 1; i < titles.length; i++) {
+        onProgress(values[i]);
         if (!(await cdp.evaluate(`${api}.showWizardStep(${i})`))) break;
         await settle(cdp);
         // A step that can't render without what the steps before it set up
         // takes the wizard (or the app) down; say so rather than go blank.
         if (!(await cdp.evaluate(`${api}.wizardSteps()`))) {
             console.warn(
-                `\n! ${names.join(' › ')}: the wizard closed at step ${i + 1} (${title}); its later steps aren't captured.`,
+                `\n! ${first.value}: the wizard closed at step ${i + 1} (${titles[i]}); its later steps aren't captured.`,
             );
             break;
         }
         if (!(await cdp.evaluate(`${api}.framesReady()`)))
             await retry(() => cdp.evaluate(`${api}.framesReady()`), 8000, 250);
-        const node = await captureSubtree(
-            cdp,
-            doc,
-            '[data-figma-steps]',
-            `${key}x${i}n`,
-            raster,
-            true,
-        );
-        if (node)
-            options.push({
-                value: `${i + 1} ${title}`,
-                selected: !options.length,
-                node,
-            });
+        const node = await capture();
+        if (!node) break;
+        previous.links.push({ text: 'Next', to: values[i] });
+        const option = {
+            value: values[i],
+            selected: false,
+            node,
+            links: [{ text: 'Previous', to: previous.value }, ...leaveLinks(tab, parent)],
+        };
+        add(option);
+        previous = option;
     }
-    if (options.length < 2) return null;
-    return {
-        key,
-        kind: 'tabs',
-        name: `${names.join(' › ')} — steps`,
-        property: 'Step',
-        options,
-    };
 }
 
 // For file names that sort by when they were captured: 20261116-143005
