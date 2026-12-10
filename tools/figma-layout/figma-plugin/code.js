@@ -1585,6 +1585,17 @@ function isInside(node, ancestor) {
     return false;
 }
 
+// Whether a frame around `text`, short of the whole variant, also holds a
+// different tab's label: the text is on the tab strip.
+function withOtherLabels(text, comp, labelled, norm) {
+    const own = norm(text.characters);
+    for (let p = text.parent; p && p !== comp; p = p.parent) {
+        if (p.width >= comp.width && p.height >= comp.height * 0.5) break;
+        if (labelled.some((o) => o !== text && norm(o.characters) !== own && isInside(o, p))) return true;
+    }
+    return false;
+}
+
 function hasAncestorNamed(node, name, stop) {
     const want = String(name).toLowerCase();
     for (let p = node.parent; p && p !== stop; p = p.parent)
@@ -1624,10 +1635,14 @@ async function wireTabs(tabs) {
                 .filter((n) => norm(n.characters) === label)
                 .map((n) => ({ n, b: boxIn(n, comp) }))
                 .filter((t) => t.b);
-            // On the strip itself (its frame is named after the tab list),
-            // not a heading that says the same ("Tools" over the tool list);
-            // otherwise the strip is above the panel, so the topmost label.
-            const onStrip = texts.filter((t) => hasAncestorNamed(t.n, st.name, comp));
+            // On the strip itself, not a heading or another tab list that
+            // says the same ("Tools" over the tool list, the Carve screen's
+            // own Tools tab): the strip holds the other tabs' labels too, or
+            // is named after the tab list. Otherwise the strip is above the
+            // panel, so the topmost label.
+            const onStrip = texts.filter(
+                (t) => withOtherLabels(t.n, comp, labelled, norm) || hasAncestorNamed(t.n, st.name, comp),
+            );
             const pick = (onStrip.length ? onStrip : texts).sort((a, b) => a.b.y - b.b.y);
             if (!pick.length) continue;
             await set(clickTarget(pick[0].n, comp, labelled), to, `tab ${label}`);
@@ -1921,7 +1936,9 @@ async function builtFrom(frame) {
             const components = info.values.map((v) =>
                 variants.find((c) => variantProps(c)[info.property] === v),
             );
-            built.tabs.push({ st: { options: info.values.map((value) => ({ value })) }, set: n, components });
+            const extra = info.options || [];
+            const options = info.values.map((value, i) => ({ value, ...(extra[i] || {}) }));
+            built.tabs.push({ st: { name: info.name || n.name, options }, set: n, components });
         } else if (n.type === 'COMPONENT') {
             try {
                 const info = JSON.parse(n.getPluginData('popover') || 'null');
@@ -2564,9 +2581,20 @@ async function buildStates(states, frame, state) {
         }
         set = figma.combineAsVariants(components, section);
         set.name = st.name;
+        // What wireTabs needs, kept for when the screen is wired again from
+        // the file (the machine-state playground is): the group's name and
+        // each screen's way in and out.
         set.setPluginData(
             'tabs',
-            JSON.stringify({ property: st.property, values: st.options.map((o) => variantValue(o.value)) }),
+            JSON.stringify({
+                property: st.property,
+                name: st.name,
+                values: st.options.map((o) => variantValue(o.value)),
+                options: st.options.map((o) => ({
+                    via: o.via && { from: variantValue(o.via.from), at: o.via.at },
+                    links: o.links && o.links.map((l) => ({ text: l.text, to: variantValue(l.to) })),
+                })),
+            }),
         );
         state.built.tabs.push({ st, set, components });
         set.layoutMode = 'VERTICAL';
