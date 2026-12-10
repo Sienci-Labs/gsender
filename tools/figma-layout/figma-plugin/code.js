@@ -2547,6 +2547,59 @@ const STATE_GAP = 80;
 // gets an instance of the selected tab in place of the static copy, so the
 // tab can be switched from the instance's properties. Popovers, menus and
 // dialogs become components laid out beside the screen.
+// Puts an instance of the group's open variant where its static copy
+// (`original`) was, clipped and placed as the app showed it.
+function swapForInstance(original, st, components, state) {
+    const selected = st.options.findIndex((o) => o.selected);
+    if (original && original.parent && selected >= 0 && components[selected]) {
+        const inst = components[selected].createInstance();
+        const parent = original.parent;
+        const absolute = original.layoutPositioning === 'ABSOLUTE';
+        const { grown, shownHeight } = st.options[selected].node;
+        // Variants hold the panel's full scrolled content; the screen
+        // shows only what fit, so clip the instance to that height.
+        let view = inst;
+        if (shownHeight && inst.height > shownHeight + 0.5) {
+            view = figma.createFrame();
+            view.name = original.name;
+            view.fills = [];
+            view.clipsContent = true;
+            // The panel scrolled in the app, so it scrolls in Present mode.
+            view.overflowDirection = 'VERTICAL';
+            view.resize(inst.width, shownHeight);
+            view.appendChild(inst);
+            inst.x = 0;
+            inst.y = 0;
+        }
+        let placed = view;
+        if (grown && parent.layoutMode && parent.layoutMode !== 'NONE' &&
+            !absolute) {
+            // The component covers more than the panel it replaces (its
+            // tab strip hangs outside); hold it in a box the panel's size
+            // so the auto layout around it doesn't move.
+            placed = figma.createFrame();
+            placed.name = original.name;
+            placed.fills = [];
+            placed.clipsContent = false;
+            placed.resize(original.width, original.height);
+            placed.layoutAlign = original.layoutAlign;
+            placed.layoutGrow = original.layoutGrow;
+            placed.appendChild(view);
+            view.x = -grown.x;
+            view.y = -grown.y;
+        }
+        parent.insertChild(parent.children.indexOf(original), placed);
+        if (absolute) placed.layoutPositioning = 'ABSOLUTE';
+        if (placed === view) {
+            view.x = original.x - (grown ? grown.x : 0);
+            view.y = original.y - (grown ? grown.y : 0);
+        }
+        original.remove();
+        // A scrolling list a section menu can jump through.
+        if (view !== inst) (state.scrollViews = state.scrollViews || []).push({ placed, view, inst });
+    }
+}
+
 async function buildStates(states, frame, state) {
     const section = figma.createSection();
     section.name = `${frame.name} — tabs & menus`;
@@ -2560,7 +2613,18 @@ async function buildStates(states, frame, state) {
         width = Math.max(width, node.width);
     };
 
-    for (const tabState of states.filter((s) => s.kind === 'tabs')) {
+    // Tab groups inside another group's variants (the Carve screen's tabs
+    // inside the nav bar's) are built first, so those variants can hold
+    // instances of them rather than static copies.
+    const holds = (node, key) =>
+        !!node && (node.stateKey === key || (node.children || []).some((c) => holds(c, key)));
+    const tabStates = states
+        .filter((s) => s.kind === 'tabs')
+        .map((s, i) => ({ s, i, inner: states.filter((o) => o.kind === 'tabs' && o !== s && (o.options || []).some((x) => holds(x.node, s.key))).length }))
+        .sort((a, b) => b.inner - a.inner || a.i - b.i)
+        .map((e) => e.s);
+    const builtGroups = new Map();
+    for (const tabState of tabStates) {
         let st = tabState;
         const doc = state.doc;
         let components = [];
@@ -2577,8 +2641,15 @@ async function buildStates(states, frame, state) {
         if (!shared) {
         progress(`Building ${st.name} variants…`);
         for (const o of st.options) {
+            const before = { ...state.stateNodes };
             const built = await build(o.node, state);
             applyBackdrop(built, o.node, state);
+            // Groups inside it that are built already: their instances.
+            for (const [key, g] of builtGroups) {
+                if (state.stateNodes[key] !== before[key])
+                    swapForInstance(state.stateNodes[key], g.st, g.components, state);
+                state.stateNodes[key] = before[key];
+            }
             const comp = figma.createComponentFromNode(built);
             comp.name = `${st.property}=${variantValue(o.value)}`;
             components.push(comp);
@@ -2615,55 +2686,8 @@ async function buildStates(states, frame, state) {
         }
 
         // Swap the static copy in the screen for a switchable instance.
-        const original = state.stateNodes[st.key];
-        const selected = st.options.findIndex((o) => o.selected);
-        if (original && original.parent && selected >= 0) {
-            const inst = components[selected].createInstance();
-            const parent = original.parent;
-            const absolute = original.layoutPositioning === 'ABSOLUTE';
-            const { grown, shownHeight } = st.options[selected].node;
-            // Variants hold the panel's full scrolled content; the screen
-            // shows only what fit, so clip the instance to that height.
-            let view = inst;
-            if (shownHeight && inst.height > shownHeight + 0.5) {
-                view = figma.createFrame();
-                view.name = original.name;
-                view.fills = [];
-                view.clipsContent = true;
-                // The panel scrolled in the app, so it scrolls in Present mode.
-                view.overflowDirection = 'VERTICAL';
-                view.resize(inst.width, shownHeight);
-                view.appendChild(inst);
-                inst.x = 0;
-                inst.y = 0;
-            }
-            let placed = view;
-            if (grown && parent.layoutMode && parent.layoutMode !== 'NONE' &&
-                !absolute) {
-                // The component covers more than the panel it replaces (its
-                // tab strip hangs outside); hold it in a box the panel's size
-                // so the auto layout around it doesn't move.
-                placed = figma.createFrame();
-                placed.name = original.name;
-                placed.fills = [];
-                placed.clipsContent = false;
-                placed.resize(original.width, original.height);
-                placed.layoutAlign = original.layoutAlign;
-                placed.layoutGrow = original.layoutGrow;
-                placed.appendChild(view);
-                view.x = -grown.x;
-                view.y = -grown.y;
-            }
-            parent.insertChild(parent.children.indexOf(original), placed);
-            if (absolute) placed.layoutPositioning = 'ABSOLUTE';
-            if (placed === view) {
-                view.x = original.x - (grown ? grown.x : 0);
-                view.y = original.y - (grown ? grown.y : 0);
-            }
-            original.remove();
-            // A scrolling list a section menu can jump through.
-            if (view !== inst) (state.scrollViews = state.scrollViews || []).push({ placed, view, inst });
-        }
+        swapForInstance(state.stateNodes[st.key], st, components, state);
+        builtGroups.set(st.key, { st, components });
     }
 
     for (const st of states.filter((s) => s.kind === 'sections')) await buildSections(st, frame, state, place);
