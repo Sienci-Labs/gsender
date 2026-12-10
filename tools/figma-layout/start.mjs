@@ -203,7 +203,9 @@ async function runCapture(setup) {
 Next, in the Figma desktop app, open a Design file (not FigJam), then:
   1. First time only: press ⌘/ (Ctrl+/ on Windows), run "Import plugin from manifest",
      and choose ${path.join(HERE, 'figma-plugin', 'manifest.json')}
-  2. Press ⌘/ again, run "Layout Importer", and drop in the .json files.${
+  2. Press ⌘/ again, run "Layout Importer", and drop in the .json files.
+     Or run \`yarn figma:serve\` and import them from the plugin's Live panel
+     (it only lists captures while that, yarn figma:ui or yarn figma:live runs).${
       own.storybook
           ? '\n     Each component becomes a component set with a variant per story and control state.'
           : ''

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import appStore from 'app/store';
 import {
     LEGACY,
@@ -64,7 +64,11 @@ const meta = {
 
 export default meta;
 
-const nav = (canvas, name) => canvas.getByRole('button', { name });
+const nav = (canvas, name) =>
+    within(canvas.getByRole('tablist', { name: 'Pendant views' })).getByRole(
+        'tab',
+        { name },
+    );
 
 export const Carve = {
     play: async ({ canvas }) => {

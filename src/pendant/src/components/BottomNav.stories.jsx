@@ -26,7 +26,7 @@ export default meta;
 
 export const Carve = {
     play: async ({ args, canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'Tools' }));
+        await userEvent.click(canvas.getByRole('tab', { name: 'Tools' }));
         await expect(args.onChange).toHaveBeenCalledWith('tools');
     },
 };
@@ -34,17 +34,13 @@ export const Carve = {
 export const Tools = {
     args: { active: 'tools' },
     play: async ({ canvas }) => {
-        await expect(
-            canvas.getByRole('button', { name: 'Tools' }),
-        ).toBeVisible();
+        await expect(canvas.getByRole('tab', { name: 'Tools' })).toBeVisible();
     },
 };
 
 export const Config = {
     args: { active: 'config' },
     play: async ({ canvas }) => {
-        await expect(
-            canvas.getByRole('button', { name: 'Config' }),
-        ).toBeVisible();
+        await expect(canvas.getByRole('tab', { name: 'Config' })).toBeVisible();
     },
 };

@@ -15,12 +15,21 @@ interface BottomNavProps {
 
 export default function BottomNav({ active, onChange }: BottomNavProps) {
     return (
-        <nav className="grid grid-cols-3 h-16 bg-gray-100 border-t border-gray-200 dark:bg-surface-base dark:border-outline shrink-0">
+        // Tab roles so assistive tech, and the Figma capture, treat these as
+        // the pendant's views rather than three unrelated buttons
+        <nav
+            role="tablist"
+            aria-label="Pendant views"
+            className="grid grid-cols-3 h-16 bg-gray-100 border-t border-gray-200 dark:bg-surface-base dark:border-outline shrink-0"
+        >
             {TABS.map(({ id, label, Icon }) => {
                 const isActive = active === id;
                 return (
                     <button
                         key={id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
                         onClick={() => onChange(id)}
                         className={`flex flex-col items-center justify-center gap-1 transition-colors ${
                             isActive

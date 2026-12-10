@@ -113,7 +113,10 @@ export const Disconnected = {
         await waitFor(() =>
             expect(canvas.getByText('Connect to CNC')).toBeVisible(),
         );
-        await expect(canvas.getByRole('tablist')).toBeVisible();
+        // The setup tabs (the bottom nav is a tab strip too)
+        await expect(
+            canvas.getByRole('tab', { name: 'Position' }),
+        ).toBeVisible();
         await expect(canvas.getByText('No file loaded')).toBeVisible();
     },
 };
@@ -158,7 +161,9 @@ export const Running = {
         await expect(
             canvas.getByRole('button', { name: /Pause/ }),
         ).toBeEnabled();
-        await expect(canvas.queryByRole('tablist')).toBeNull();
+        await expect(
+            canvas.queryByRole('tab', { name: 'Position' }),
+        ).toBeNull();
     },
 };
 

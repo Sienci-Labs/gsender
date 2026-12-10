@@ -84,6 +84,7 @@
     "figma:android": "node tools/figma-layout/start.mjs --android",
     "figma:storybook": "node tools/figma-layout/start.mjs --storybook",
     "figma:diff": "node tools/figma-layout/capture/diff.mjs",
+    "figma:serve": "node tools/figma-layout/serve.mjs",
     "figma:sync-plugin": "node tools/figma-layout/sync-plugin.mjs",
     "figma:test": "node --test tools/figma-layout/tests/*.test.mjs",
     "prod": "npm run build-prod && NODE_ENV=production ./bin/gsender",

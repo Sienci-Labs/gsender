@@ -23,6 +23,7 @@ Node 22+ and the Chrome already on your machine.
 | --- | --- |
 | Pick options on a page instead of the command line | `yarn figma:ui` |
 | Capture the main screen | `yarn figma` (`--pendant`, `--android`) |
+| See captures from `yarn figma` in the plugin's Live panel | `yarn figma:serve` (the launcher and live mode do this themselves) |
 | Capture whatever state I put the app in | `yarn figma:live` |
 | Capture every story and its control states | `yarn figma:storybook` |
 | See each screen's buttons and widgets in all their states | **Screens** in `yarn figma:ui` with **Include component states from Storybook** (on by default) |
@@ -208,8 +209,10 @@ yarn figma:live --pendant
 It starts the pendant's dev server (`yarn vite:dev:pendant`, port 5174)
 instead of the desktop renderer, next to the same backend, and opens an
 800×1280 portrait window, the production pendant's size (`-w`/`-h` change
-it). The pendant switches screens in-app rather than by URL, so a batch
-capture records the screen it starts on; use live mode to capture the others.
+it). The pendant switches screens in-app rather than by URL; its bottom nav
+is a tab strip, so a batch capture clicks through Carve, Tools and Config and
+the plugin builds them as one component with a Tab property. Screens opened
+from inside those (a tool, a wizard) still need live mode.
 Connecting to the machine works the same way. Tabs and menus are broken out
 everywhere, since the pendant has no `<main>` area to limit them to.
 

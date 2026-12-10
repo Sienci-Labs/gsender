@@ -108,7 +108,7 @@
         <span class="dot" id="liveDot"></span>
         <b id="liveTitle">Live capture</b>
     </div>
-    <small id="liveHint">Not running. Start <code>yarn figma:ui</code> (or <code>yarn figma:live</code>) to see captures here.</small>
+    <small id="liveHint">Not running. Start <code>yarn figma:ui</code>, or <code>yarn figma:serve</code> after a capture, to see captures here.</small>
     <label style="margin-top: 6px">
         <input type="checkbox" id="autoImport" />
         <span>Import new captures automatically</span>
@@ -1074,7 +1074,7 @@
         } catch (e) {
             $('liveDot').classList.remove('on');
             $('liveHint').innerHTML =
-                'Not running. Start <code>yarn figma:ui</code> (or <code>yarn figma:live</code>) to see captures here.';
+                'Not running. Start <code>yarn figma:ui</code>, or <code>yarn figma:serve</code> after a capture, to see captures here.';
             $('liveList').innerHTML = '';
             seen = null;
             waiting = [];
