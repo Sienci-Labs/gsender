@@ -810,7 +810,13 @@ async function captureWizardSteps(cdp, first, { capture, tab, parent, onProgress
             value: values[i],
             selected: false,
             node,
-            links: [{ text: 'Previous', to: previous.value }, ...leaveLinks(tab, parent)],
+            // A completion page has Exit Wizard and Restart Wizard instead.
+            links: [
+                { text: 'Previous', to: previous.value },
+                { text: 'Exit Wizard', to: parent },
+                { text: 'Restart Wizard', to: first.value },
+                ...leaveLinks(tab, parent),
+            ],
         };
         add(option);
         previous = option;

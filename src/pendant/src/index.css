@@ -358,6 +358,13 @@ input[type="number"] {
     height: calc(100vh - 88px) !important;
     max-height: calc(100vh - 88px) !important;
 }
+/* Tools: a built-in tool (a wizard, the accessory installer) fills the
+   host's body. Sized to the window as on desktop, it ran below the bottom
+   nav, hiding the wizard's Previous / Next footer. */
+.pendant-tool-host .fixed-content-area {
+    height: 100% !important;
+    max-height: 100% !important;
+}
 .pendant-config .fixed-config-area {
     height: calc(100vh - 88px - 115px) !important;
     max-height: calc(100vh - 88px - 115px) !important;

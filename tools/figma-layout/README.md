@@ -226,8 +226,9 @@ nav bar's component (`Tab=Tools › Accessory Installation › Sienci ATC`),
 and the playground goes there: in Present mode a tool card opens its tool,
 Back and Exit return, Next and Previous step through a wizard, and the nav
 bar works on every one. Items are named by `data-figma-screen-item`, else
-their title. A tab group that is the whole screen is captured as the device
-shows it, scroll areas and all, so the nav bar stays at the bottom. With
+their title. A tab group that is the whole screen keeps the device's size, so
+the nav bar stays at the bottom: each scroll area in it keeps its box and
+holds everything it scrolls through, and scrolls in Present mode. With
 `--modes` this happens in the first state only, with the machine counted as
 homed so wizards that need homing open; `--no-screens` skips it. Screens
 behind other buttons still need live mode.

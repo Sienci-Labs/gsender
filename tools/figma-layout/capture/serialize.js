@@ -1204,6 +1204,13 @@
         }
         if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')
             node.clip = true;
+        // A scroll area opened in place (scrollAreasInPlace): it clips and
+        // scrolls in Figma, and holds everything it scrolls through.
+        const scrolls = el.hasAttribute && el.hasAttribute('data-l2f-scroll');
+        if (scrolls) {
+            node.clip = true;
+            node.scroll = true;
+        }
         const clipShape = parseClipPath(cs.clipPath, w, h);
         if (clipShape) node.clipPath = clipShape;
         if (cs.position === 'absolute' || fixed) node.absolute = true;
@@ -1360,7 +1367,9 @@
         }
 
         // Children -----------------------------------------------------------
-        const childCtx = node.clip
+        const childCtx = scrolls
+            ? { ...ctx, clip: ctx.root }
+            : node.clip
             ? {
                   ...ctx,
                   clip: {
@@ -1774,7 +1783,14 @@
         if (control && control !== item && item.contains(control)) return null;
         const group = key && document.querySelector(`[data-l2f-state="${key}"]`);
         const g = group ? group.getBoundingClientRect() : { left: 0, top: 0 };
-        return { x, y, box: { x: r.left - g.left, y: r.top - g.top, w: r.width, h: r.height } };
+        // Where it is with nothing scrolled, as the capture lays it out.
+        let sx = 0;
+        let sy = 0;
+        for (let p = item.parentElement; p && p !== group; p = p.parentElement) {
+            sx += p.scrollLeft;
+            sy += p.scrollTop;
+        }
+        return { x, y, box: { x: r.left - g.left + sx, y: r.top - g.top + sy, w: r.width, h: r.height } };
     }
 
     // A wizard on screen (gSender marks its WizardContainer with
@@ -2038,7 +2054,44 @@
         return count;
     }
 
+    // For a group that is the whole screen: each scroll area keeps its box,
+    // so nothing around it moves (the nav bar stays at the bottom), and lets
+    // its content run out below it, to be captured whole and scrolled in
+    // Figma. Returns how many were opened.
+    function scrollAreasInPlace(root) {
+        const areas = [root, ...root.querySelectorAll('*')].filter((e) => {
+            const s = getComputedStyle(e);
+            return /auto|scroll/.test(s.overflowY) && e.scrollHeight - e.clientHeight > 1;
+        });
+        // Boxes around them that clip would hide the content (and its
+        // screenshots) too; they are unclipped the same way.
+        const clippers = new Set();
+        for (const a of areas)
+            for (let p = a.parentElement; p && root.contains(p); p = p.parentElement)
+                if (getComputedStyle(p).overflowY !== 'visible') clippers.add(p);
+        const all = [...areas, ...clippers];
+        // Measure them all before any changes how the others lay out.
+        const boxes = all.map((e) => e.getBoundingClientRect().height);
+        all.forEach((e, i) => {
+            expandedStyles.push([e, e.style.cssText]);
+            e.scrollTop = 0;
+            for (const [prop, value] of [
+                ['overflow', 'visible'],
+                ['box-sizing', 'border-box'],
+                ['height', `${boxes[i]}px`],
+                ['min-height', `${boxes[i]}px`],
+                ['max-height', `${boxes[i]}px`],
+            ])
+                e.style.setProperty(prop, value, 'important');
+        });
+        areas.forEach((e) => e.setAttribute('data-l2f-scroll', ''));
+        return areas.length;
+    }
+
     function restoreExpanded() {
+        document
+            .querySelectorAll('[data-l2f-scroll]')
+            .forEach((e) => e.removeAttribute('data-l2f-scroll'));
         for (const [e, css] of expandedStyles.reverse()) e.style.cssText = css;
         expandedStyles = [];
     }
@@ -2054,13 +2107,14 @@
             .querySelectorAll('[data-l2f-raster]')
             .forEach((e) => e.removeAttribute('data-l2f-raster'));
         const shownHeight = el.getBoundingClientRect().height;
-        // A group that is the whole screen (the pendant's views) is kept
-        // as the screen shows it: opening its scroll areas would push what
-        // sits below them (the nav bar) off the screen.
+        // A group that is the whole screen (the pendant's views) keeps the
+        // screen's size: growing its scroll areas would push what sits below
+        // them (the nav bar) off the screen, so they are opened in place.
         const box = el.getBoundingClientRect();
         const wholeScreen =
             box.width >= document.documentElement.clientWidth - 1 &&
             box.height >= window.innerHeight - 1;
+        const inPlace = wholeScreen && options.expand && scrollAreasInPlace(el) > 0;
         if (wholeScreen) options = { ...options, expand: false };
         // The page around it may grow too; a scrollbar appearing would
         // narrow it and change how text wraps.
@@ -2069,7 +2123,7 @@
             expandedStyles.push([page, page.style.cssText]);
             page.style.setProperty('overflow', 'hidden', 'important');
         }
-        const expanded = options.expand && expandScrollAreas(el) > 0;
+        const expanded = inPlace || (options.expand && expandScrollAreas(el) > 0);
         const top = el.getBoundingClientRect().top;
         const vw = document.documentElement.clientWidth;
         const vh = window.innerHeight;

@@ -2915,6 +2915,8 @@ async function build(data, state) {
         node.name = data.name || 'frame';
         node.resize(Math.max(0.01, data.w), Math.max(0.01, data.h));
         node.clipsContent = !!data.clip || data.type === 'IMAGE';
+        // A scroll area holding all it scrolls through scrolls in Present mode.
+        if (data.scroll) node.overflowDirection = 'VERTICAL';
         applyBox(node, data, state);
         if (data.classes) node.setPluginData('classes', data.classes);
         if (data.react) node.setPluginData('react', data.react.join(','));
