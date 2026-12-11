@@ -245,6 +245,17 @@ body.reduced-motion * {
         --input: theme("colors.outline.DEFAULT");
         --ring: theme("colors.blue.500");
     }
+
+    /* Paint the light canvas explicitly. Electron's BrowserWindow is created
+       with a dark backgroundColor (WindowManager.js, so the window never
+       flashes white before first paint), and that colour becomes the page
+       canvas wherever html/body are transparent: in light mode every
+       transparent surface (sidebar, nav rail, text on them) showed it through.
+       A browser's canvas is white, which is why this only appeared in the
+       packaged app. Dark mode keeps the window colour, as before. */
+    html:not(.dark) {
+        background-color: #ffffff;
+    }
 }
 
 /* Toast notifications (sonner, wrapped by components/shadcn/Sonner.tsx).
