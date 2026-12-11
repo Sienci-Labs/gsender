@@ -22,6 +22,8 @@ import {
     PopoverTrigger,
     PopoverContent,
 } from 'app/components/shadcn/Popover';
+import { useTranslation } from 'app/i18n/useTranslation';
+import { tr } from 'app/i18n';
 
 export enum ConnectionState {
     DISCONNECTED,
@@ -46,6 +48,7 @@ export interface ConnectionProps {
 export type FirmwareFlavour = 'Grbl' | 'grblHAL' | '';
 
 function Connection(props: ConnectionProps) {
+    const { t } = useTranslation();
     const connectionConfig = new WidgetConfig('connection');
     const posthog = usePostHog();
 
@@ -63,12 +66,6 @@ function Connection(props: ConnectionProps) {
     const [connectionState, setConnectionState] = useState(
         ConnectionState.DISCONNECTED,
     );
-    // attemptAutoConnect runs from closures captured on mount (setTimeout, pubsub),
-    // so it must read the live state from a ref rather than `connectionState`.
-    const connectionStateRef = useRef(connectionState);
-    useEffect(() => {
-        connectionStateRef.current = connectionState;
-    }, [connectionState]);
     const [connectionType, setConnectionType] = useState(
         ConnectionType.DISCONNECTED,
     );
@@ -83,15 +80,11 @@ function Connection(props: ConnectionProps) {
     const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const connectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const isHoveringRef = useRef(false);
-    // Auto-connect runs at most once per app session. The server re-emits
-    // `startup` on every socket (re)connect, which must not reopen the port.
-    const hasAutoConnectedRef = useRef(false);
 
     useEffect(() => {
-        const onSerialPortClose = () => {
+        controller.addListener('serialport:close', () => {
             onControllerDisconnect();
-        };
-        controller.addListener('serialport:close', onSerialPortClose);
+        });
 
         const preferredFirmware = store.get(
             'widgets.connection.controller.type',
@@ -101,25 +94,9 @@ function Connection(props: ConnectionProps) {
 
         refreshPorts();
 
-        // Gate auto-connect on the backend socket being up, not a timer: the
-        // socket is only created after an async signin in App.tsx, and an
-        // open issued before then is silently dropped by controller.openPort.
-        const onStartup = () => {
-            if (hasAutoConnectedRef.current) {
-                return;
-            }
-            hasAutoConnectedRef.current = true;
-            attemptAutoConnect();
-        };
-        controller.addListener('startup', onStartup);
-        // Remount after startup already fired (StrictMode, /remote route).
-        if (controller.socket?.connected) {
-            onStartup();
-        }
+        setTimeout(() => attemptAutoConnect(), 500);
 
         return () => {
-            controller.removeListener('serialport:close', onSerialPortClose);
-            controller.removeListener('startup', onStartup);
             if (closeTimeoutRef.current) {
                 clearTimeout(closeTimeoutRef.current);
             }
@@ -138,14 +115,6 @@ function Connection(props: ConnectionProps) {
             console.error('Connect called with empty port');
         }
 
-        // No backend socket yet: openPort would no-op and leave the UI stuck
-        // on "Connecting..." with no callback ever arriving.
-        if (!controller.socket) {
-            console.error('Connect called before backend socket exists');
-            setConnectionState(ConnectionState.ERROR);
-            return;
-        }
-
         const network = type === ConnectionType.ETHERNET;
         const baud = Number(store.get('widgets.connection.baudrate'));
         const defaultFirmware = store.get('workspace.defaultFirmware', GRBL);
@@ -153,29 +122,22 @@ function Connection(props: ConnectionProps) {
         let ethernetPort = store.get('widgets.connection.ethernetPort', 23);
 
         // workflow - set element to connecting state, attempt to connect, and use callback to update state on end
-        // Update the ref synchronously so a second connect attempt issued before
-        // the next render sees we're already connecting.
-        connectionStateRef.current = ConnectionState.CONNECTING;
         setConnectionState(ConnectionState.CONNECTING);
         setConnectionType(type);
         setIsDropdownOpen(false);
 
         // Safety net: if the backend callback never fires (e.g. silent hang),
-        // reset the UI to ERROR. The server acks once firmware detection has
-        // finished (at most ~5.5s, then the fallback firmware is used); USB
-        // waits past the server's 10s pendingOpen timeout so a slow-but-healthy
-        // open still reports its own result.
+        // reset the UI to ERROR after 15 seconds for network connections.
         if (connectTimeoutRef.current) {
             clearTimeout(connectTimeoutRef.current);
             connectTimeoutRef.current = null;
         }
-        connectTimeoutRef.current = setTimeout(
-            () => {
+        if (type === ConnectionType.ETHERNET) {
+            connectTimeoutRef.current = setTimeout(() => {
                 connectTimeoutRef.current = null;
                 setConnectionState(ConnectionState.ERROR);
-            },
-            type === ConnectionType.ETHERNET ? 8000 : 12000,
-        );
+            }, 6000);
+        }
 
         // Attempt connect with callback
         controller.openPort(
@@ -260,9 +222,8 @@ function Connection(props: ConnectionProps) {
         const port = connectionConfig.get('port', null);
 
         if (
-            connectionStateRef.current !== ConnectionState.DISCONNECTED ||
-            (!autoReconnect && !force) ||
-            !port
+            connectionState !== ConnectionState.DISCONNECTED ||
+            (!autoReconnect && !force)
         ) {
             return;
         }
@@ -330,7 +291,7 @@ function Connection(props: ConnectionProps) {
                 role="button"
                 aria-haspopup="true"
                 aria-expanded={isDropdownOpen}
-                aria-label="Connection menu"
+                aria-label={tr('Connection menu')}
                 tabIndex={0}
             >
                 {connectionState !== ConnectionState.CONNECTED && (
@@ -351,20 +312,20 @@ function Connection(props: ConnectionProps) {
                         />
                         {connectionState === ConnectionState.DISCONNECTED && (
                             <span className="max-sm:hidden portrait:hidden animate-pulse">
-                                Connect to CNC
+                                {t('Connect to CNC')}
                             </span>
                         )}
                         {connectionState === ConnectionState.DISCONNECTED && (
                             <span className="max-sm:hidden landscape:hidden animate-pulse">
-                                Connect
+                                {t('Connect')}
                             </span>
                         )}
                         {connectionState === ConnectionState.CONNECTING && (
-                            <span className="max-sm:hidden">Connecting...</span>
+                            <span className="max-sm:hidden">{t('Connecting...')}</span>
                         )}
                         {connectionState === ConnectionState.ERROR && (
                             <span className="max-sm:hidden">
-                                Unable to connect.
+                                {t('Unable to connect.')}
                             </span>
                         )}
                         {connectionState == ConnectionState.CONNECTED && (

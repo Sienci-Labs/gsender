@@ -28,6 +28,13 @@ import cx from 'classnames';
 
 import Button from 'app/components/Button';
 import Tooltip from '../Tooltip';
+import { tr } from 'app/i18n';
+
+const isUndefined = (value: any) =>
+    value === undefined ||
+    value === null ||
+    value === '' ||
+    String(value) === 'undefined';
 
 export interface RangeSliderProps {
     [key: string]: any;
@@ -66,7 +73,9 @@ const RangeSlider = ({
         <div className="flex flex-row items-center justify-between w-full px-4">
             <span className="w-16 text-left">{title}</span>
             {!disabled && (
-                <span className="min-w-4 text-center text-blue-500">{`${value} ${unitString}`}</span>
+                <span className="min-w-4 text-center text-blue-500">
+                    {`${isUndefined(value) ? tr('undefined') : value} ${unitString}`}
+                </span>
             )}
             <span className="w-12 text-right">{`${percentage[0]}%`}</span>
         </div>
@@ -77,14 +86,14 @@ const RangeSlider = ({
         <div className="flex flex-col items-center gap-2 max-xl:gap-1 justify-center w-full text-gray-900 dark:text-gray-300">
             {textComponent}
             <div className="flex flex-row items-center gap-2 justify-center w-full rounded-md bg-gray-200 dark:bg-dark shadow-inner">
-                <Tooltip content={`Reset override to 100%`}>
+                <Tooltip content={tr('Reset override to 100%')}>
                     <Button
                         type="button"
                         onClick={() => onButtonPress(defaultPercentage)}
                         disabled={disabled}
                         size="sm"
                         icon={<FaUndo />}
-                        aria-label={`Reset ${title} override to 100%`}
+                        aria-label={`${tr('Reset override to 100%')}（${title}）`}
                     />
                 </Tooltip>
                 <Slider
@@ -108,7 +117,7 @@ const RangeSlider = ({
                     disabled={disabled}
                     {...props}
                 ></Slider>
-                <Tooltip content={`Decrease ${title} override by ${step}%`}>
+                <Tooltip content={`${tr('Decrease override')}（${title}）-${step}%`}>
                     <Button
                         type="button"
                         onClick={() => {
@@ -121,10 +130,10 @@ const RangeSlider = ({
                         disabled={disabled}
                         size="sm"
                         icon={<FaMinus />}
-                        aria-label={`Decrease ${title} override`}
+                        aria-label={`${tr('Decrease override')}（${title}）`}
                     />
                 </Tooltip>
-                <Tooltip content={`Increase ${title} override by ${step}%`}>
+                <Tooltip content={`${tr('Increase override')}（${title}）+${step}%`}>
                     <Button
                         type="button"
                         onClick={() => {
@@ -137,7 +146,7 @@ const RangeSlider = ({
                         disabled={disabled}
                         size="sm"
                         icon={<FaPlus />}
-                        aria-label={`Increase ${title} override`}
+                        aria-label={`${tr('Increase override')}（${title}）`}
                     />
                 </Tooltip>
             </div>

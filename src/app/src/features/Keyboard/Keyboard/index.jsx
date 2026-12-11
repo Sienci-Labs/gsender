@@ -63,6 +63,7 @@ import {
     ToggleLeftIcon,
     ToggleRightIcon,
 } from 'lucide-react';
+import { tr } from 'app/i18n';
 
 /**
  * Keybinding settings page
@@ -330,13 +331,13 @@ const Keyboard = () => {
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
 
-            toast.success('Shortcuts exported successfully!', {
+            toast.success(tr('Shortcuts exported successfully!'), {
                 duration: 3000,
                 position: 'bottom-right',
             });
         } catch (error) {
             console.error('Export error:', error);
-            toast.error('Failed to export shortcuts.', {
+            toast.error(tr('Failed to export shortcuts.'), {
                 position: 'bottom-right',
             });
         }
@@ -381,7 +382,7 @@ const Keyboard = () => {
 
                     updateKeybindings(mergedShortcuts, false);
 
-                    toast.success('Shortcuts imported successfully!', {
+                    toast.success(tr('Shortcuts imported successfully!'), {
                         duration: 3000,
                         position: 'bottom-right',
                     });
@@ -445,7 +446,7 @@ const Keyboard = () => {
 
             let printContent = `
                 <div class="header">
-                    <h1>gSender Keyboard Shortcuts</h1>
+                    <h1>{tr('gSender Keyboard Shortcuts')}</h1>
                     <p class="subtitle">Generated on ${new Date().toLocaleDateString()}</p>
                 </div>
             `;
@@ -492,7 +493,7 @@ const Keyboard = () => {
                     <!DOCTYPE html>
                     <html>
                     <head>
-                        <title>Keyboard Shortcuts</title>
+                        <title>{tr('Keyboard Shortcuts')}</title>
                         <style>
                             body {
                                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
@@ -643,13 +644,13 @@ const Keyboard = () => {
                     iframe.contentWindow?.print();
                 };
             } else {
-                toast.error('Unable to create print document.', {
+                toast.error(tr('Unable to create print document.'), {
                     position: 'bottom-right',
                 });
             }
         } catch (error) {
             console.error('Print error:', error);
-            toast.error('Failed to print shortcuts.', {
+            toast.error(tr('Failed to print shortcuts.'), {
                 position: 'bottom-right',
             });
         }
@@ -675,7 +676,7 @@ const Keyboard = () => {
                     <Button
                         onClick={handleImportShortcuts}
                         icon={<DownloadIcon size={16} />}
-                        text="Import"
+                        text={tr('Import')}
                         tooltip={{
                             content: 'Import shortcuts from a file',
                         }}
@@ -683,7 +684,7 @@ const Keyboard = () => {
                     <Button
                         onClick={handleExportShortcuts}
                         icon={<UploadIcon size={16} />}
-                        text="Export"
+                        text={tr('Export')}
                         tooltip={{
                             content: 'Export shortcuts to a file',
                         }}
@@ -694,7 +695,7 @@ const Keyboard = () => {
                         onClick={enableAllShortcuts}
                         disabled={allShortcutsEnabled}
                         icon={<ToggleRightIcon size={16} />}
-                        text="Enable All"
+                        text={tr('Enable All')}
                         tooltip={{
                             content: 'Enable all shortcuts',
                         }}
@@ -703,7 +704,7 @@ const Keyboard = () => {
                         onClick={disableAllShortcuts}
                         disabled={allShortcutsDisabled}
                         icon={<ToggleLeftIcon size={16} />}
-                        text="Disable All"
+                        text={tr('Disable All')}
                         tooltip={{
                             content: 'Disable all shortcuts',
                         }}
@@ -711,7 +712,7 @@ const Keyboard = () => {
                     <Button
                         onClick={handlePrintShortcuts}
                         icon={<PrinterIcon size={16} />}
-                        text="Print"
+                        text={tr('Print')}
                         tooltip={{
                             content: 'Print shortcuts',
                         }}
@@ -726,10 +727,10 @@ const Keyboard = () => {
                 >
                     <DialogContent className="p-6 w-3/4 max-w-[800px]">
                         <DialogHeader>
-                            <DialogTitle>Edit Shortcut</DialogTitle>
+                            <DialogTitle>{tr('Edit Shortcut')}</DialogTitle>
 
                             <DialogDescription>
-                                Update the keybinding for this shortcut
+                                {tr('Update the keybinding for this shortcut')}
                             </DialogDescription>
                         </DialogHeader>
 

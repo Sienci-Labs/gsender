@@ -11,6 +11,7 @@ import {
 
 import { useSquaring } from '../context/SquaringContext';
 import TriangleDiagram from '../components/TriangleDiagram';
+import { tr } from 'app/i18n';
 
 const MarkingStep = () => {
     const {
@@ -44,10 +45,10 @@ const MarkingStep = () => {
             <div className="flex flex-col gap-4">
                 <div className="space-y-1">
                     <h3 className="text-lg font-semibold dark:text-white">
-                        Instructions
+                        {tr('Instructions')}
                     </h3>
                     <p className="text-gray-600 dark:text-white h-20">
-                        {currentSubStepData.description}
+                        {tr(currentSubStepData.description)}
                     </p>
                 </div>
 
@@ -114,7 +115,7 @@ const MarkingStep = () => {
                                             }}
                                             variant={step.buttonVariant}
                                         >
-                                            {step.buttonLabel}
+                                            {tr(step.buttonLabel)}
                                         </Button>
 
                                         <div className="flex items-center gap-2">
@@ -152,7 +153,7 @@ const MarkingStep = () => {
 
             <div className="flex flex-col items-center gap-4">
                 <h3 className="text-lg font-semibold dark:text-white">
-                    Diagram
+                    {tr('Diagram')}
                 </h3>
                 <TriangleDiagram />
             </div>

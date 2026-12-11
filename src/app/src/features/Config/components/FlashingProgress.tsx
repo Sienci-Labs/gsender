@@ -3,6 +3,7 @@ import controller from 'app/lib/controller.ts';
 import _throttle from 'lodash/throttle';
 import cn from 'classnames';
 import { ProgressBar } from 'app/components/ProgressBar';
+import { tr } from 'app/i18n';
 
 interface FlashMessage {
     content: string;
@@ -56,7 +57,7 @@ export function FlashingProgress({ type }: { type: string }) {
         controller.addListener('flash:end', () => {
             addNotification({
                 type: 'Success',
-                content: 'Flash completed, please reconnect to your device.',
+                content: tr('Flash completed, please reconnect to your device.'),
                 timestamp: getTimestamp(),
             });
         });
@@ -92,11 +93,11 @@ export function FlashingProgress({ type }: { type: string }) {
             />
             <div className="border rounded bg-white text-sm">
                 <div className="px-3 py-2 border-b text-gray-600">
-                    Flash log
+                    {tr('Flash log')}
                 </div>
                 <div className="px-3 py-2 h-40 overflow-y-auto">
                     {notifications.length === 0 ? (
-                        <div className="text-gray-500">Waiting for logs...</div>
+                        <div className="text-gray-500">{tr('Waiting for logs...')}</div>
                     ) : (
                         notifications.map((message, index) => {
                             const typeClass = {

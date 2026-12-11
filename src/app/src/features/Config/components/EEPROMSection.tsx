@@ -13,6 +13,7 @@ import { getDatatypeInput } from 'app/features/Config/utils/EEPROM.ts';
 import { EEPROMSettingRow } from 'app/features/Config/components/EEPROMSettingRow.tsx';
 import controller from 'app/lib/controller.ts';
 import { toast } from 'app/lib/toaster';
+import { tr, trf } from 'app/i18n';
 
 export function isEEPROMSettingsSection(s: gSenderEEEPROMSettings): boolean {
     return 'label' in s && 'eeprom' in s;
@@ -56,7 +57,7 @@ export function EEPROMSection({
             return updated;
         });
         controller.command('gcode', [`${setting}=${value}`, '$$']);
-        toast.success(`Restored ${setting} to default value of ${value}`, {
+        toast.success(trf('Restored {p0} to default value of {p1}', { p0: setting, p1: value }), {
             position: 'bottom-right',
         });
     }
@@ -68,7 +69,7 @@ export function EEPROMSection({
                     key={`${e.label}-${index}`}
                     className="w-[95%] m-auto border border-solid border-gray-100 p-4 rounded flex flex-col mt-2"
                 >
-                    {settings.length > 1 && <legend>{e.label}</legend>}
+                    {settings.length > 1 && <legend>{tr(e.label)}</legend>}
                     {e.eeprom.map((eKey, index) => (
                         <EEPROMSettingRow
                             eID={eKey.eId}

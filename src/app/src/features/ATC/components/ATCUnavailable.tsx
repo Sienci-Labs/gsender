@@ -1,4 +1,5 @@
 import { ATCUnavailablePayload } from 'app/features/ATC/definitions';
+import { tr } from 'app/i18n';
 
 export function ATCUnavailable({
     payload,
@@ -14,7 +15,7 @@ export function ATCUnavailable({
             }
         >
             <div>
-                <p className="text-gray-500 text-sm">ATC Unavailable</p>
+                <p className="text-gray-500 text-sm">{tr('ATC Unavailable')}</p>
                 <h1 className="text-xl font-bold dark:text-white">{title}</h1>
             </div>
             <p className="dark:text-white">{message}</p>

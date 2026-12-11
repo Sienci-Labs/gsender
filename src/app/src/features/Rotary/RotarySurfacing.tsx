@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { useDispatch } from 'react-redux';
 import cx from 'classnames';
 
 import { Button } from 'app/components/Button';
@@ -24,7 +23,6 @@ import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import store from 'app/store';
 import { Tooltip } from 'app/components/Tooltip';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
-import { setCurrentVisualizer } from 'app/store/redux/slices/visualizer.slice';
 
 import { RotarySurfacingOptions } from './definitions';
 import { GcodeViewer } from '../Surfacing/components/GcodeViewer';
@@ -32,10 +30,10 @@ import VisualizerPreview from './components/VisualizerPreview';
 import { StockTurningGenerator } from './utils/Generator';
 import InputArea from './components/InputArea';
 import { DEFAULT_VALUES_MM } from './constants';
+import { tr, trf } from 'app/i18n';
 
 const RotarySurfacing = () => {
     const navigate = useNavigate();
-    const dispatch = useDispatch();
     const { units } = useWorkspaceState();
     const [surfacingState, setSurfacingState] =
         useState<RotarySurfacingOptions>(getInitialState());
@@ -110,11 +108,6 @@ const RotarySurfacing = () => {
     const handleLoadToMainVisualizer = async () => {
         const file = new File([gcode], 'gSender_Rotary_Surfacing');
 
-        // set to the primary visualizer here so there's no race condition.
-        // if the file is small, it will load faster than the VisualizerPreview will dismount,
-        // meaning it will load to the secondary and not primary
-        dispatch(setCurrentVisualizer(VISUALIZER_PRIMARY));
-
         await uploadGcodeFileToServer(
             file,
             controller.port,
@@ -137,7 +130,7 @@ const RotarySurfacing = () => {
 
     const shuttleControlEvents = {
         TOGGLE_ROTARY_SURFACING: {
-            title: 'Toggle Rotary Surfacing Display',
+            title: tr('Toggle Rotary Surfacing Display'),
             keys: '',
             cmd: 'TOGGLE_ROTARY_SURFACING',
             preventDefault: false,
@@ -180,14 +173,11 @@ const RotarySurfacing = () => {
                 <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-4 xl:gap-2">
                         <p className="text-sm xl:text-base font-normal text-gray-500 dark:text-gray-300">
-                            Make sure that your tool clears the surface of your
-                            material without running into the limits of your
-                            Z-axis. You should also use the probing feature to
-                            zero your Z-axis to the centerline before surfacing.
+                            {tr('Make sure that your tool clears the surface of your material without running into the limits of your Z-axis. You should also use the probing feature to zero your Z-axis to the centerline before surfacing.')}
                         </p>
-                        <InputArea label="Length">
+                        <InputArea label={tr('Length')}>
                             <Tooltip
-                                content={`Default is ${defaultValue.stockLength} ${units}`}
+                                content={trf('Default is {p0} {p1}', { p0: defaultValue.stockLength, p1: units })}
                             >
                                 <ControlledInput
                                     id="stockLength"
@@ -202,10 +192,10 @@ const RotarySurfacing = () => {
                             </Tooltip>
                         </InputArea>
 
-                        <InputArea label="Start & Final Diameter">
+                        <InputArea label={tr('Start & Final Diameter')}>
                             <div className="grid grid-cols-[3fr_10px_3fr] gap-2 col-span-3">
                                 <Tooltip
-                                    content={`Default is ${defaultValue.startHeight} ${units}`}
+                                    content={trf('Default is {p0} {p1}', { p0: defaultValue.startHeight, p1: units })}
                                 >
                                     <ControlledInput
                                         id="startHeight"
@@ -221,7 +211,7 @@ const RotarySurfacing = () => {
                                     &
                                 </span>
                                 <Tooltip
-                                    content={`Default is ${defaultValue.finalHeight} ${units}`}
+                                    content={trf('Default is {p0} {p1}', { p0: defaultValue.finalHeight, p1: units })}
                                 >
                                     <ControlledInput
                                         id="finalHeight"
@@ -235,9 +225,9 @@ const RotarySurfacing = () => {
                                 </Tooltip>
                             </div>
                         </InputArea>
-                        <InputArea label="Stepdown">
+                        <InputArea label={tr('Stepdown')}>
                             <Tooltip
-                                content={`Default is ${defaultValue.stepdown} ${units}`}
+                                content={trf('Default is {p0} {p1}', { p0: defaultValue.stepdown, p1: units })}
                             >
                                 <ControlledInput
                                     id="stepdown"
@@ -251,9 +241,9 @@ const RotarySurfacing = () => {
                                 />
                             </Tooltip>
                         </InputArea>
-                        <InputArea label="Bit Diameter">
+                        <InputArea label={tr('Bit Diameter')}>
                             <Tooltip
-                                content={`Default is ${defaultValue.bitDiameter} ${units}`}
+                                content={trf('Default is {p0} {p1}', { p0: defaultValue.bitDiameter, p1: units })}
                             >
                                 <ControlledInput
                                     id="bitDiameter"
@@ -267,9 +257,9 @@ const RotarySurfacing = () => {
                                 />
                             </Tooltip>
                         </InputArea>
-                        <InputArea label="Stepover">
+                        <InputArea label={tr('Stepover')}>
                             <Tooltip
-                                content={`Default is ${defaultValue.stepover}%`}
+                                content={trf('Default is {p0}%', { p0: defaultValue.stepover })}
                             >
                                 <ControlledInput
                                     id="stepover"
@@ -283,9 +273,9 @@ const RotarySurfacing = () => {
                                 />
                             </Tooltip>
                         </InputArea>
-                        <InputArea label="Feed Rate">
+                        <InputArea label={tr('Feed Rate')}>
                             <Tooltip
-                                content={`Default is ${defaultValue.feedrate} ${units}/min`}
+                                content={trf('Default is {p0} {p1}/min', { p0: defaultValue.feedrate, p1: units })}
                             >
                                 <ControlledInput
                                     id="feedrate"
@@ -298,9 +288,9 @@ const RotarySurfacing = () => {
                                 />
                             </Tooltip>
                         </InputArea>
-                        <InputArea label="Spindle RPM">
+                        <InputArea label={tr('Spindle RPM')}>
                             <Tooltip
-                                content={`Default is ${defaultValue.spindleRPM} RPM`}
+                                content={trf('Default is {p0} RPM', { p0: defaultValue.spindleRPM })}
                             >
                                 <ControlledInput
                                     id="spindleRPM"
@@ -315,11 +305,11 @@ const RotarySurfacing = () => {
                             </Tooltip>
 
                             <Tooltip
-                                content={`Default is ${defaultValue.shouldDwell ? 'on' : 'off'}`}
+                                content={trf('Default is {p0}', { p0: defaultValue.shouldDwell ? tr('On') : tr('Off') })}
                             >
                                 <div className="flex items-center gap-2 justify-center">
                                     <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 col-span-2">
-                                        Delay
+                                        {tr('Delay')}
                                     </label>
                                     <Switch
                                         checked={surfacingState.shouldDwell}
@@ -334,9 +324,9 @@ const RotarySurfacing = () => {
                             </Tooltip>
                         </InputArea>
 
-                        <InputArea label="Enable Rehoming">
+                        <InputArea label={tr('Enable Rehoming')}>
                             <Tooltip
-                                content={`Default is ${defaultValue.enableRehoming ? 'on' : 'off'}`}
+                                content={trf('Default is {p0}', { p0: defaultValue.enableRehoming ? tr('On') : tr('Off') })}
                             >
                                 <div className="flex items-center gap-2 justify-center">
                                     <Switch
@@ -351,9 +341,7 @@ const RotarySurfacing = () => {
                                 </div>
                             </Tooltip>
                             <div className="flex flex-col gap-2 w-full col-span-2 text-xs xl:text-sm text-gray-500">
-                                Cut faster and cleaner by only rotating one
-                                direction, but you will need to rehome your
-                                A-axis at the end.
+                                {tr('Cut faster and cleaner by only rotating one direction, but you will need to rehome your A-axis at the end.')}
                             </div>
                         </InputArea>
                     </div>
@@ -365,7 +353,7 @@ const RotarySurfacing = () => {
                                     className="w-full"
                                     onClick={() => setTabSwitch(false)}
                                 >
-                                    Visualizer Preview
+                                    {tr('Visualizer Preview')}
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="gcode"
@@ -376,7 +364,9 @@ const RotarySurfacing = () => {
                                     G-Code{' '}
                                     {gcode.length !== 0 ? (
                                         <span className="text-xs text-gray-500">
-                                            ({gcode.split('\n').length} lines)
+                                            {trf('({p0} lines)', {
+                                                p0: gcode.split('\n').length,
+                                            })}
                                         </span>
                                     ) : null}
                                 </TabsTrigger>
@@ -412,13 +402,13 @@ const RotarySurfacing = () => {
                         onClick={handleGenerateGcode}
                         disabled={isDisabled}
                     >
-                        Generate G-Code
+                        {tr('Generate G-Code')}
                     </Button>
                     <Button
                         onClick={handleLoadToMainVisualizer}
                         disabled={!!!gcode || isDisabled}
                     >
-                        Load to Main Visualizer
+                        {tr('Load to Main Visualizer')}
                     </Button>
                 </div>
             </div>

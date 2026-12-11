@@ -47,8 +47,11 @@ import pubsub from 'pubsub-js';
 import ConfirmationDialog from 'app/components/ConfirmationDialog/ConfirmationDialog';
 import { SettingsProvider } from 'app/features/Config/utils/SettingsContext';
 import { Helper } from 'app/features/Helper';
+import { useTranslation } from 'app/i18n/useTranslation';
 
+import { tr } from 'app/i18n';
 const Workspace = () => {
+    const { t } = useTranslation();
     const location = useLocation();
 
     useEffect(() => {
@@ -103,7 +106,7 @@ const Workspace = () => {
 
     const shuttleControlEvents = {
         CONTROLLER_COMMAND_UNLOCK: {
-            title: 'Unlock',
+            title: tr('Unlock'),
             keys: '$',
             cmd: 'CONTROLLER_COMMAND_UNLOCK',
             payload: {
@@ -115,7 +118,7 @@ const Workspace = () => {
             callback: shuttleControlFunctions.CONTROLLER_COMMAND,
         },
         CONTROLLER_COMMAND_RESET: {
-            title: 'Soft reset',
+            title: tr('Soft reset'),
             keys: '%',
             cmd: 'CONTROLLER_COMMAND_RESET',
             payload: {
@@ -127,7 +130,7 @@ const Workspace = () => {
             callback: shuttleControlFunctions.CONTROLLER_COMMAND,
         },
         CONTROLLER_COMMAND_HOMING: {
-            title: 'Home machine',
+            title: tr('Home machine'),
             keys: ['ctrl', 'alt', 'command', 'h'].join('+'),
             cmd: 'CONTROLLER_COMMAND_HOMING',
             payload: {
@@ -139,7 +142,7 @@ const Workspace = () => {
             callback: shuttleControlFunctions.CONTROLLER_COMMAND,
         },
         CONTROLLER_COMMAND_REALTIME_REPORT: {
-            title: 'Realtime report',
+            title: tr('Realtime report'),
             keys: '`',
             cmd: 'CONTROLLER_COMMAND_REALTIME_REPORT',
             payload: {
@@ -152,7 +155,7 @@ const Workspace = () => {
             callback: shuttleControlFunctions.CONTROLLER_COMMAND,
         },
         CONTROLLER_COMMAND_ERROR_CLEAR: {
-            title: 'Clear error',
+            title: tr('Clear error'),
             keys: '*',
             cmd: 'CONTROLLER_COMMAND_ERROR_CLEAR',
             payload: {
@@ -165,7 +168,7 @@ const Workspace = () => {
             callback: shuttleControlFunctions.CONTROLLER_COMMAND,
         },
         CONTROLLER_COMMAND_TOOLCHANGE_ACKNOWLEDGEMENT: {
-            title: 'Acknowledge tool change',
+            title: tr('Acknowledge tool change'),
             keys: ['ctrl', 'alt', 'command', 'a'].join('+'),
             cmd: 'CONTROLLER_COMMAND_TOOLCHANGE_ACKNOWLEDGEMENT',
             payload: {
@@ -178,7 +181,7 @@ const Workspace = () => {
             callback: shuttleControlFunctions.CONTROLLER_COMMAND,
         },
         CONTROLLER_COMMAND_VIRTUAL_STOP_TOGGLE: {
-            title: 'Feed hold',
+            title: tr('Feed hold'),
             keys: ['ctrl', '8'].join('+'),
             cmd: 'CONTROLLER_COMMAND_VIRTUAL_STOP_TOGGLE',
             payload: {
@@ -191,7 +194,7 @@ const Workspace = () => {
             callback: shuttleControlFunctions.CONTROLLER_COMMAND,
         },
         CUT: {
-            title: 'Cut',
+            title: tr('Cut'),
             keys: ['ctrl', 'x'].join('+'),
             cmd: 'CUT',
             preventDefault: true,
@@ -202,7 +205,7 @@ const Workspace = () => {
             },
         },
         COPY: {
-            title: 'Copy',
+            title: tr('Copy'),
             keys: ['ctrl', 'c'].join('+'),
             cmd: 'COPY',
             preventDefault: true,
@@ -213,7 +216,7 @@ const Workspace = () => {
             },
         },
         PASTE: {
-            title: 'Paste',
+            title: tr('Paste'),
             keys: ['ctrl', 'v'].join('+'),
             cmd: 'PASTE',
             preventDefault: true,
@@ -224,7 +227,7 @@ const Workspace = () => {
             },
         },
         UNDO: {
-            title: 'Undo',
+            title: tr('Undo'),
             keys: ['ctrl', 'z'].join('+'),
             cmd: 'UNDO',
             preventDefault: true,
@@ -235,7 +238,7 @@ const Workspace = () => {
             },
         },
         PROBE_ROTARY_Z_AXIS: {
-            title: 'Rotary Probe Z-axis',
+            title: tr('Rotary Probe Z-axis'),
             keys: '',
             cmd: 'PROBE_ROTARY_Z_AXIS',
             preventDefault: false,
@@ -272,7 +275,7 @@ const Workspace = () => {
             },
         },
         PROBE_ROTARY_Y_AXIS: {
-            title: 'Rotary Y-axis Alignment',
+            title: tr('Rotary Y-axis Alignment'),
             keys: '',
             cmd: 'PROBE_ROTARY_Y_AXIS',
             preventDefault: false,
@@ -305,7 +308,7 @@ const Workspace = () => {
             },
         },
         MIST_COOLANT: {
-            title: 'Mist coolant (M7)',
+            title: tr('Mist coolant (M7)'),
             keys: '',
             cmd: 'MIST_COOLANT',
             preventDefault: false,
@@ -319,7 +322,7 @@ const Workspace = () => {
             },
         },
         FLOOD_COOLANT: {
-            title: 'Flood coolant (M8)',
+            title: tr('Flood coolant (M8)'),
             keys: '',
             cmd: 'FLOOD_COOLANT',
             preventDefault: false,
@@ -333,7 +336,7 @@ const Workspace = () => {
             },
         },
         STOP_COOLANT: {
-            title: 'Stop coolant (M9)',
+            title: tr('Stop coolant (M9)'),
             keys: '',
             cmd: 'STOP_COOLANT',
             preventDefault: false,
@@ -347,7 +350,7 @@ const Workspace = () => {
             },
         },
         TOGGLE_SPINDLE_LASER_MODE: {
-            title: 'Toggle Between Spindle and Laser Mode',
+            title: tr('Toggle Between Spindle and Laser Mode'),
             keys: '',
             cmd: 'TOGGLE_SPINDLE_LASER_MODE',
             preventDefault: false,
@@ -358,7 +361,7 @@ const Workspace = () => {
             },
         },
         CW_LASER_ON: {
-            title: 'CW / Laser On',
+            title: tr('CW / Laser On'),
             keys: '',
             cmd: 'CW_LASER_ON',
             preventDefault: false,
@@ -369,7 +372,7 @@ const Workspace = () => {
             },
         },
         CCW_LASER_TEST: {
-            title: 'CCW / Laser Test',
+            title: tr('CCW / Laser Test'),
             keys: '',
             cmd: 'CCW_LASER_TEST',
             preventDefault: false,
@@ -380,7 +383,7 @@ const Workspace = () => {
             },
         },
         STOP_LASER_OFF: {
-            title: 'Stop / Laser Off',
+            title: tr('Stop / Laser Off'),
             keys: '',
             cmd: 'STOP_LASER_OFF',
             preventDefault: false,
@@ -405,7 +408,7 @@ const Workspace = () => {
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[10000] focus:bg-blue-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-md"
             >
-                Skip to main content
+                {t('Skip to main content')}
             </a>
             <div className="flex flex-col h-full dark:bg-slate-800">
                 <header role="banner">

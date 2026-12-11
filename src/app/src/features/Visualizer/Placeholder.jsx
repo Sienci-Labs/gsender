@@ -3,6 +3,7 @@ import PlaceholderImage from './images/placeholder.png';
 import pubsub from 'pubsub-js';
 import store from 'app/store';
 import _get from 'lodash/get';
+import { tr, trf } from 'app/i18n';
 
 export function VisualizerPlaceholder() {
     useEffect(() => {
@@ -20,11 +21,12 @@ export function VisualizerPlaceholder() {
                         const description = (
                             <div className={'flex flex-col gap-2'}>
                                 <p>
-                                    Detected {invalidLines.length} invalid lines
-                                    on file load. Your job may not run
-                                    correctly.
+                                    {trf(
+                                        'Detected {p0} invalid lines on file load. Your job may not run correctly.',
+                                        { p0: invalidLines.length },
+                                    )}
                                 </p>
-                                <p>Sample invalid lines found include:</p>
+                                <p>{tr('Sample invalid lines found include:')}</p>
                                 <ol>
                                     {lineSample.map((line) => (
                                         <li className="text-xs">

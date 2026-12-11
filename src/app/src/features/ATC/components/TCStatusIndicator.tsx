@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { tr } from 'app/i18n';
 import cn from 'classnames';
 import { TiWarning } from 'react-icons/ti';
 import { FaCheckCircle } from 'react-icons/fa';
@@ -13,26 +14,26 @@ export enum TCStatus {
 function getStatusString(status: TCStatus) {
     switch (status) {
         case TCStatus.NO_OFFSET:
-            return 'Offset not found';
+            return tr('Offset not found');
         case TCStatus.OFF_RACK:
-            return 'Off Rack';
+            return tr('Off Rack');
         case TCStatus.READY:
-            return 'Ready';
+            return tr('Ready');
         case TCStatus.EMPTY:
-            return 'Empty';
+            return tr('Empty');
     }
 }
 
 function getStatusDescription(status: TCStatus) {
     switch (status) {
         case TCStatus.NO_OFFSET:
-            return 'Make sure the tool is in the rack before proceeding.';
+            return tr('Make sure the tool is in the rack before proceeding.');
         case TCStatus.OFF_RACK:
-            return 'Off Rack tool selected.';
+            return tr('Off Rack tool selected.');
         case TCStatus.READY:
-            return 'Tool is ready to be loaded.';
+            return tr('Tool is ready to be loaded.');
         case TCStatus.EMPTY:
-            return 'Tool is empty.';
+            return tr('Tool is empty.');
     }
 }
 

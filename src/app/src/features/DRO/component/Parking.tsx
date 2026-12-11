@@ -17,6 +17,7 @@ import { get, includes } from 'lodash';
 import { useEffect, useRef } from 'react';
 import { RiParkingFill } from 'react-icons/ri';
 import { useSelector } from 'react-redux';
+import { tr } from 'app/i18n';
 
 export function goToParkLocation() {
     const park = store.get('workspace.park', {});
@@ -83,7 +84,7 @@ export function Parking({
 
     const shuttleControlEvents = {
         HOMING_PARK: {
-            title: 'Park ',
+            title: tr('Park '),
             keys: '',
             cmd: 'HOMING_PARK',
             preventDefault: false,
@@ -106,7 +107,7 @@ export function Parking({
     }
 
     return (
-        <Tooltip content="Go to Park Location">
+        <Tooltip content={tr('Go to Park Location')}>
             <Button
                 disabled={isDisabled}
                 icon={<RiParkingFill className="w-4 h-4" />}
@@ -120,7 +121,7 @@ export function Parking({
                         is_disabled: isDisabled,
                     });
                 }}
-                aria-label="Go to Park Location"
+                aria-label={tr('Go to Park Location')}
             />
         </Tooltip>
     );

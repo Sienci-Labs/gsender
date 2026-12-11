@@ -1,4 +1,5 @@
 import { toast } from 'app/lib/toaster';
+import { tr } from 'app/i18n';
 import prefStore from 'app/store';
 import reduxStore from 'app/store/redux';
 import get from 'lodash/get';
@@ -62,7 +63,7 @@ const getPositionMovements = (
 
     if (!xLimit || !yLimit) {
         toast.error(
-            "Unable to find machine limits - make sure they're set in preferences",
+            tr("Unable to find machine limits - make sure they're set in preferences"),
             { position: 'bottom-right' },
         );
         return [null, null];
@@ -155,7 +156,7 @@ export const getMovementGCode = (
 
     if (xMovement === null || yMovement === null) {
         toast.error(
-            'Unable to calculate position movements based on inputs - check arguments passed',
+            tr('Unable to calculate position movements based on inputs - check arguments passed'),
             { position: 'bottom-right' },
         );
         return [];

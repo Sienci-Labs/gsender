@@ -22,6 +22,7 @@
  */
 import { getProbeSettings, getToolString } from 'app/lib/toolChangeUtils';
 
+import { tr, trf } from 'app/i18n';
 const wizard = {
     intro: {
         icon: 'fas fa-caution',
@@ -57,18 +58,14 @@ const wizard = {
                 {
                     title: 'Safety First',
                     description: () => (
-                        <div>
-                            Jog your machine to a place you can reach using the
-                            jog controls and ensure that your router/spindle is
-                            turned off and has fully stopped spinning.
-                        </div>
+                        <div>{tr('Jog your machine to a place you can reach using the jog controls and ensure that your router/spindle is turned off and has fully stopped spinning.')}</div>
                     ),
                     overlay: false,
                 },
                 {
                     title: 'Change Bit',
                     description: () =>
-                        `Change over to the next tool (${getToolString()})`,
+                        trf('Change over to the next tool ({p0})', { p0: getToolString() }),
                     overlay: false,
                     toolBanner: true,
                 },

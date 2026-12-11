@@ -1,6 +1,9 @@
 import RangeSlider from 'app/components/RangeSlider';
-import { METRIC_UNITS, OVERRIDE_VALUE_RANGES } from '../../constants';
-import { isLaserMode } from 'app/lib/laserMode';
+import {
+    METRIC_UNITS,
+    OVERRIDE_VALUE_RANGES,
+    SPINDLE_MODE,
+} from '../../constants';
 import controller from 'app/lib/controller';
 import debounce from 'lodash/debounce';
 import { useEffect, useState } from 'react';
@@ -8,7 +11,9 @@ import store from 'app/store';
 import { mapPositionToUnits } from 'app/lib/units';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState.ts';
 import posthog from 'posthog-js';
+import { useTranslation } from 'app/i18n/useTranslation';
 
+import { tr } from 'app/i18n';
 interface OverridesProps {
     ovF: number;
     ovS: number;
@@ -51,6 +56,7 @@ const Overrides: React.FC<OverridesProps> = ({
     spindle,
     isConnected,
 }) => {
+    const { t } = useTranslation();
     globalOvTimestamp = ovTimestamp;
     const { units } = useWorkspaceState();
 
@@ -58,7 +64,9 @@ const Overrides: React.FC<OverridesProps> = ({
         store.get('workspace.spindleFunctions'),
     );
     const [spindleOverrideLabel, setSpindleOverrideLabel] = useState(
-        isLaserMode() ? 'Laser' : 'Spindle',
+        store.get('widgets.spindle.mode') === SPINDLE_MODE
+            ? tr('Spindle')
+            : tr('Laser'),
     );
     const [localOvF, setLocalOvF] = useState(ovF);
     const [localOvS, setLocalOvS] = useState(ovS);
@@ -71,7 +79,11 @@ const Overrides: React.FC<OverridesProps> = ({
 
     const handleStoreChange = () => {
         setShowSpindleOverride(store.get('workspace.spindleFunctions'));
-        setSpindleOverrideLabel(isLaserMode() ? 'Laser' : 'Spindle');
+        setSpindleOverrideLabel(
+            store.get('widgets.spindle.mode', SPINDLE_MODE) === SPINDLE_MODE
+                ? tr('Spindle')
+                : tr('Laser'),
+        );
     };
 
     useEffect(() => {
@@ -106,7 +118,7 @@ const Overrides: React.FC<OverridesProps> = ({
                 percentage={[localOvF]}
                 defaultPercentage={[100]}
                 showText={true}
-                title="Feed"
+                title={t('Feed')}
                 unitString={unitString}
                 colour={isConnected ? 'bg-blue-400' : 'bg-gray-500'}
                 disabled={!isConnected}
@@ -134,9 +146,9 @@ const Overrides: React.FC<OverridesProps> = ({
                     percentage={[localOvS]}
                     defaultPercentage={[100]}
                     showText={true}
-                    title={spindleOverrideLabel}
+                    title={t(spindleOverrideLabel)}
                     unitString={
-                        spindleOverrideLabel === 'Laser' ? 'Power' : 'RPM'
+                        spindleOverrideLabel === 'Laser' ? t('Power') : t('RPM')
                     }
                     colour={
                         isConnected

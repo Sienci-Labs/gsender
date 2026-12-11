@@ -1,4 +1,5 @@
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
+import { tr } from 'app/i18n';
 
 import { SpindleLaserStatusVariant } from './SpindleLaserStatusVariant';
 import store from 'app/store';
@@ -15,7 +16,7 @@ const SpindleLaserStatus = () => {
     return (
         <div className="absolute left-1/2 ml-56 flex max-sm:hidden">
             <SpindleLaserStatusVariant
-                label={settings.$32 === '0' ? 'Spindle' : 'Laser'}
+                label={settings.$32 === '0' ? tr('Spindle') : tr('Laser')}
                 color={
                     spindleOn
                         ? settings.$32 === '0'

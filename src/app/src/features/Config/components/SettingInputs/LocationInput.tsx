@@ -6,6 +6,7 @@ import type { RootState } from 'app/store/redux';
 import { FaChartLine } from 'react-icons/fa';
 import { FiTarget } from 'react-icons/fi';
 import { useSelector } from 'react-redux';
+import { tr } from 'app/i18n';
 
 export interface LocationInputProps {
     value: object;
@@ -106,7 +107,7 @@ export function LocationInput({
                     disabled={!isConnected}
                 >
                     <FiTarget />
-                    Grab
+                    {tr('Grab')}
                 </Button>
                 <Button
                     disabled={!isConnected}
@@ -116,7 +117,7 @@ export function LocationInput({
                 >
                     {' '}
                     <FaChartLine />
-                    Go To
+                    {tr('Go To')}
                 </Button>
             </div>
         </div>

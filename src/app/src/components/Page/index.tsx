@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 
 import Button from 'app/components/Button';
 import { cx } from 'class-variance-authority';
+import { tr } from 'app/i18n';
 
 type PageProps = {
     children: React.ReactNode;
@@ -59,7 +60,7 @@ const Page = ({
                         className="flex items-center justify-center"
                     >
                         <LuArrowLeft className="w-6 h-6 mr-1" />
-                        Go Back
+                        {tr('Go Back')}
                     </Button>
                 )}
             </div>

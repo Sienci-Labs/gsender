@@ -26,6 +26,7 @@ import { toast } from 'app/lib/toaster';
 import { WORKFLOW_STATE_IDLE, WORKFLOW_STATE_PAUSED } from 'app/constants';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
+import { tr, trf } from 'app/i18n';
 
 type MacroItem = {
     id: string;
@@ -100,7 +101,7 @@ function SortableMacroButton({
                     'text-gray-300 dark:text-gray-600 hover:text-gray-500 dark:hover:text-gray-400',
                     'touch-none',
                 )}
-                title="Drag to reorder"
+                title={tr('Drag to reorder')}
             >
                 <FaGripVertical className="w-4 h-4" />
             </div>
@@ -155,12 +156,12 @@ export const PortraitMacroBar = () => {
                 controller.context,
                 (err: Error | null) => {
                     if (err) {
-                        toast.error(`Failed to run macro "${macro.name}"`, {
+                        toast.error(trf('Failed to run macro {p0}', { p0: macro.name }), {
                             position: 'bottom-right',
                         });
                         return;
                     }
-                    toast.info(`Started running macro "${macro.name}"!`, {
+                    toast.info(trf('Started running macro {p0}', { p0: macro.name }), {
                         position: 'bottom-right',
                     });
                 },

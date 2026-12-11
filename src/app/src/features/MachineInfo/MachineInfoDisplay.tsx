@@ -8,6 +8,7 @@ import { Switch } from 'app/components/shadcn/Switch';
 import controller from 'app/lib/controller.ts';
 import get from 'lodash/get';
 import { KeepoutToggle } from 'app/features/ATC/components/KeepOut/KeepOutToggle.tsx';
+import { tr } from 'app/i18n';
 
 interface MachineInfoDisplayProps {
     pinned: boolean;
@@ -93,10 +94,10 @@ export function MachineInfoDisplay({
             <div className="flex flex-row w-full justify-between items-center mb-2">
                 <div>
                     <span className="font-bold text-2xl">
-                        Machine Information
+                        {tr('Machine Information')}
                     </span>
                     <div className="my-3">
-                        <b>Firmware version:</b> {firmwareVersion}
+                        <b>{tr('Firmware version:')}</b> {firmwareVersion}
                     </div>
                 </div>
 
@@ -105,7 +106,7 @@ export function MachineInfoDisplay({
                         {pinned ? (
                             <TiPin
                                 onClick={() => setPinned(!pinned)}
-                                aria-label="Unpin machine information"
+                                aria-label={tr('Unpin machine information')}
                                 role="button"
                                 tabIndex={0}
                                 onKeyDown={(e) => {
@@ -117,7 +118,7 @@ export function MachineInfoDisplay({
                         ) : (
                             <TiPinOutline
                                 onClick={() => setPinned(!pinned)}
-                                aria-label="Pin machine information"
+                                aria-label={tr('Pin machine information')}
                                 role="button"
                                 tabIndex={0}
                                 onKeyDown={(e) => {
@@ -132,7 +133,7 @@ export function MachineInfoDisplay({
                         <button
                             onClick={onClose}
                             className="text-2xl text-gray-600 dark:text-white hover:text-red-500 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
-                            aria-label="Close machine information"
+                            aria-label={tr('Close machine information')}
                         >
                             <IoClose />
                         </button>
@@ -141,60 +142,60 @@ export function MachineInfoDisplay({
             </div>
             <div className="grid grid-cols-[3fr_2fr]">
                 <div className="flex flex-col pr-4">
-                    <span className="underline float-left">CNC Modals</span>
+                    <span className="underline float-left">{tr('CNC Modals')}</span>
                     <div className="flex flex-col justify-between items-center">
                         <ModalRow
-                            label="Probe style"
+                            label={tr('Probe style')}
                             value={isConnected ? probeSelection : '-'}
                         />
                         <ModalRow
-                            label="Coordinate system"
+                            label={tr('Coordinate system')}
                             value={isConnected ? modals.wcs : '-'}
                         />
                         <ModalRow
-                            label="Plane selection"
+                            label={tr('Plane selection')}
                             value={isConnected ? modals.plane : '-'}
                         />
                         <ModalRow
-                            label="Units"
+                            label={tr('Units')}
                             value={isConnected ? modals.units : '-'}
                         />
                         <ModalRow
-                            label="Distance mode"
+                            label={tr('Distance mode')}
                             value={isConnected ? modals.distance : '-'}
                         />
                         <ModalRow
-                            label="Feed"
+                            label={tr('Feed')}
                             value={isConnected ? modals.feedrate : '-'}
                         />
                         <ModalRow
-                            label="Spindle"
+                            label={tr('Spindle')}
                             value={isConnected ? modals.spindle : '-'}
                         />
                         <ModalRow
-                            label="Coolant"
+                            label={tr('Coolant')}
                             value={isConnected ? modals.coolant : '-'}
                         />
                     </div>
                 </div>
                 <div className="flex flex-col border-l-2 border-l-gray-200 pl-4">
-                    <span className="underline float-left">Pins</span>
+                    <span className="underline float-left">{tr('Pins')}</span>
                     <div className="flex flex-col justify-between items-center">
-                        <PinRow label="X limit" on={pins?.X} />
-                        <PinRow label="Y limit" on={pins?.Y} />
-                        <PinRow label="Z limit" on={pins?.Z} />
-                        <PinRow label="A limit" on={pins?.A} />
-                        <PinRow label="Probe/TLS" on={pins?.P} />
-                        <PinRow label="Door" on={pins?.D} />
-                        <PinRow label="Cycle start" on={pins?.S} />
-                        <PinRow label="Hold" on={pins?.H} />
-                        <PinRow label="Soft reset" on={pins?.R} />
+                        <PinRow label={tr('X limit')} on={pins?.X} />
+                        <PinRow label={tr('Y limit')} on={pins?.Y} />
+                        <PinRow label={tr('Z limit')} on={pins?.Z} />
+                        <PinRow label={tr('A limit')} on={pins?.A} />
+                        <PinRow label={tr('Probe/TLS')} on={pins?.P} />
+                        <PinRow label={tr('Door')} on={pins?.D} />
+                        <PinRow label={tr('Cycle start')} on={pins?.S} />
+                        <PinRow label={tr('Hold')} on={pins?.H} />
+                        <PinRow label={tr('Soft reset')} on={pins?.R} />
                     </div>
                 </div>
             </div>
             {currentTool >= 0 && (
                 <div className="text-gray-500 flex w-full gap-4">
-                    <span>Current tool: </span>
+                    <span>{tr('Current tool:')}</span>
                     <span className="text-black">T{currentTool}</span>
                 </div>
             )}
@@ -203,7 +204,7 @@ export function MachineInfoDisplay({
                     className="text-gray-500 dark:text-white"
                     id="lock-stepper-label"
                 >
-                    Lock stepper motors
+                    {tr('Lock stepper motors')}
                 </span>
                 <Switch
                     aria-labelledby="lock-stepper-label"
@@ -216,7 +217,7 @@ export function MachineInfoDisplay({
             {keepoutFlags && (
                 <div className="flex flex-row gap-2 items-center mt-2">
                     <span className="text-gray-500 dark:text-white">
-                        Keepout:
+                        {tr('Keepout:')}
                     </span>
                     <KeepoutToggle />
                 </div>

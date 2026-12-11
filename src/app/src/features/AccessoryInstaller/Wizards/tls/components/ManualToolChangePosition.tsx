@@ -12,6 +12,7 @@ import type { RootState } from 'app/store/redux';
 import pubsub from 'pubsub-js';
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { tr } from 'app/i18n';
 
 type Position = { x?: number; y?: number; z?: number };
 
@@ -91,7 +92,7 @@ export function ManualToolChangePosition({
             z: toMM(position.z),
         });
         pubsub.publish('repopulate');
-        setSuccess('Tool change location set.');
+        setSuccess(tr('Tool change location set.'));
         setIsComplete(true);
         lastSetMposRef.current = mpos;
         onComplete();
@@ -114,15 +115,13 @@ export function ManualToolChangePosition({
     return (
         <div className="flex flex-col gap-5 justify-start">
             <p className="dark:text-white">
-                Jog to the location you'd like the machine to move to for manual
-                tool changes, then set the position using the{' '}
-                <b>"Set Position"</b> button.
+                
+                {tr("Jog to the location you'd like the machine to move to for manual tool changes, then set the position using the")}{' '}
+                <b>{tr("\"Set Position\"")}</b> button.
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-                The fields below are already filled with a recommended position.
-                Hit <b>"Go To"</b> to send the machine there, then jog to
-                fine-tune it from that starting point before setting the
-                position.
+                
+                {tr("The fields below are already filled with a recommended position. Hit")} <b>{tr("\"Go To\"")}</b>  {tr("to send the machine there, then jog to fine-tune it from that starting point before setting the position.")}
             </p>
             <PositionSetter
                 showZ={true}

@@ -9,6 +9,7 @@ import {
     SPINDLE_395_V7_VERSION,
 } from 'app/features/ATC/utils/ATCiConstants.ts';
 import store from 'app/store';
+import { tr } from 'app/i18n';
 
 export const sienciHalGcode = [
     '$30=24000',
@@ -75,25 +76,27 @@ export function SpindleConfig({ onComplete, onUncomplete }) {
     return (
         <div className="flex flex-col gap-5 justify-start">
             <p className="dark:text-white">
-                Your spindle settings are applied in this step and the
-                controller will restart automatically.
+                
+                {tr("Your spindle settings are applied in this step and the controller will restart automatically.")}
             </p>
             <ol className="list-decimal p-5 gap-4 space-y-2 dark:text-white">
                 <li>
-                    Press <b>"Apply And Restart"</b>
+                    
+                    {tr("Press")} <b>{tr("\"Apply And Restart\"")}</b>
                 </li>
                 {!firmwarePastVersion(ATCI_SUPPORTED_VERSION) && (
                     <li>
-                        Reboot your controller using the power switch and
-                        reconnect
+                        
+                        {tr("Reboot your controller using the power switch and reconnect")}
                     </li>
                 )}
                 <li>
-                    Click <b>"Next"</b>
+                    
+                    {tr("Click")} <b>{tr("\"Next\"")}</b>
                 </li>
             </ol>
             <StepActionButton
-                label="Setup Spindle"
+                label={tr('Setup Spindle')}
                 runningLabel="Configuring..."
                 onApply={setupSpindleAndReboot}
                 isComplete={hasSetupSpindle}

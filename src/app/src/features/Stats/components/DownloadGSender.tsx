@@ -2,6 +2,7 @@ import { Button } from 'app/components/Button';
 import { FaDownload, FaExternalLinkAlt } from 'react-icons/fa';
 import { useState } from 'react';
 import isElectron from 'is-electron';
+import { tr, trf } from 'app/i18n';
 
 export function DownloadGSender({ version = '1.5.0', downloadPercent = 0 }) {
     const [canClick, setCanClick] = useState(true);
@@ -27,19 +28,23 @@ export function DownloadGSender({ version = '1.5.0', downloadPercent = 0 }) {
                 >
                     <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z" />
                 </svg>
-                <span className="sr-only">Info</span>
+                <span className="sr-only">{tr('Info')}</span>
                 <h3 className="text-lg font-medium">
-                    gSender v{version} available to download!
+                    
+                    {trf('gSender v{p0} available to download!', {
+                        p0: version,
+                    })}
                 </h3>
             </div>
             <div className="mt-2 mb-4 text-sm flex flex-col gap-2">
                 <p>
-                    Clicking the below button will update gSender to version{' '}
+                    
+                    {tr("Clicking the below button will update gSender to version")}{' '}
                     {version}.
                 </p>{' '}
                 <p>
-                    It is recommended you backup your EEPROM values and settings
-                    before updating.
+                    
+                    {tr("It is recommended you backup your EEPROM values and settings before updating.")}
                 </p>
                 <p>
                     <a
@@ -50,8 +55,8 @@ export function DownloadGSender({ version = '1.5.0', downloadPercent = 0 }) {
                     >
                         <div className="flex items-center gap-1 text-center justify-center">
                             <span>
-                                Read our documentation on updating to learn
-                                more.
+                                
+                                {tr("Read our documentation on updating to learn more.")}
                             </span>
                             <FaExternalLinkAlt />
                         </div>
@@ -66,8 +71,12 @@ export function DownloadGSender({ version = '1.5.0', downloadPercent = 0 }) {
                     onClick={updateGSender}
                 >
                     <FaDownload />
-                    {canClick && <span>Update to v{version} now!</span>}
-                    {!canClick && <span>Downloading ({downloadPercent}%)</span>}
+                    {canClick && (
+                        <span>
+                            {trf('Update to v{p0} now!', { p0: version })}
+                        </span>
+                    )}
+                    {!canClick && <span>{tr("Downloading (")}{downloadPercent}%)</span>}
                 </Button>
             </div>
         </div>

@@ -13,8 +13,9 @@ import * as THREE from 'three';
 import { TOOLPATH_COLOR_HEXES } from 'app/features/Visualizer/constants';
 import pubsub from 'pubsub-js';
 
+import { tr } from 'app/i18n';
 export function unimplemented() {
-    toast.info('Unimplemented :(');
+    toast.info(tr('Unimplemented :('));
 }
 
 export function mapToolNicknamesAndStatus(
@@ -106,7 +107,7 @@ export function lookupSpecificTool(
 export function getToolAxisOffset(tool, axis, table: ToolInstance[]): string {
     const tableTool = table.find((tool) => tool.id === tool);
     if (!tableTool) {
-        return 'Empty';
+        return tr('Empty');
     }
 
     return get(tableTool, `toolOffsets.${axis}`, '-') as string;
@@ -155,13 +156,13 @@ export function sendATCHomingDialog() {
     const warningEnabled = store.get('widgets.atc.warnOnHome', false);
     if (hasATC && !keepoutEnabled && warningEnabled) {
         Confirm({
-            title: 'Homing Collision Warning',
+            title: tr('Homing Collision Warning'),
             content:
                 'Keepout Disabled. Ensure that your homing cycle will not collide with the ATC rack before homing.',
             onConfirm: () => {
                 controller.command('homing');
             },
-            confirmLabel: 'Home',
+            confirmLabel: tr('Home'),
         });
     } else {
         controller.command('homing');

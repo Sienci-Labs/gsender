@@ -1,6 +1,7 @@
 import uniqueId from 'lodash/uniqueId';
 import React, { useEffect, useState } from 'react';
 import store from 'app/store';
+import { tr } from 'app/i18n';
 
 function ShortcutTable({ forwardRef }) {
     const [shortcuts, setShortcuts] = useState([{}]);
@@ -19,13 +20,13 @@ function ShortcutTable({ forwardRef }) {
                     <thead>
                         <tr>
                             <th className="bg-[#1f2937] font-extrabold text-white w-1/2 border border-solid">
-                                Action
+                                {tr('Action')}
                             </th>
                             <th className="bg-[#1f2937] font-extrabold text-white w-1/2 border border-solid">
-                                Shortcut
+                                {tr('Shortcut')}
                             </th>
                             <th className="bg-[#1f2937] font-extrabold text-white w-1/2 border border-solid">
-                                Category
+                                {tr('Category')}
                             </th>
                         </tr>
                     </thead>

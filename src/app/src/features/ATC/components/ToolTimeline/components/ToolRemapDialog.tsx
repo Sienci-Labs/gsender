@@ -25,6 +25,7 @@ import { ToolStatusBadges } from 'app/features/ATC/components/ui/ToolStatusBadge
 import { useTypedSelector } from 'app/hooks/useTypedSelector.ts';
 import { RootState } from 'app/store/redux';
 import get from 'lodash/get';
+import { tr, trf } from 'app/i18n';
 
 interface ToolRemapDialogProps {
     open: boolean;
@@ -112,16 +113,20 @@ export function ToolRemapDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[500px] gap-2">
                 <DialogHeader>
-                    <DialogTitle>Remap Tool T{originalTool}</DialogTitle>
+                    <DialogTitle>
+                        {trf('Remap Tool T{tool}', { tool: originalTool })}
+                    </DialogTitle>
                     <DialogDescription>
-                        Select a new tool number to remap T{originalTool}.
-                        Unavailable tools are shown but disabled.
+                        {trf(
+                            'Select a new tool number to remap T{tool}. Unavailable tools are shown but disabled.',
+                            { tool: originalTool },
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-4">
                     <div className="grid gap-2">
-                        <Label htmlFor="tool-select">New Tool Number</Label>
+                        <Label htmlFor="tool-select">{tr('New Tool Number')}</Label>
                         <Select
                             value={selectedTool}
                             onValueChange={setSelectedTool}
@@ -150,7 +155,7 @@ export function ToolRemapDialog({
                                         </div>
                                     ) : (
                                         <span className="text-muted-foreground">
-                                            Select a tool
+                                            {tr('Select a tool')}
                                         </span>
                                     )}
                                 </SelectValue>
@@ -234,7 +239,7 @@ export function ToolRemapDialog({
                                     variant="outline"
                                     className={cn('text-xs font-medium')}
                                 >
-                                    {toolStateThemes.current.label}
+                                    {tr(toolStateThemes.current.label)}
                                 </Badge>
                             )}
                         </div>
@@ -264,10 +269,10 @@ export function ToolRemapDialog({
 
                 <DialogFooter>
                     <Button variant="outline" onClick={handleCancel}>
-                        Cancel
+                        {tr('Cancel')}
                     </Button>
                     <Button onClick={handleConfirm} disabled={!selectedTool}>
-                        Confirm Remap
+                        {tr('Confirm Remap')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

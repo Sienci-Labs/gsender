@@ -11,13 +11,16 @@ import isElectron from 'is-electron';
 import controller from 'app/lib/controller';
 import { FIRMWARE_TYPES_T } from 'app/definitions/firmware';
 import { usePostHog } from 'posthog-js/react';
+import { useTranslation } from 'app/i18n/useTranslation';
 
+import { tr } from 'app/i18n';
 type ConsoleProps = {
     isActive: boolean;
     isChildWindow?: boolean;
 };
 
 const Console = ({ isActive, isChildWindow }: ConsoleProps) => {
+    const { t } = useTranslation();
     const terminalRef = useRef<{ clear: () => void }>(null);
     const [port, setPort] = useState(controller.port);
     const posthog = usePostHog();
@@ -46,7 +49,7 @@ const Console = ({ isActive, isChildWindow }: ConsoleProps) => {
         if (terminalRef.current) {
             terminalRef.current.clear();
 
-            toast.info('Console cleared', { position: 'bottom-right' });
+            toast.info(tr('Console cleared'), { position: 'bottom-right' });
 
             posthog.capture('console_cleared');
         }
@@ -133,7 +136,7 @@ const Console = ({ isActive, isChildWindow }: ConsoleProps) => {
             >
                 <div className="flex justify-center items-center h-full ">
                     <h2 className="text-lg font-bold">
-                        Not connected to a device
+                        {t('Not connected to a device')}
                     </h2>
                 </div>
             </div>

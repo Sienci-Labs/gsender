@@ -6,6 +6,7 @@ import { ConfigProvider } from 'app/features/ATC/components/Configuration/hooks/
 import controller from 'app/lib/controller.ts';
 import { toast } from 'app/lib/toaster';
 
+import { tr } from 'app/i18n';
 export function ATCIConfiguration({ compact = false }: { compact?: boolean }) {
     const [modalOpen, setModalOpen] = useState(false);
     const [uploading, setUploading] = useState(false);

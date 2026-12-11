@@ -4,6 +4,7 @@ import { FaCheck, FaTimes } from 'react-icons/fa';
 
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 
+import { tr } from 'app/i18n';
 interface Props {
     label: string;
     on: boolean;
@@ -16,8 +17,8 @@ interface PinIndicatorProps {
 export function PinIndicator({ on = false }: PinIndicatorProps) {
     return (
         <div
-            aria-label={on ? 'On' : 'Off'}
-            title={on ? 'On' : 'Off'}
+            aria-label={on ? tr('On') : tr('Off')}
+            title={on ? tr('On') : tr('Off')}
             className={cx('relative rounded-md py-1 px-2 w-3 h-3', {
                 'bg-green-500': on,
                 'bg-red-500': !on,

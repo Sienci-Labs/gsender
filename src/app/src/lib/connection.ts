@@ -1,4 +1,5 @@
 import { GRBL } from 'app/constants';
+import { trf } from 'app/i18n';
 import WidgetConfig from 'app/features/WidgetConfig/WidgetConfig';
 import controller from './controller';
 import { isIPv4 } from './utils';
@@ -28,7 +29,7 @@ export const connectToLastDevice = (callback: () => any) => {
         (err: any) => {
             if (err) {
                 toast.error(
-                    `Unable to reconnect to ${port} - ${err.message || err}`,
+                    trf('Unable to reconnect to {p0} - {p1}', { p0: port, p1: err.message || err }),
                     { position: 'bottom-right' },
                 );
                 return;

@@ -16,6 +16,7 @@ import cx from 'classnames';
 import { Tooltip } from 'app/components/Tooltip';
 import GcodeEditor from './GcodeEditor';
 import { Actions, State } from './definitions';
+import { tr } from 'app/i18n';
 
 interface Props {
     state: State;
@@ -112,14 +113,14 @@ const PrimaryVisualizer = ({
                             <FrownIcon size={4} />
                             <span style={{ fontSize: '16px' }}>
                                 {
-                                    "It looks like your device doesn't support WebGL"
+                                    tr("It looks like your device doesn't support WebGL")
                                 }
                             </span>
                         </div>
                     )}
 
                     <div className="absolute portrait:right-5 portrait:left-auto left-5 bottom-44 text-4xl text-white flex flex-col gap-2">
-                        <Tooltip content="Toggle lightweight mode">
+                        <Tooltip content={tr('Toggle lightweight mode')}>
                             <button className="bg-gray-600 bg-opacity-50 rounded-full p-3.5">
                                 <FaFeatherAlt
                                     className={cx('cursor-pointer', {

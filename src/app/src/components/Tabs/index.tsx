@@ -3,6 +3,7 @@ import classNames from 'classnames';
 
 import { MdKeyboardArrowLeft, MdKeyboardArrowRight } from 'react-icons/md';
 import { useLocation } from 'react-router';
+import { tr } from 'app/i18n';
 
 interface TabItem {
     label: string;
@@ -99,7 +100,7 @@ export const Tabs = ({ items = [] }: TabbedProps) => {
                         }`}
                         onClick={() => canScrollLeft && scrollTabs('left')}
                         disabled={!canScrollLeft}
-                        aria-label="Scroll tabs left"
+                        aria-label={tr('Scroll tabs left')}
                     >
                         <MdKeyboardArrowLeft className="w-6 h-6 portrait:w-8 portrait:h-8" />
                     </button>
@@ -112,7 +113,7 @@ export const Tabs = ({ items = [] }: TabbedProps) => {
                         }}
                         onScroll={checkScrollability}
                         role="tablist"
-                        aria-label="Widget Tabs"
+                        aria-label={tr('Widget Tabs')}
                     >
                         {items &&
                             items.map((item, index) => (
@@ -144,7 +145,7 @@ export const Tabs = ({ items = [] }: TabbedProps) => {
                         }`}
                         onClick={() => canScrollRight && scrollTabs('right')}
                         disabled={!canScrollRight}
-                        aria-label="Scroll tabs right"
+                        aria-label={tr('Scroll tabs right')}
                     >
                         <MdKeyboardArrowRight className="w-6 h-6 portrait:w-8 portrait:h-8" />
                     </button>

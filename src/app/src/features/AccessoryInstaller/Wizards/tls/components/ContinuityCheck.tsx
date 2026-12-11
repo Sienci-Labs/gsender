@@ -7,6 +7,7 @@ import {
     ContinuityIndicator,
     ContinuityPhase,
 } from 'app/features/AccessoryInstaller/Wizards/tls/components/ContinuityIndicator.tsx';
+import { tr } from 'app/i18n';
 
 export const CONTINUITY_CHECK_SUCCESS_DELAY_MS = 1500;
 
@@ -56,8 +57,8 @@ export function ContinuityCheck({ onComplete, onUncomplete }: StepProps) {
     return (
         <div className="flex flex-col gap-5 justify-start">
             <p className="dark:text-white">
-                Let's confirm your Tool Length Sensor is wired correctly. Press
-                the TLS down when prompted below.
+                
+                {tr("Let's confirm your Tool Length Sensor is wired correctly. Press the TLS down when prompted below.")}
             </p>
 
             <div className="flex flex-col items-center justify-center gap-6 py-8">
@@ -65,7 +66,7 @@ export function ContinuityCheck({ onComplete, onUncomplete }: StepProps) {
 
                 {isWaiting && (
                     <p className="text-sm text-gray-600 dark:text-gray-300 text-center">
-                        Firmly press the TLS sensor to verify the connection.
+                        {tr('Firmly press the TLS sensor to verify the connection.')}
                     </p>
                 )}
 
@@ -84,11 +85,11 @@ export function ContinuityCheck({ onComplete, onUncomplete }: StepProps) {
                             </div>
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-wide text-green-800/80 dark:text-green-100/80">
-                                    Success
+                                    {tr('Success')}
                                 </p>
                                 <p className="text-base font-semibold text-green-900 dark:text-green-100">
-                                    Continuity check passed. Your TLS is working
-                                    correctly.
+                                    
+                                    {tr("Continuity check passed. Your TLS is working correctly.")}
                                 </p>
                             </div>
                         </div>
@@ -111,13 +112,11 @@ export function ContinuityCheck({ onComplete, onUncomplete }: StepProps) {
                                 </div>
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-wide text-red-800/80 dark:text-red-100/80">
-                                        Error
+                                        {tr('Error')}
                                     </p>
                                     <p className="text-base font-semibold text-red-900 dark:text-red-100">
-                                        Probe pin immediately asserted. Check
-                                        your wiring or probe for a short and
-                                        confirm $6 (Invert Probe Pin) is set
-                                        correctly.
+                                        
+                                        {tr("Probe pin immediately asserted. Check your wiring or probe for a short and confirm $6 (Invert Probe Pin) is set correctly.")}
                                     </p>
                                 </div>
                             </div>
@@ -126,7 +125,7 @@ export function ContinuityCheck({ onComplete, onUncomplete }: StepProps) {
                             onClick={handleRetry}
                             className="px-6 py-3 rounded-lg font-medium bg-gray-200 text-gray-900 hover:bg-gray-300"
                         >
-                            Try Again
+                            {tr('Try Again')}
                         </button>
                     </div>
                 )}

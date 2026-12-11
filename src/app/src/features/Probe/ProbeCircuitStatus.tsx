@@ -24,6 +24,7 @@
 import cx from 'classnames';
 import { FaCheck, FaTimes } from 'react-icons/fa';
 
+import { tr } from 'app/i18n';
 interface Props {
     probeActive: boolean;
     connected: boolean;
@@ -35,8 +36,8 @@ const ProbeCircuitStatus: React.FC<Props> = ({ probeActive, connected }) => {
             {connected && (
                 <div className="w-full flex flex-col justify-center items-center sm:mt-4">
                     <div
-                        aria-label={probeActive ? 'Touch detected' : 'No touch'}
-                        title={probeActive ? 'Touch detected' : 'No touch'}
+                        aria-label={probeActive ? tr('Touch detected') : tr('No touch')}
+                        title={probeActive ? tr('Touch detected') : tr('No touch')}
                         className={cx(
                             'w-8 h-8 rounded-full relative flex items-center justify-center',
                             {
@@ -55,12 +56,12 @@ const ProbeCircuitStatus: React.FC<Props> = ({ probeActive, connected }) => {
                     </div>
                     <span className="mt-3">
                         {connected && probeActive
-                            ? 'Touch detected'
-                            : 'No Touch'}
+                            ? tr('Touch detected')
+                            : tr('No Touch')}
                     </span>
                 </div>
             )}
-            {!connected && 'No device connected'}
+            {!connected && tr('No device connected')}
         </div>
     );
 };

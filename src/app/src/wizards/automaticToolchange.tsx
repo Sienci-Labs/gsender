@@ -25,6 +25,7 @@ import store from 'app/store';
 import { getProbeSettings, getToolString } from 'app/lib/toolChangeUtils';
 import { store as reduxStore } from 'app/store/redux';
 import get from 'lodash/get';
+import { tr } from 'app/i18n';
 
 // $132 is max z travel, if soft limits ($20) enabled we need to make sure probe distance will not exceed max limits
 const calculateMaxZProbeDistance = (_zProbeDistance = 30) => {
@@ -77,9 +78,11 @@ const getMoveToToolchangePositionSubstep = () => ({
     title: 'Change Tool',
     description: () => (
         <div>
-            Ensure that your router/spindle is turned off and has fully stopped
-            spinning, and prepare to change over to the next tool (
-            {getToolString()}).
+            {tr(
+                'Ensure that your router/spindle is turned off and has fully stopped spinning, and prepare to change over to the next tool (',
+            )}
+            {getToolString()}
+            {tr(').')}
         </div>
     ),
     overlay: false,
@@ -169,11 +172,14 @@ const createWizard = (count: number) => {
                         description: () => (
                             <div>
                                 {hasManualToolchangePosition ||
-                                    'Ensure that your router/spindle is turned off and has fully stopped spinning. '}
-                                After you've switched to the new tool (
-                                {getToolString()}), click the button below to
-                                automatically probe and set the new tool's
-                                length offset.
+                                    tr(
+                                        'Ensure that your router/spindle is turned off and has fully stopped spinning.',
+                                    )}{' '}
+                                {tr("After you've switched to the new tool (")}
+                                {getToolString()}
+                                {tr(
+                                    "), click the button below to automatically probe and set the new tool's length offset.",
+                                )}
                             </div>
                         ),
                         overlay: false,

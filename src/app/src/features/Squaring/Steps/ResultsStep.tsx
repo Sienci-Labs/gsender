@@ -24,6 +24,7 @@ import { toast } from 'app/lib/toaster';
 import { METRIC_UNITS } from 'app/constants';
 import store from 'app/store';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
+import { tr, trf } from 'app/i18n';
 
 const FM_LOWER_OFFSET_THRESHOLD =
     store.get('workspace.units', METRIC_UNITS) === METRIC_UNITS ? 2 : 0.079;
@@ -58,7 +59,7 @@ const ResultsStep = () => {
 
             controller.command('gcode', [`$100=${$100}`, `$101=${$101}`, '$$']);
 
-            toast.info('Updated EEPROM values', { position: 'bottom-right' });
+            toast.info(tr('Updated EEPROM values'), { position: 'bottom-right' });
         } catch (error) {
             console.error('Failed to update EEPROM:', error);
         } finally {
@@ -72,9 +73,9 @@ const ResultsStep = () => {
             return (
                 <div className="text-green-950 bg-green-100 p-4 rounded-lg space-y-2">
                     <p className="font-bold text-lg">
-                        Your machine is properly squared!
+                        {tr('Your machine is properly squared!')}
                     </p>
-                    <p className="text-sm">No adjustments are needed.</p>
+                    <p className="text-sm">{tr('No adjustments are needed.')}</p>
                 </div>
             );
         }
@@ -84,20 +85,20 @@ const ResultsStep = () => {
             return (
                 <div className="text-yellow-800 bg-yellow-100 p-4 rounded-lg space-y-2 dark:bg-yellow-900 dark:text-white">
                     <p className="font-bold text-lg">
-                        Your machine is slightly out of square
+                        {tr('Your machine is slightly out of square')}
                     </p>
                     <p>
-                        The deviation is minor ({hypotenuseDiff}
-                        {units}) but you may want to adjust the right Y-axis
-                        rail to achieve better squareness.
+                        {trf(
+                            'The deviation is minor ({p0}{p1}) but you may want to adjust the right Y-axis rail to achieve better squareness.',
+                            { p0: hypotenuseDiff, p1: units },
+                        )}
                     </p>
 
                     <p>
-                        You can move your either the right y-axis rail forward
-                        by {hypotenuseDiff}
-                        {units} or the left y-axis rail backward by{' '}
-                        {hypotenuseDiff}
-                        {units}.
+                        {trf(
+                            'You can move your either the right y-axis rail forward by {p0}{p1} or the left y-axis rail backward by {p0}{p1}.',
+                            { p0: hypotenuseDiff, p1: units },
+                        )}
                     </p>
                 </div>
             );
@@ -107,27 +108,32 @@ const ResultsStep = () => {
         return (
             <div className="text-red-950 bg-red-100 p-4 rounded-lg space-y-2 dark:bg-red-950 dark:text-white">
                 <p className="font-bold text-lg">
-                    Your machine needs adjustment
+                    {tr('Your machine needs adjustment')}
                 </p>
                 <p>
-                    The machine is off by {angle.toFixed(2)}° or{' '}
+                    {trf('The machine is off by {p0}° or', {
+                        p0: angle.toFixed(2),
+                    })}{' '}
                     <strong>
                         {hypotenuseDiff}
                         {units}
                     </strong>{' '}
-                    on the diagonal.
+                    {tr('on the diagonal.')}
                 </p>
                 <p>
-                    You can move your either the right y-axis rail forward by{' '}
+                    {tr(
+                        'You can move your either the right y-axis rail forward by',
+                    )}{' '}
                     <strong>
                         {hypotenuseDiff}
                         {units}
                     </strong>{' '}
-                    or the left y-axis rail backward by{' '}
+                    {tr('or the left y-axis rail backward by')}{' '}
                     <strong>
                         {hypotenuseDiff}
                         {units}
                     </strong>
+                    
                     .
                 </p>
             </div>
@@ -140,19 +146,19 @@ const ResultsStep = () => {
                 <div className="flex flex-row items-start gap-4">
                     <div className="space-y-1">
                         <h3 className="text-lg font-semibold dark:text-white">
-                            Results
+                            {tr('Results')}
                         </h3>
                         {renderResult()}
                     </div>
 
                     <div className="space-y-1">
                         <h3 className="text-lg font-semibold dark:text-white">
-                            Measured Dimensions
+                            {tr('Measured Dimensions')}
                         </h3>
                         <div className="grid grid-cols-2 gap-2">
                             <div className="p-2 bg-gray-50 rounded-lg dark:bg-dark dark:text-white">
                                 <div className="text-sm text-gray-600 dark:text-white">
-                                    Bottom Edge (1-2)
+                                    {tr('Bottom Edge (1-2)')}
                                 </div>
                                 <div className="text-xl font-bold">
                                     {triangle.a}
@@ -161,7 +167,7 @@ const ResultsStep = () => {
                             </div>
                             <div className="p-2 bg-gray-50 rounded-lg dark:bg-dark dark:text-white">
                                 <div className="text-sm text-gray-600 dark:text-white">
-                                    Right Edge (2-3)
+                                    {tr('Right Edge (2-3)')}
                                 </div>
                                 <div className="text-xl font-bold">
                                     {triangle.b}
@@ -170,7 +176,7 @@ const ResultsStep = () => {
                             </div>
                             <div className="p-2 bg-gray-50 rounded-lg dark:bg-dark dark:text-white">
                                 <div className="text-sm text-gray-600 dark:text-white">
-                                    Diagonal (1-3)
+                                    {tr('Diagonal (1-3)')}
                                 </div>
                                 <div className="text-xl font-bold">
                                     {triangle.c}
@@ -179,7 +185,7 @@ const ResultsStep = () => {
                             </div>
                             <div className="p-2 bg-gray-50 rounded-lg dark:bg-dark dark:text-white">
                                 <div className="text-sm text-gray-600 dark:text-white">
-                                    Angle Deviation
+                                    {tr('Angle Deviation')}
                                 </div>
                                 <div className="text-xl font-bold">
                                     {angle.toFixed(2)}°
@@ -192,37 +198,37 @@ const ResultsStep = () => {
                 {needsEEPROMAdjustment && (
                     <div className="flex flex-col justify-center items-start space-y-1">
                         <h3 className="text-lg font-semibold dark:text-white">
-                            Other Recommendations
+                            {tr('Other Recommendations')}
                         </h3>
                         <div className="space-y-1 text-yellow-800 bg-yellow-100 p-4 rounded-lg border min-h-52 flex flex-col justify-center items-start space-y-1 dark:bg-yellow-950 dark:text-white dark:border-yellow-950">
                             <p>
-                                We also noticed from the results that your motor
-                                movement settings could be updated to improve
-                                your machines accuracy.
+                                {tr(
+                                    'We also noticed from the results that your motor movement settings could be updated to improve your machines accuracy.',
+                                )}
                             </p>
                             {/* <div className="grid grid-cols-2 gap-4"> */}
                             <div className="grid grid-cols-2 gap-2 mt-1">
                                 <div className="p-2 bg-gray-50 rounded-lg dark:bg-dark">
                                     <div className="text-sm text-gray-600 dark:text-white">
-                                        X-axis step/mm
+                                        {tr('X-axis step/mm')}
                                     </div>
                                     <div className="text-xl font-bold">
-                                        Current: {currentXSteps}
+                                        {tr('Current:')} {currentXSteps}
                                     </div>
                                     <div className="text-xl font-bold text-blue-600">
-                                        Recommended:{' '}
+                                        {tr('Recommended:')}{' '}
                                         {eepromAdjustment.x.amount.toFixed(3)}
                                     </div>
                                 </div>
                                 <div className="p-2 bg-gray-50 rounded-lg dark:bg-dark">
                                     <div className="text-sm text-gray-600 dark:text-white">
-                                        Y-axis step/mm
+                                        {tr('Y-axis step/mm')}
                                     </div>
                                     <div className="text-xl font-bold">
-                                        Current: {currentYSteps}
+                                        {tr('Current:')} {currentYSteps}
                                     </div>
                                     <div className="text-xl font-bold text-blue-600">
-                                        Recommended:{' '}
+                                        {tr('Recommended:')}{' '}
                                         {eepromAdjustment.y.amount.toFixed(3)}
                                     </div>
                                 </div>
@@ -233,25 +239,19 @@ const ResultsStep = () => {
                                         <AlertDialogTrigger asChild>
                                             <Button disabled={isUpdating}>
                                                 {isUpdating
-                                                    ? 'Updating...'
-                                                    : 'Update step/mm'}
+                                                    ? tr('Updating...')
+                                                    : tr('Update step/mm')}
                                             </Button>
                                         </AlertDialogTrigger>
                                         <AlertDialogContent className="bg-white">
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>
-                                                    Update Firmware
+                                                    {tr('Update Firmware')}
                                                 </AlertDialogTitle>
                                                 <div className="space-y-4">
+                                                    <p>{tr('This will update the X-axis ($100) and Y-axis ($101) step/mm values in your CNC firmware to the new ones below:')}</p>
                                                     <p>
-                                                        This will update the
-                                                        X-axis ($100) and Y-axis
-                                                        ($101) step/mm values in
-                                                        your CNC firmware to the
-                                                        new ones below:
-                                                    </p>
-                                                    <p>
-                                                        X-axis:{' '}
+                                                        {tr('X-axis:')}{' '}
                                                         <strong>
                                                             {eepromAdjustment.x.amount.toFixed(
                                                                 3,
@@ -259,7 +259,7 @@ const ResultsStep = () => {
                                                         </strong>
                                                     </p>
                                                     <p>
-                                                        Y-axis:{' '}
+                                                        {tr('Y-axis:')}{' '}
                                                         <strong>
                                                             {eepromAdjustment.y.amount.toFixed(
                                                                 3,
@@ -270,13 +270,13 @@ const ResultsStep = () => {
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
                                                 <AlertDialogCancel>
-                                                    Cancel
+                                                    {tr('Cancel')}
                                                 </AlertDialogCancel>
                                                 <AlertDialogAction
                                                     className="border border-blue-500"
                                                     onClick={handleUpdateEEPROM}
                                                 >
-                                                    Update Firmware
+                                                    {tr('Update Firmware')}
                                                 </AlertDialogAction>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>
@@ -284,11 +284,11 @@ const ResultsStep = () => {
                                 </div>
 
                                 <div className="mt-1 xl:mt-4 text-sm text-yellow-600 dark:text-yellow-400">
-                                    <p className="font-bold">Warning</p>
+                                    <p className="font-bold">{tr('Warning')}</p>
                                     <p>
-                                        Updating Firmware values can affect your
-                                        machine's accuracy. Make sure to verify
-                                        the new settings after applying them.
+                                        {tr(
+                                            "Updating Firmware values can affect your machine's accuracy. Make sure to verify the new settings after applying them.",
+                                        )}
                                     </p>
                                 </div>
                             </div>

@@ -4,6 +4,7 @@ import cx from 'classnames';
 import Tooltip from 'app/components/Tooltip';
 
 import { Spindle } from '../definitions';
+import { tr } from 'app/i18n';
 
 type FormattedSpindle = {
     label: string;
@@ -36,7 +37,7 @@ const SpindleSelector = ({
     const formattedSpindles = formatSpindles(spindles);
 
     return (
-        <Tooltip content="Select a spindle">
+        <Tooltip content={tr('Select a spindle')}>
             <div
                 className={cx('flex gap-1 justify-center w-full items-center', {
                     'cursor-not-allowed': disabled,
@@ -44,14 +45,14 @@ const SpindleSelector = ({
             >
                 <Select<FormattedSpindle>
                     options={formattedSpindles}
-                    placeholder="Default Spindle"
+                    placeholder={tr('Default Spindle')}
                     value={spindleFormatted}
                     onChange={onChange}
                     onMenuOpen={onMenuOpen}
                     className="w-full z-10"
                     menuPlacement="top"
                     isDisabled={disabled}
-                    aria-label="Select spindle"
+                    aria-label={tr('Select spindle')}
                 />
             </div>
         </Tooltip>
