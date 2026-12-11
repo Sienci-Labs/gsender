@@ -7,6 +7,7 @@ import {
     useConfigContext,
 } from 'app/features/ATC/components/Configuration/hooks/useConfigStore.tsx';
 import { repopulateFromSDCard } from 'app/features/ATC/components/Configuration/utils/ConfigUtils.ts';
+import { tr } from 'app/i18n';
 
 const DEFAULT_UPLOAD_ERROR = 'SD card upload failed. Please try again.';
 
@@ -29,7 +30,7 @@ function getUploadErrorMessage(error: unknown): string {
         }
     }
 
-    return DEFAULT_UPLOAD_ERROR;
+    return tr(DEFAULT_UPLOAD_ERROR);
 }
 
 function ATCConfigStepContent() {

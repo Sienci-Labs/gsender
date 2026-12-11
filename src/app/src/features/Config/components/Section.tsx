@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { tr } from 'app/i18n';
 import {
     gSenderEEEPROMSettings,
     gSenderSettings,
@@ -6,6 +7,7 @@ import {
 } from 'app/features/Config/assets/SettingsMenu.ts';
 import { SettingSection } from 'app/features/Config/components/SettingSection.tsx';
 import { useSettings } from 'app/features/Config/utils/SettingsContext.tsx';
+import { useTranslation } from 'app/i18n/useTranslation';
 import cn from 'classnames';
 
 interface SectionProps {
@@ -35,6 +37,7 @@ export const Section = React.forwardRef(
         ref,
     ) => {
         const { settingsFilter } = useSettings();
+        const { t } = useTranslation();
 
         // Must be capitalized so React treats it as a component (gives it its own
         // fiber/hook registry). Calling wizard() inline would attribute any hooks
@@ -65,7 +68,7 @@ export const Section = React.forwardRef(
                             <SettingSection
                                 connected={connected}
                                 settings={setting.settings}
-                                label={setting.label}
+                                label={tr(setting.label)}
                                 wizard={setting.wizard}
                                 showEEPROMOnly={true}
                             />
@@ -85,7 +88,7 @@ export const Section = React.forwardRef(
                         id={`h-${id}`}
                         ref={ref}
                     >
-                        {title}
+                        {t(title)}
                     </h1>
                     {connected && Wizard && <Wizard />}
                 </div>
@@ -97,7 +100,7 @@ export const Section = React.forwardRef(
                                     key={setting.label ?? index}
                                     connected={connected}
                                     settings={setting.settings}
-                                    label={setting.label}
+                                    label={tr(setting.label)}
                                     wizard={setting.wizard}
                                 />
                             );

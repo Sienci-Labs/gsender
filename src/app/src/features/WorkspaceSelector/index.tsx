@@ -13,6 +13,8 @@ import { RootState } from 'app/store/redux';
 import Tooltip from 'app/components/Tooltip';
 import { GRBL_ACTIVE_STATE_RUN, WORKFLOW_STATE_RUNNING } from 'app/constants';
 import { usePostHog } from '@posthog/react';
+import { useTranslation } from 'app/i18n/useTranslation';
+import { tr } from 'app/i18n';
 
 const availableWorkspaces = {
     G54: 'P1',
@@ -26,6 +28,7 @@ const availableWorkspaces = {
 export type GrblWorkspace = 'G54' | 'G55' | 'G56' | 'G57' | 'G58' | 'G59';
 
 export function WorkspaceSelector() {
+    const { t } = useTranslation();
     const posthog = usePostHog();
     const activeWorkspace = useSelector(
         (state: RootState) => state.controller.modal.wcs,
@@ -62,8 +65,8 @@ export function WorkspaceSelector() {
 
     return (
         <div className="absolute top-4 right-4 w-56 flex flex-row items-center justify-end gap-2">
-            <span className="text-gray-400 text-normal">Workspace:</span>
-            <Tooltip content="Select a workspace" side="left">
+            <span className="text-gray-400 text-normal">{t('Workspace')}:</span>
+            <Tooltip content={t('Select a workspace')} side="left">
                 <div>
                     <Select
                         onValueChange={onWorkspaceSelect}
@@ -72,7 +75,7 @@ export function WorkspaceSelector() {
                     >
                         <SelectTrigger
                             className="max-w-24 h-7 bg-white rounded-md border-solid border border-gray-300"
-                            aria-label="Select workspace"
+                            aria-label={tr('Select workspace')}
                         >
                             <SelectValue placeholder="G54" />
                         </SelectTrigger>

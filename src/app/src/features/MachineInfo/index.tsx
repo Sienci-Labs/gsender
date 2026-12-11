@@ -13,6 +13,7 @@ import Tooltip from 'app/components/Tooltip';
 import { MachineInfoDisplay } from './MachineInfoDisplay.tsx';
 
 import minfo from './assets/minfo.svg';
+import { tr } from 'app/i18n';
 
 const MachineInfo = () => {
     const [open, setOpen] = useState(false);
@@ -26,7 +27,7 @@ const MachineInfo = () => {
 
     const shuttleControlEvents = {
         DISPLAY_MACHINE_INFO: {
-            title: 'Display Machine Info',
+            title: tr('Display Machine Info'),
             keys: '',
             cmd: 'DISPLAY_MACHINE_INFO',
             preventDefault: false,
@@ -43,11 +44,11 @@ const MachineInfo = () => {
 
     return (
         <Popover open={open || pinned} onOpenChange={handleOpenChange}>
-            <Tooltip content="Machine Information">
+            <Tooltip content={tr('Machine Information')}>
                 <PopoverTrigger asChild>
                     <button
                         className="z-50 w-[24px] max-sm:hidden"
-                        aria-label="Machine Information"
+                        aria-label={tr('Machine Information')}
                     >
                         <img src={minfo} className="w-[24px]" />
                     </button>

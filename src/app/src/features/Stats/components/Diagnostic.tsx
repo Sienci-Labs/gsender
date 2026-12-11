@@ -1,3 +1,4 @@
+import { tr } from 'app/i18n';
 import generateSupportFile from 'app/lib/diagnostics.tsx';
 
 interface DiagnosticProps {
@@ -16,9 +17,7 @@ export function Diagnostic({ compactOnSmall = false }: DiagnosticProps) {
                     compactOnSmall ? 'max-xl:hidden' : ''
                 }`}
             >
-                Share this file with our customer support or community so others
-                can help you better. It contains your machine errors, profile,
-                settings, and more.
+                {tr('Share this file with our customer support or community so others can help you better. It contains your machine errors, profile, settings, and more.')}
             </p>
             {generateSupportFile()}
         </div>

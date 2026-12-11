@@ -6,6 +6,7 @@ import {
 } from 'app/components/shadcn/Tooltip';
 import { Badge } from 'app/components/shadcn/Badge';
 import { getBitfieldArr } from './utils.ts';
+import { tr } from 'app/i18n';
 
 interface BitValueIndicatorProps {
     value: string | number;
@@ -70,7 +71,7 @@ export function BitValueIndicator({
                 <TooltipTrigger asChild>
                     <span className="cursor-default w-fit inline-flex items-center gap-1.5">
                         <span className="text-xs text-slate-400 font-medium">
-                            Value:
+                            {tr('Value:')}
                         </span>
                         <Badge
                             variant="outline"

@@ -9,6 +9,7 @@ import { ToolArea } from '../ToolArea';
 import { ToolTimelineWrapper } from 'app/features/ATC/components/ToolTimeline';
 import { PortraitMacroBar } from '../PortraitMacroBar';
 
+import { tr } from 'app/i18n';
 export const Carve = () => {
     const { pathname } = useLocation();
     const isPortrait = useMediaQuery({ query: '(orientation: portrait)' });

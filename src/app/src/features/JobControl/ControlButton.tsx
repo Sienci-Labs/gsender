@@ -32,7 +32,9 @@ import {
 import get from 'lodash/get';
 import reduxStore, { RootState } from 'app/store/redux';
 import { useTypedSelector } from 'app/hooks/useTypedSelector.ts';
+import { useTranslation } from 'app/i18n/useTranslation';
 
+import { tr } from 'app/i18n';
 type MACHINE_CONTROL_BUTTONS_T =
     (typeof MACHINE_CONTROL_BUTTONS)[keyof typeof MACHINE_CONTROL_BUTTONS];
 
@@ -74,6 +76,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({
     onStop,
     validateATC,
 }) => {
+    const { t } = useTranslation();
     const posthog = usePostHog();
     const [isRunningSDFile, setIsRunningSDFile] = useState<boolean>(false);
     // If we have a name, we a running a SD file - convert to boolean in following useEffect
@@ -174,10 +177,10 @@ const ControlButton: React.FC<ControlButtonProps> = ({
             case 'START':
                 return {
                     START_JOB: {
-                        title: 'Start job',
+                        title: tr('Start job'),
                         keys: '~',
                         gamepadKeys: '9',
-                        keysName: 'Start',
+                        keysName: tr('Start'),
                         cmd: 'START_JOB',
                         payload: {
                             type: GRBL,
@@ -202,7 +205,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({
                         },
                     },
                     RUN_OUTLINE: {
-                        title: 'Run outline',
+                        title: tr('Run outline'),
                         preventDefault: false,
                         isActive: true,
                         category: CARVING_CATEGORY,
@@ -219,7 +222,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({
             case 'PAUSE':
                 return {
                     PAUSE_JOB: {
-                        title: 'Pause job',
+                        title: tr('Pause job'),
                         keys: '!',
                         gamepadKeys: '2',
                         keysName: 'X',
@@ -241,7 +244,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({
             case 'STOP':
                 return {
                     STOP_JOB: {
-                        title: 'Global Stop',
+                        title: tr('Global Stop'),
                         keys: '@',
                         gamepadKeys: '3',
                         keysName: 'Y',
@@ -338,9 +341,9 @@ const ControlButton: React.FC<ControlButtonProps> = ({
     };
 
     const message: Message = {
-        START: 'Start',
-        PAUSE: 'Pause',
-        STOP: 'Stop',
+        START: t('Start'),
+        PAUSE: t('Pause'),
+        STOP: t('Stop'),
     };
 
     const icons: Icons = {
@@ -360,7 +363,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({
             <button
                 type="button"
                 className={cx(
-                    'grid grid-cols-[1fr_2fr] gap-[1px] items-center portrait:h-14 h-12 max-xl:h-11 w-24 max-xl:w-22 portrait:w-28 px-2 text-base portrait:text-xl rounded border-solid border-gray-600 duration-150 ease-in-out',
+                    'grid grid-cols-[auto_auto] gap-[1px] items-center portrait:h-14 h-12 max-xl:h-11 min-w-24 max-xl:min-w-[5.5rem] portrait:min-w-28 px-2 text-base portrait:text-xl whitespace-nowrap rounded border-solid border-gray-600 duration-150 ease-in-out',
                     '[box-shadow:_0.4px_0.4px_2px_2px_var(--tw-shadow-color)] shadow-gray-500',
                     {
                         'bg-gray-300 text-gray-600 dark:bg-dark dark:text-gray-400 cursor-not-allowed':

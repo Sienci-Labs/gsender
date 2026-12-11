@@ -45,6 +45,7 @@ import {
     GRBL,
     GRBLHAL,
     GRBL_ACTIVE_STATE_CHECK,
+    LASER_MODE,
     OUTLINE_MODE_RAPIDLESS_SQUARE,
     LIGHTWEIGHT_OPTIONS,
 } from 'app/constants';
@@ -86,6 +87,7 @@ import {
 import WidgetConfig from '../WidgetConfig/WidgetConfig';
 import { isLaserMode } from '../../lib/laserMode';
 import { updateFileRenderState } from 'app/store/redux/slices/fileInfo.slice';
+import { tr, trf, trMachineMessage } from 'app/i18n';
 
 const IMPERIAL_GRID_SPACING = 25.4; // 1 in
 const METRIC_GRID_SPACING = 10; // 10 mm
@@ -663,7 +665,7 @@ class Visualizer extends Component {
     controllerEvents = {
         gcode_error: _throttle(
             (msg) => {
-                toast.error(msg, { position: 'bottom-right' });
+                toast.error(trMachineMessage(msg), { position: 'bottom-right' });
             },
             250,
             { trailing: false },
@@ -1138,11 +1140,12 @@ class Visualizer extends Component {
                         const description = (
                             <div className={'flex flex-col gap-2'}>
                                 <p>
-                                    Detected {invalidLines.length} invalid lines
-                                    on file load. Your job may not run
-                                    correctly.
+                                    {trf(
+                                        'Detected {p0} invalid lines on file load. Your job may not run correctly.',
+                                        { p0: invalidLines.length },
+                                    )}
                                 </p>
-                                <p>Sample invalid lines found include:</p>
+                                <p>{tr('Sample invalid lines found include:')}</p>
                                 <ol>
                                     {lineSample.map((line) => (
                                         <li className="text-xs">
@@ -1232,7 +1235,7 @@ class Visualizer extends Component {
                 if (this.outlineRunning) {
                     return;
                 }
-                toast.info('Generating outline g-code...');
+                toast.info(tr('Generating outline g-code...'));
                 this.outlineRunning = true;
 
                 const vertices = this.props.actions.getHull();
@@ -1251,9 +1254,10 @@ class Visualizer extends Component {
                         'widgets.spindle.laser.laserOnOutline',
                         false,
                     );
+                    const spindleMode = store.get('widgets.spindle.mode');
                     // outline toggled on and currently in laser mode
-                    const isLaser = laserOnOutline && isLaserMode();
-                    console.log(isLaser);
+                    const isLaser =
+                        laserOnOutline && spindleMode === LASER_MODE;
 
                     const outlineMode = store.get(
                         'workspace.outlineMode',
@@ -2650,7 +2654,7 @@ class Visualizer extends Component {
 
     runCheck() {
         controller.command('gcode:start');
-        toast.info('Running Check mode', {
+        toast.info(tr('Running Check mode'), {
             position: 'bottom-right',
         });
     }
@@ -3286,10 +3290,10 @@ class Visualizer extends Component {
                 <div className="overflow-hidden h-full w-full rounded-lg flex items-center justify-center bg-gray-100">
                     <div className="text-center">
                         <p className="text-gray-600">
-                            WebGL is not available in your browser
+                            {tr('WebGL is not available in your browser')}
                         </p>
                         <p className="text-sm text-gray-500">
-                            Please enable WebGL or try a different browser
+                            {tr('Please enable WebGL or try a different browser')}
                         </p>
                     </div>
                 </div>
@@ -3309,7 +3313,7 @@ class Visualizer extends Component {
                 }}
                 tabIndex={0}
                 role="region"
-                aria-label="3D Visualizer"
+                aria-label={tr('3D Visualizer')}
             />
         );
     }

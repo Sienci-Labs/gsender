@@ -21,6 +21,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from 'app/components/shadcn/AlertDialog';
+import { tr, trf } from 'app/i18n';
 // import Button from 'app/components/Button';
 
 interface MaintenanceEditTaskDialogProps {
@@ -101,7 +102,7 @@ export function MaintenanceEditTaskDialog({
             <Dialog open={show} onOpenChange={toggleShow}>
                 <DialogContent className="bg-white w-1/2">
                     <DialogHeader>
-                        <DialogTitle>Edit Task</DialogTitle>
+                        <DialogTitle>{tr('Edit Task')}</DialogTitle>
                     </DialogHeader>
                     <form className="w-full" onSubmit={handleSubmit}>
                         <MaintenanceTaskForm task={task} />
@@ -110,7 +111,7 @@ export function MaintenanceEditTaskDialog({
                                 type="submit"
                                 className={buttonStyle({ colors: 'primary' })}
                             >
-                                Save
+                                {tr('Save')}
                             </button>
                             <button
                                 className={buttonStyle({ colors: 'secondary' })}
@@ -120,14 +121,14 @@ export function MaintenanceEditTaskDialog({
                                     toggleShow(false);
                                 }}
                             >
-                                Cancel
+                                {tr('Cancel')}
                             </button>
                             <button
                                 type="button"
                                 className={buttonStyle({ colors: 'danger' })}
                                 onClick={(_e) => onDelete()}
                             >
-                                Delete
+                                {'Delete'}
                             </button>
                         </div>
                     </form>
@@ -140,17 +141,18 @@ export function MaintenanceEditTaskDialog({
                 >
                     <AlertDialogContent className="bg-white">
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Delete Task</AlertDialogTitle>
+                            <AlertDialogTitle>{tr('Delete Task')}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                {'Are you sure you want to delete ' +
-                                    task.name +
-                                    '?'}
+                                {trf(
+                                    'Are you sure you want to delete {name}?',
+                                    { name: task.name },
+                                )}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>No</AlertDialogCancel>
+                            <AlertDialogCancel>{tr('No')}</AlertDialogCancel>
                             <AlertDialogAction onClick={deleteTask}>
-                                Yes
+                                {tr('Yes')}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>

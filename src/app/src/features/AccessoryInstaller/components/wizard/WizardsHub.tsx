@@ -1,5 +1,6 @@
 import { ArrowRight, Settings } from 'lucide-react';
 import { Wizard } from '../../types/wizard';
+import { tr, trf } from 'app/i18n';
 
 interface WizardsHubProps {
     wizards: Wizard[];
@@ -24,12 +25,12 @@ export function WizardsHub({
                             className="text-gray-700 dark:text-white"
                         />
                         <h1 className="text-5xl font-bold text-gray-900 dark:text-white">
-                            {title || 'CNC Accessory Wizards'}
+                            {title || tr('CNC Accessory Wizards')}
                         </h1>
                     </div>
                     {description && (
                         <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl">
-                            {description}
+                            {tr(description)}
                         </p>
                     )}
                 </div>
@@ -53,7 +54,7 @@ export function WizardsHub({
 
                                 <div className="relative">
                                     <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-3 group-hover:text-blue-600 transition-colors">
-                                        {wizard.title}
+                                        {tr(wizard.title)}
                                     </h2>
 
                                     <div className="space-y-2 mb-6">
@@ -72,11 +73,9 @@ export function WizardsHub({
                                                 />
                                             </svg>
                                             <span>
-                                                {wizard.subWizards.length}{' '}
-                                                configuration
-                                                {wizard.subWizards.length !== 1
-                                                    ? 's'
-                                                    : ''}
+                                                {trf('{count} configurations', {
+                                                    count: wizard.subWizards.length,
+                                                })}
                                             </span>
                                         </div>
 
@@ -95,7 +94,9 @@ export function WizardsHub({
                                                 />
                                             </svg>
                                             <span>
-                                                {totalSteps} total steps
+                                                {trf('{count} total steps', {
+                                                    count: totalSteps,
+                                                })}
                                             </span>
                                         </div>
 
@@ -114,13 +115,13 @@ export function WizardsHub({
                                                         d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                                                     />
                                                 </svg>
-                                                <span>{estimatedTime}</span>
+                                                <span>{tr(estimatedTime)}</span>
                                             </div>
                                         )}
                                     </div>
 
                                     <div className="flex items-center gap-2 text-blue-600 font-semibold group-hover:gap-3 transition-all">
-                                        <span>Start Wizard</span>
+                                        <span>{tr('Start Wizard')}</span>
                                         <ArrowRight
                                             size={20}
                                             className="group-hover:translate-x-1 transition-transform"
@@ -138,7 +139,7 @@ export function WizardsHub({
                             <Settings size={32} className="text-gray-400" />
                         </div>
                         <p className="text-xl text-gray-500">
-                            No wizards available
+                            {tr('No wizards available')}
                         </p>
                     </div>
                 )}

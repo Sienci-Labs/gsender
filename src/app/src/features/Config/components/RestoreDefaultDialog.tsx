@@ -1,4 +1,4 @@
-import {
+﻿import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
@@ -9,6 +9,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from 'app/components/shadcn/AlertDialog.tsx';
+import { useTranslation } from 'app/i18n/useTranslation';
 import { ActionButton } from 'app/features/Config/components/ActionButton.tsx';
 import { GrRevert } from 'react-icons/gr';
 import store from 'app/store';
@@ -85,7 +86,7 @@ function restoreEEPROMDefaults(
 
     controller.command('gcode', values);
 
-    toast.success('Restored default settings for your machine.', {
+    toast.success(t('Restored default settings for your machine.'), {
         position: 'bottom-right',
     });
 }
@@ -95,6 +96,7 @@ export function RestoreDefaultDialog({
 }: {
     canRestoreDefaults?: boolean;
 }) {
+    const { t } = useTranslation();
     const isConnected = useSelector(
         (state: RootState) => state.connection.isConnected,
     );
@@ -130,7 +132,7 @@ export function RestoreDefaultDialog({
                             <AlertDialogTrigger asChild>
                                 <ActionButton
                                     icon={<GrRevert />}
-                                    label="Defaults"
+                                    label={t('Defaults')}
                                     disabled={
                                         !isConnected || !canRestoreDefaults
                                     }
@@ -139,16 +141,16 @@ export function RestoreDefaultDialog({
                             <AlertDialogContent className="bg-white">
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>
-                                        Restore Defaults
+                                        {t('Restore Defaults')}
                                     </AlertDialogTitle>
                                     <AlertDialogDescription>
-                                        Are you sure you want to restore your{' '}
-                                        <b>{machineName}</b> back to its default
-                                        state?
+                                        {t('Are you sure you want to restore your')}{' '}
+                                        <b>{machineName}</b>{' '}
+                                        {t('back to its default state?')}
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter className={'flex flex-col'}>
-                                    <AlertDialogCancel>No</AlertDialogCancel>
+                                    <AlertDialogCancel>{t('No')}</AlertDialogCancel>
                                     <AlertDialogAction
                                         onClick={() => {
                                             restoreEEPROMDefaults(
@@ -161,7 +163,7 @@ export function RestoreDefaultDialog({
                                             );
                                         }}
                                     >
-                                        Restore Defaults
+                                        {t('Restore Defaults')}
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
@@ -169,8 +171,7 @@ export function RestoreDefaultDialog({
                     </div>
                 </TooltipTrigger>
                 <TooltipContent side="top">
-                    Make sure you click to apply your defaults to your
-                    controller
+                    {t('Make sure you click to apply your defaults to your controller')}
                 </TooltipContent>
             </Tooltip>
         </TooltipProvider>

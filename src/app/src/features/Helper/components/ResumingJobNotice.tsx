@@ -22,6 +22,7 @@
  */
 
 import { Zap, Clock } from 'lucide-react';
+import { tr } from 'app/i18n';
 
 const ResumingJobNotice = () => {
     return (
@@ -66,16 +67,12 @@ const ResumingJobNotice = () => {
                 </div>
 
                 <div className="text-xs font-medium tracking-widest uppercase text-gray-400 dark:text-gray-500">
-                    Resuming Job
+                    {tr('Resuming Job')}
                 </div>
                 <div className="text-lg font-medium mt-1 mb-3 text-gray-900 dark:text-[#e5e5ea]">
-                    Job resuming
+                    {tr('Job resuming')}
                 </div>
-                <div className="text-sm leading-relaxed mb-6 text-gray-600 dark:text-gray-400">
-                    The machine needs to move back into position and may need to
-                    spin the spindle back up to speed. The job will continue
-                    automatically once this is complete.
-                </div>
+                <div className="text-sm leading-relaxed mb-6 text-gray-600 dark:text-gray-400">{tr('The machine needs to move back into position and may need to spin the spindle back up to speed. The job will continue automatically once this is complete.')}</div>
 
                 <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800">
                     <Clock
@@ -83,7 +80,7 @@ const ResumingJobNotice = () => {
                         className="shrink-0 text-orange-500 dark:text-orange-400"
                     />
                     <span className="text-sm text-orange-800 dark:text-orange-300">
-                        Do not interrupt the machine during this phase
+                        {tr('Do not interrupt the machine during this phase')}
                     </span>
                 </div>
             </div>

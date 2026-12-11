@@ -15,6 +15,7 @@ import {
     translateGrblCoreKey,
 } from 'app/features/Config/utils/grblCoreMigration.ts';
 import { GRBLHAL } from 'app/constants';
+import { tr } from 'app/i18n';
 
 interface EEPROMSettingRowProps {
     eID: string;
@@ -82,10 +83,10 @@ export function EEPROMSettingRow({
 
         const detailString = (
             <span>
-                {filterNewlines(EEPROMData.details)}
+                {tr(filterNewlines(EEPROMData.details).trim())}
                 <span>
                     {' '}
-                    ({EEPROMData.setting}, Default {inputDefault})
+                    ({EEPROMData.setting}, {tr('Default')} {inputDefault})
                 </span>
             </span>
         );
@@ -102,18 +103,19 @@ export function EEPROMSettingRow({
                 )}
             >
                 <div className="w-full sm:w-1/5 flex flex-row gap-2 items-center justify-between sm:justify-start text-gray-700 relative dark:text-gray-400 mb-2 sm:mb-0">
-                    <span>{EEPROMData.description}</span>
+                    <span>{tr(EEPROMData.description)}</span>
                     <span className="flex flex-row gap-2 sm:hidden">
                         {!isDefault && (
-                            <Tooltip content="Reset to default value">
+                            <Tooltip content={tr('Reset to default value')}>
                                 <button
                                     className="text-3xl"
                                     onClick={() => {
                                         Confirm({
-                                            title: 'Reset Single EEPROM Value',
-                                            content:
+                                            title: tr('Reset Single EEPROM Value'),
+                                            content: tr(
                                                 'Are you sure you want to reset this value to default?',
-                                            confirmLabel: 'Yes',
+                                            ),
+                                            confirmLabel: tr('Yes'),
                                             onConfirm: () => {
                                                 resetHandler(
                                                     EEPROMData.setting,
@@ -127,7 +129,7 @@ export function EEPROMSettingRow({
                                 </button>
                             </Tooltip>
                         )}
-                        <Tooltip content="Machine setting">
+                        <Tooltip content={tr('Machine setting')}>
                             <span className="text-robin-500 text-4xl">
                                 <FaMicrochip />
                             </span>
@@ -156,15 +158,16 @@ export function EEPROMSettingRow({
                 </div>
                 <span className="hidden sm:flex w-1/5 text-xs px-4 flex-row gap-2 order-3 justify-end">
                     {!isDefault && (
-                        <Tooltip content="Reset to default value">
+                        <Tooltip content={tr('Reset to default value')}>
                             <button
                                 className="text-3xl"
                                 onClick={() => {
                                     Confirm({
-                                        title: 'Reset Single EEPROM Value',
-                                        content:
+                                        title: tr('Reset Single EEPROM Value'),
+                                        content: tr(
                                             'Are you sure you want to reset this value to default?',
-                                        confirmLabel: 'Yes',
+                                        ),
+                                        confirmLabel: tr('Yes'),
                                         onConfirm: () => {
                                             resetHandler(
                                                 EEPROMData.setting,
@@ -178,7 +181,7 @@ export function EEPROMSettingRow({
                             </button>
                         </Tooltip>
                     )}
-                    <Tooltip content="Machine setting">
+                    <Tooltip content={tr('Machine setting')}>
                         <span className="text-robin-500 text-4xl">
                             <FaMicrochip />
                         </span>

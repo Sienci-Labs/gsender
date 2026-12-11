@@ -38,6 +38,7 @@ import controller from '../../lib/controller';
 import { BACKGROUND_PART, G0_PART, G1_PART } from './constants';
 import { updateFileRenderState } from 'app/store/redux/slices/fileInfo.slice';
 import { uploadGcodeFileToServer } from 'app/lib/fileupload';
+import { tr, trf } from 'app/i18n';
 
 class SVGVisualizer extends Component {
     static propTypes = {
@@ -118,11 +119,12 @@ class SVGVisualizer extends Component {
                         const description = (
                             <div className={'flex flex-col gap-2'}>
                                 <p>
-                                    Detected {invalidLines.length} invalid lines
-                                    on file load. Your job may not run
-                                    correctly.
+                                    {trf(
+                                        'Detected {p0} invalid lines on file load. Your job may not run correctly.',
+                                        { p0: invalidLines.length },
+                                    )}
                                 </p>
-                                <p>Sample invalid lines found include:</p>
+                                <p>{tr('Sample invalid lines found include:')}</p>
                                 <ol>
                                     {lineSample.map((line) => (
                                         <li className="text-xs">

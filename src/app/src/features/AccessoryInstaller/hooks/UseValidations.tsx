@@ -4,6 +4,7 @@ import { RootState } from 'app/store/redux';
 import { firmwareSemver } from 'app/lib/firmwareSemver.ts';
 import { ATCI_SUPPORTED_VERSION } from 'app/features/ATC/utils/ATCiConstants.ts';
 import { GRBL, GRBLHAL } from 'app/constants';
+import { tr } from 'app/i18n';
 
 export function useValidations() {
     const isConnected = useTypedSelector(
@@ -28,14 +29,14 @@ export function useValidations() {
     const connectionValidation = useMemo(
         () => () => ({
             success: isConnected,
-            reason: 'Your controller is not connected.  Connect to your CNC to configure this accessory.',
+            reason: tr("Your controller is not connected.  Connect to your CNC to configure this accessory."),
         }),
         [isConnected],
     );
     const homingValidation = useMemo(
         () => () => ({
             success: hasHomed,
-            reason: 'Machine not homed. Please home your machine before proceeding with accessory configuration.',
+            reason: tr("Machine not homed. Please home your machine before proceeding with accessory configuration."),
         }),
         [hasHomed],
     );
@@ -44,14 +45,14 @@ export function useValidations() {
             success: currentFirmware,
             reason: (
                 <p>
-                    This setup wizard requires a newer firmware version, please
-                    update your firmware before proceeding.{' '}
+                    
+                    {tr("This setup wizard requires a newer firmware version, please update your firmware before proceeding.")}{' '}
                     <a
                         target="_blank"
                         className="text-blue-500 underline"
                         href="https://resources.sienci.com/view/slb-firmware-flashing/"
                     >
-                        Learn More
+                        {tr('Learn More')}
                     </a>
                 </p>
             ),
@@ -62,7 +63,7 @@ export function useValidations() {
     const grblHAlValidator = useMemo(
         () => () => ({
             success: firmwareType === GRBLHAL,
-            reason: 'You must be connected to a grblHAL device to use this wizard.',
+            reason: tr("You must be connected to a grblHAL device to use this wizard."),
         }),
         [firmwareType],
     );
@@ -70,7 +71,7 @@ export function useValidations() {
     const grblValidator = useMemo(
         () => () => ({
             success: firmwareType === GRBL,
-            reason: 'You must be connected to a grbl device to use this wizard.',
+            reason: tr("You must be connected to a grbl device to use this wizard."),
         }),
         [firmwareType],
     );

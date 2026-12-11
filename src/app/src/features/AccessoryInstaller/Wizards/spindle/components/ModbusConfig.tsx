@@ -6,6 +6,7 @@ import { StepActionButton } from 'app/features/AccessoryInstaller/components/wiz
 import { StepProps } from 'app/features/AccessoryInstaller/types';
 import { firmwarePastVersion } from 'app/lib/firmwareSemver.ts';
 import { ATCI_SUPPORTED_VERSION } from 'app/features/ATC/utils/ATCiConstants.ts';
+import { tr } from 'app/i18n';
 
 export function ModbusConfig({ onComplete, onUncomplete }: StepProps) {
     const [hasConfiguredModbus, setHasConfiguredModbus] =
@@ -38,24 +39,25 @@ export function ModbusConfig({ onComplete, onUncomplete }: StepProps) {
         <div className="flex flex-col gap-5 justify-start">
             <p className="text-gray-900 dark:text-white">
                 <b>
-                    You are able to complete this step while the controller is
-                    still alarmed
+                    
+                    {tr("You are able to complete this step while the controller is still alarmed")}
                 </b>
             </p>
             <p className="dark:text-white">
-                Additional spindle settings are applied in this step.
+                {tr('Additional spindle settings are applied in this step.')}
             </p>
             <ol className="list-decimal p-5 gap-4 space-y-2 dark:text-white">
                 <li>
-                    Reconnect to your controller. Please ignore any alarms that
-                    pop-up.
+                    
+                    {tr("Reconnect to your controller. Please ignore any alarms that pop-up.")}
                 </li>
                 <li>
-                    Press <b>"Apply and Restart"</b>
+                    
+                    {tr("Press")} <b>{tr("\"Apply and Restart\"")}</b>
                 </li>
             </ol>
             <StepActionButton
-                label="Configure Modbus"
+                label={tr('Configure Modbus')}
                 runningLabel="Configuring..."
                 onApply={configureModbus}
                 isComplete={hasConfiguredModbus}

@@ -1,4 +1,5 @@
 import store, { merge } from '../store';
+import { tr } from 'app/i18n';
 import defaultState from '../store/defaultState';
 import api from '../api';
 import { toast } from 'app/lib/toaster';
@@ -21,7 +22,7 @@ const restoreSettings = (state: object, isSync?: boolean): void => {
     store.restoreState(state, () => {
         setTimeout(() => {
             pubsub.publish('repopulate');
-            toast.success('Settings restored', { position: 'bottom-right' });
+            toast.success(tr('Settings restored'), { position: 'bottom-right' });
         }, 50);
     });
 };

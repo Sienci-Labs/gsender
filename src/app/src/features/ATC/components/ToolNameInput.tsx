@@ -5,6 +5,7 @@ import {
 } from 'app/features/ATC/utils/ATCFunctions.ts';
 import { Input } from 'app/components/shadcn/Input.tsx';
 import pubsub from 'pubsub-js';
+import { tr } from 'app/i18n';
 
 const TOOL_OPTIONS = {
     options: [
@@ -128,7 +129,7 @@ export function ToolNameInput({
                                 setOpen(false);
                             }}
                         >
-                            {option}
+                            {tr(option)}
                         </div>
                     ))}
                 </div>

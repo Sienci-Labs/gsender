@@ -14,6 +14,7 @@ import {
 import Tooltip from 'app/components/Tooltip';
 import cn from 'classnames';
 import { usePostHog } from '@posthog/react';
+import { tr } from 'app/i18n';
 export function RapidPositionButtons({ disabled = false }) {
     const homingFlag = useSelector(
         (state: RootState) => state.controller.homingFlag,
@@ -58,14 +59,14 @@ export function RapidPositionButtons({ disabled = false }) {
     return (
         <div className="justify-center items-center text-blue-500 rapidButtonTransform portrait:rapidButtonTransformPortrait portrait:ml-24 ml-16 max-xl:-mt-[8px] max-xl:-mb-[8px]">
             <div className="grid grid-cols-2 w-16 h-14 portrait:w-20 portrait:h-[68px] font-bold">
-                <Tooltip content="Go to Back Left Corner" side="top">
+                <Tooltip content={tr('Go to Back Left Corner')} side="top">
                     <svg
                         viewBox="0 0 37 34"
                         fill="none"
                         xmlns="http://www.w3.org/2000/svg"
                         role="button"
                         tabIndex={disabled ? -1 : 0}
-                        aria-label="Go to Back Left Corner"
+                        aria-label={tr('Go to Back Left Corner')}
                         className={cx('h-full w-full', {
                             'cursor-pointer': !isDisabled,
                             'cursor-not-allowed': isDisabled,
@@ -90,14 +91,14 @@ export function RapidPositionButtons({ disabled = false }) {
                     </svg>
                 </Tooltip>
 
-                <Tooltip content="Go to Back Right Corner" side="top">
+                <Tooltip content={tr('Go to Back Right Corner')} side="top">
                     <svg
                         viewBox="0 0 27 34"
                         fill="none"
                         xmlns="http://www.w3.org/2000/svg"
                         role="button"
                         tabIndex={disabled ? -1 : 0}
-                        aria-label="Go to Back Right Corner"
+                        aria-label={tr('Go to Back Right Corner')}
                         className={cx('h-full w-full', {
                             'cursor-pointer': !isDisabled,
                             'cursor-not-allowed': isDisabled,
@@ -123,14 +124,14 @@ export function RapidPositionButtons({ disabled = false }) {
                     </svg>
                 </Tooltip>
 
-                <Tooltip content="Go to Front Left Corner" side="bottom">
+                <Tooltip content={tr('Go to Front Left Corner')} side="bottom">
                     <svg
                         viewBox="0 0 37 33"
                         fill="none"
                         xmlns="http://www.w3.org/2000/svg"
                         role="button"
                         tabIndex={disabled ? -1 : 0}
-                        aria-label="Go to Front Left Corner"
+                        aria-label={tr('Go to Front Left Corner')}
                         className={cx('h-full w-full', {
                             'cursor-pointer': !isDisabled,
                             'cursor-not-allowed': isDisabled,
@@ -156,14 +157,14 @@ export function RapidPositionButtons({ disabled = false }) {
                     </svg>
                 </Tooltip>
 
-                <Tooltip content="Go to Front Right Corner" side="bottom">
+                <Tooltip content={tr('Go to Front Right Corner')} side="bottom">
                     <svg
                         viewBox="0 0 27 33"
                         fill="none"
                         xmlns="http://www.w3.org/2000/svg"
                         role="button"
                         tabIndex={disabled ? -1 : 0}
-                        aria-label="Go to Front Right Corner"
+                        aria-label={tr('Go to Front Right Corner')}
                         className={cx('h-full w-full', {
                             'cursor-pointer': !isDisabled,
                             'cursor-not-allowed': isDisabled,

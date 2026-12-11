@@ -1,3 +1,4 @@
+import { tr } from 'app/i18n';
 interface DisconnectButtonProps {
     disconnectHandler: () => void;
 }
@@ -13,7 +14,7 @@ export function DisconnectButton({ disconnectHandler }: DisconnectButtonProps) {
                 if (e.key === 'Enter' || e.key === ' ') disconnectHandler();
             }}
         >
-            Disconnect
+            {tr('Disconnect')}
         </div>
     );
 }

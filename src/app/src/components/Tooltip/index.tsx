@@ -1,5 +1,6 @@
 import { TooltipContentProps } from '@radix-ui/react-tooltip';
 
+import { tr } from 'app/i18n';
 import {
     Tooltip as TooltipWrapper,
     TooltipTrigger,
@@ -18,7 +19,7 @@ export function Tooltip({ children, content, side }: TooltipProps) {
         <TooltipProvider delayDuration={1500}>
             <TooltipWrapper>
                 <TooltipTrigger asChild>{children}</TooltipTrigger>
-                <TooltipContent side={side}>{content}</TooltipContent>
+                <TooltipContent side={side}>{typeof content === 'string' ? tr(content) : content}</TooltipContent>
             </TooltipWrapper>
         </TooltipProvider>
     );

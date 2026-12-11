@@ -11,6 +11,7 @@ import pubsub from 'pubsub-js';
 import controller from 'app/lib/controller.ts';
 import { firmwarePastVersion } from 'app/lib/firmwareSemver.ts';
 import { ATCI_SUPPORTED_VERSION } from 'app/features/ATC/utils/ATCiConstants.ts';
+import { tr } from 'app/i18n';
 
 const FIRST_TOOL_BEHAVIOUR_OPTIONS: FirstToolBehavior[] = [
     'Always run full wizard',
@@ -69,7 +70,7 @@ export function TLSOptions({ onComplete, onUncomplete }: StepProps) {
         store.set('widgets.probe.probeFastFeedrate', 1000);
         updateToolchangeContext();
         pubsub.publish('repopulate');
-        setSuccess('Tool change options configured.');
+        setSuccess(tr('Tool change options configured.'));
         setIsComplete(true);
         onComplete();
     };
@@ -77,13 +78,13 @@ export function TLSOptions({ onComplete, onUncomplete }: StepProps) {
     return (
         <div className="flex flex-col gap-5 justify-start">
             <p className="dark:text-white">
-                Configure how gSender should handle tool changes with your Tool
-                Length Sensor (TLS).
+                
+                {tr("Configure how gSender should handle tool changes with your Tool Length Sensor (TLS).")}
             </p>
 
             <div>
                 <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-                    First tool behaviour
+                    {tr('First tool behaviour')}
                 </label>
                 <select
                     value={firstToolBehaviour}
@@ -96,12 +97,12 @@ export function TLSOptions({ onComplete, onUncomplete }: StepProps) {
                 >
                     {FIRST_TOOL_BEHAVIOUR_OPTIONS.map((option) => (
                         <option key={option} value={option}>
-                            {option}
+                            {tr(option)}
                         </option>
                     ))}
                 </select>
                 <p className="text-sm text-gray-600 dark:text-gray-300 mt-2">
-                    {FIRST_TOOL_BEHAVIOUR_EXPLANATIONS[firstToolBehaviour]}
+                    {tr(FIRST_TOOL_BEHAVIOUR_EXPLANATIONS[firstToolBehaviour])}
                 </p>
             </div>
 
@@ -114,19 +115,18 @@ export function TLSOptions({ onComplete, onUncomplete }: StepProps) {
                 />
                 <span>
                     <span className="block text-lg font-semibold text-gray-900 dark:text-white">
-                        Set manual tool change location
+                        {tr('Set manual tool change location')}
                     </span>
                     <span className="block text-sm text-gray-600 dark:text-gray-300">
-                        Move the CNC to a more convenient location for manual
-                        tool changes instead of prompting to change over the
-                        sensor.
+                        
+                        {tr("Move the CNC to a more convenient location for manual tool changes instead of prompting to change over the sensor.")}
                     </span>
                 </span>
             </label>
 
             <p className="dark:text-white">
-                Select <b>"Apply"</b> to set your tool change strategy to Fixed
-                Tool Sensor and save these options.
+                
+                {tr("Select")} <b>{tr("\"Apply\"")}</b>  {tr("to set your tool change strategy to Fixed Tool Sensor and save these options.")}
             </p>
             <StepActionButton
                 label={'Apply'}

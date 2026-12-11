@@ -5,6 +5,7 @@ import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 
 import cx from 'classnames';
+import { tr } from 'app/i18n';
 
 const Select = SelectPrimitive.Root;
 
@@ -19,7 +20,7 @@ const SelectTrigger = React.forwardRef<
     <SelectPrimitive.Trigger
         ref={ref}
         className={cx(
-            'dark:bg-dark dark:text-white flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-2 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
+            'dark:bg-dark dark:text-white flex h-10 w-full min-w-0 items-center justify-between gap-1 rounded-md border border-input bg-background px-2 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:block [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate [&>span]:whitespace-nowrap [&>span]:text-left',
             className,
         )}
         {...props}
@@ -43,7 +44,7 @@ const SelectScrollUpButton = React.forwardRef<
             className,
         )}
         {...props}
-        aria-label="Scroll up"
+        aria-label={tr('Scroll up')}
     >
         <ChevronUp className="h-4 w-4" />
     </SelectPrimitive.ScrollUpButton>
@@ -61,7 +62,7 @@ const SelectScrollDownButton = React.forwardRef<
             className,
         )}
         {...props}
-        aria-label="Scroll down"
+        aria-label={tr('Scroll down')}
     >
         <ChevronDown className="h-4 w-4" />
     </SelectPrimitive.ScrollDownButton>
@@ -121,19 +122,19 @@ const SelectItem = React.forwardRef<
     <SelectPrimitive.Item
         ref={ref}
         className={cx(
-            'relative w-[calc(100%-8px)] mx-1 cursor-default select-none rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 dark:bg-dark dark:text-white',
+            'relative w-[calc(100%-8px)] mx-1 cursor-default select-none rounded-sm py-1.5 pl-7 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 dark:bg-dark dark:text-white',
             className,
         )}
         {...props}
     >
-        <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+        <span className="absolute left-1.5 flex h-3.5 w-3.5 items-center justify-center">
             <SelectPrimitive.ItemIndicator>
                 <Check className="h-4 w-4" />
             </SelectPrimitive.ItemIndicator>
         </span>
 
         <SelectPrimitive.ItemText asChild>
-            <div className="flex w-full items-center justify-between">
+            <div className="flex w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap">
                 {children}
             </div>
         </SelectPrimitive.ItemText>

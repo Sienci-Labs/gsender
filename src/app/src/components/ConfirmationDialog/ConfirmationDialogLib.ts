@@ -24,6 +24,7 @@
 import pubsub from 'pubsub-js';
 import { ReactNode } from 'react';
 
+import { tr } from 'app/i18n';
 export const DIALOG_CONFIRM = 'confirm';
 export const DIALOG_CANCEL = 'cancel';
 export const DIALOG_INVERT = 'invert';
@@ -42,26 +43,30 @@ interface ConfirmOptions {
 
 export const Confirm = (options: ConfirmOptions = {}): void => {
     const {
-        title = 'Confirm',
+        title = tr('Confirm'),
         buttons = [],
-        content = 'Are you sure you want to do this?',
+        content = tr('Are you sure you want to do this?'),
         onClose = null,
         onConfirm = null,
-        confirmLabel = 'Confirm',
-        cancelLabel = 'Cancel',
+        confirmLabel = tr('Confirm'),
+        cancelLabel = tr('Cancel'),
         show = true,
         hideClose = false,
         hideConfirm,
     } = options;
 
+    // 统一对字符串型文案做本地化，避免每个调用点重复包裹 tr()
+    const localeText = (value?: string) =>
+        typeof value === 'string' ? tr(value) : value;
+
     pubsub.publish('dialog:new', {
-        title,
+        title: localeText(title),
         buttons,
-        content,
+        content: typeof content === 'string' ? tr(content) : content,
         onClose,
         onConfirm,
-        confirmLabel,
-        cancelLabel,
+        confirmLabel: localeText(confirmLabel),
+        cancelLabel: localeText(cancelLabel),
         hideClose,
         show,
     });

@@ -3,6 +3,7 @@ import React from 'react';
 import { useSquaring } from '../context/SquaringContext';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 
+import { tr } from 'app/i18n';
 const TriangleDiagram = () => {
     const { currentMainStep, currentSubStep, mainSteps, triangle } =
         useSquaring();
@@ -207,7 +208,7 @@ const TriangleDiagram = () => {
                             }}
                         >
                             {currentSubStepData?.value}
-                            {units} X-axis
+                            {units} {tr('X-axis')}
                         </text>
                     </>
                 )}
@@ -232,7 +233,7 @@ const TriangleDiagram = () => {
                             }}
                         >
                             {currentSubStepData?.value}
-                            {units} Y-axis
+                            {units} {tr('Y-axis')}
                         </text>
                     </>
                 )}

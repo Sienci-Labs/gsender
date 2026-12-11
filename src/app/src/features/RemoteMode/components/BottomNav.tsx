@@ -3,6 +3,7 @@ import { IoSpeedometerOutline } from 'react-icons/io5';
 import { FaTasks } from 'react-icons/fa';
 import { RiToolsFill } from 'react-icons/ri';
 import { RxDashboard } from 'react-icons/rx';
+import { tr } from 'app/i18n';
 export function BottomNavLink({ label, icon, href }) {
     return (
         <Link
@@ -28,22 +29,22 @@ export function BottomNav() {
             <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
                 <BottomNavLink
                     href="/remote/"
-                    label="Control"
+                    label={tr('Control')}
                     icon={<RxDashboard />}
                 />
                 <BottomNavLink
                     href="/remote/workflow"
-                    label="Workflow"
+                    label={tr('Workflow')}
                     icon={<IoSpeedometerOutline />}
                 />
                 <BottomNavLink
                     href="/remote/tools"
-                    label="Tools"
+                    label={tr('Tools')}
                     icon={<RiToolsFill />}
                 />
                 <BottomNavLink
                     href="/remote/info"
-                    label="Info"
+                    label={tr('Info')}
                     icon={<FaTasks />}
                 />
             </div>

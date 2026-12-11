@@ -18,6 +18,7 @@ import { Input } from 'app/components/shadcn/Input';
 
 import { AVAILABILITY_TYPES } from '../utils';
 import Availability from './Availability';
+import { tr } from 'app/i18n';
 
 const { DEFAULT, AVAILABLE, UNAVAILABLE, IS_THE_SAME } = AVAILABILITY_TYPES;
 const allShuttleControlEvents = shuttleEvents.allShuttleControlEvents;
@@ -140,7 +141,7 @@ const ProfileShortcutModal = ({
         <Dialog open={true} onOpenChange={() => onClose()}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Set Gamepad Profile Action</DialogTitle>
+                    <DialogTitle>{tr('Set Gamepad Profile Action')}</DialogTitle>
                 </DialogHeader>
                 <div className="flex flex-col gap-4 p-4">
                     <Availability
@@ -157,7 +158,7 @@ const ProfileShortcutModal = ({
                     <Input
                         value={shortcutName}
                         onChange={(e) => setShortcutName(e.target.value)}
-                        placeholder="Enter a Custom Shortcut Name Here..."
+                        placeholder={tr('Enter a Custom Shortcut Name Here...')}
                         disabled={
                             !gamepadShortcut || availability !== AVAILABLE
                         }
@@ -174,7 +175,7 @@ const ProfileShortcutModal = ({
                         }
                         className="w-full"
                     >
-                        Set Shortcut
+                        {tr('Set Shortcut')}
                     </Button>
                 </div>
             </DialogContent>

@@ -1,5 +1,6 @@
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
+import { tr } from 'app/i18n';
 
 const Size = () => {
     const bbox = useTypedSelector((state) => state.file.bbox);
@@ -38,9 +39,9 @@ const Size = () => {
             <thead>
                 <tr>
                     <th className="border border-gray-300 px-1"></th>
-                    <th className="border border-gray-300 px-1">Size</th>
-                    <th className="border border-gray-300 px-1">Min</th>
-                    <th className="border border-gray-300 px-1">Max</th>
+                    <th className="border border-gray-300 px-1">{tr('Size')}</th>
+                    <th className="border border-gray-300 px-1">{tr('Min')}</th>
+                    <th className="border border-gray-300 px-1">{tr('Max')}</th>
                 </tr>
             </thead>
             <tbody>

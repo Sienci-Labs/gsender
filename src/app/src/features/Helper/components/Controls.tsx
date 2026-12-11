@@ -28,6 +28,7 @@ import { GRBL_ACTIVE_STATE_IDLE } from 'app/constants';
 import { useWizardAPI, useWizardContext } from 'app/features/Helper/context';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useSelector } from 'react-redux';
+import { tr } from 'app/i18n';
 
 const Controls = () => {
     const {
@@ -73,7 +74,7 @@ const Controls = () => {
                 className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-md border border-gray-300 dark:border-[#3a3a48] text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-35 disabled:pointer-events-none transition-colors"
             >
                 <ArrowLeft size={12} />
-                Back
+                {tr('Back')}
             </button>
 
             <div className="flex items-center gap-1">

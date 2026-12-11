@@ -1,3 +1,4 @@
+import { tr } from 'app/i18n';
 export function UpdateAlert() {
     return (
         <div
@@ -15,10 +16,11 @@ export function UpdateAlert() {
                     </svg>
                 </div>
                 <div>
-                    <p className="font-bold">Feature In-progress</p>
+                    <p className="font-bold">{tr('Feature In-progress')}</p>
                     <p className="text-sm">
-                        Look, feel and functionality of this area will be
-                        updated in a later build.
+                        {tr(
+                            'Look, feel and functionality of this area will be updated in a later build.',
+                        )}
                     </p>
                 </div>
             </div>

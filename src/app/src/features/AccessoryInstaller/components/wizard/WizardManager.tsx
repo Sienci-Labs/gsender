@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Wizard, SubWizard } from '../../types/wizard';
+import { tr } from 'app/i18n';
 import { WizardLanding } from './WizardLanding';
 import { WizardContainer } from './WizardContainer';
 
@@ -62,7 +63,7 @@ export function WizardManager({
                 />
             ) : (
                 <WizardLanding
-                    title={wizard.title}
+                    title={tr(wizard.title)}
                     image={wizard.image}
                     subWizards={wizard.subWizards}
                     onSelectSubWizard={handleSelectSubWizard}

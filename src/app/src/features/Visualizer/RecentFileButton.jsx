@@ -26,6 +26,7 @@ import pubsub from 'pubsub-js';
 import styles from './RecentFileList.styl';
 import RecentFileList from './RecentFileList';
 import { getRecentFiles } from './ClientRecentFiles';
+import { tr } from 'app/i18n';
 
 const RecentFileButton = () => {
     const [showPullout, setShowPullout] = useState(false);
@@ -43,7 +44,7 @@ const RecentFileButton = () => {
     return (
         <div
             role="button"
-            aria-label="Recent Files"
+            aria-label={tr('Recent Files')}
             className={styles.recentFilesButton}
             onClick={toggle}
             onKeyDown={toggle}

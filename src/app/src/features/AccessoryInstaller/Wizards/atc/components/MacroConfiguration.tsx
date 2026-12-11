@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { generateAllMacros } from 'app/features/ATC/components/Configuration/utils/ConfigUtils.ts';
 import controller from 'app/lib/controller.ts';
 import store from 'app/store';
+import { tr } from 'app/i18n';
 
 export function MacroConfiguration({ onComplete, onUncomplete }: StepProps) {
     const [rackSize, setRackSize] = useState<number | string>(6);
@@ -16,7 +17,7 @@ export function MacroConfiguration({ onComplete, onUncomplete }: StepProps) {
             setIsComplete(true);
             setError(null);
             setSuccess(
-                'Successfully uploaded macro configuration to the SD card.',
+                tr('Successfully uploaded macro configuration to the SD card.'),
             );
             onComplete();
             setTimeout(() => {
@@ -75,27 +76,26 @@ export function MacroConfiguration({ onComplete, onUncomplete }: StepProps) {
         <div className="flex flex-col gap-5 justify-start">
             <div>
                 <label className="block text-sm font-semibold text-gray-900 dark:text-gray-400 mb-2">
-                    Rack Size
+                    {tr('Rack Size')}
                 </label>
                 <select
                     value={rackSize}
                     onChange={(e) => setRackSize(e.target.value)}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
-                    <option value={0}>No tool rack</option>
-                    <option value={6}>6 Tool Rack</option>
-                    <option value={12}>12 Tool Rack</option>
+                    <option value={0}>{tr('No tool rack')}</option>
+                    <option value={6}>{tr("6 Tool Rack")}</option>
+                    <option value={12}>{tr("12 Tool Rack")}</option>
                 </select>
             </div>
             <p className="dark:text-white">
-                Sienci ATC operates using a set of macro programs stored in the
-                micro SD card of your controller.
+                
+                {tr("Sienci ATC operates using a set of macro programs stored in the micro SD card of your controller.")}
             </p>
 
             <p className="dark:text-white">
-                Specify your rack size and press <b>“Upload Macros”</b> to
-                upload the relevant program files into the SD card. This can be
-                changed later.
+                
+                {tr("Specify your rack size and press")} <b>{tr("“Upload Macros”")}</b>  {tr("to upload the relevant program files into the SD card. This can be changed later.")}
             </p>
 
             <StepActionButton

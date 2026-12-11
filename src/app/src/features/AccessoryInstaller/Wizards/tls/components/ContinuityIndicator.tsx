@@ -1,5 +1,6 @@
 import { Check, AlertTriangle } from 'lucide-react';
 import './ContinuityIndicator.css';
+import { tr } from 'app/i18n';
 
 export type ContinuityPhase =
     | 'checking-idle'
@@ -25,7 +26,7 @@ export function ContinuityIndicator({
     size = 140,
     label,
 }: ContinuityIndicatorProps) {
-    const text = label ?? COPY[phase];
+    const text = tr(label ?? COPY[phase]);
 
     return (
         <div className="continuity-indicator" data-phase={phase}>

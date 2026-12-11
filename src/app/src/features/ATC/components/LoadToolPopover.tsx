@@ -28,6 +28,7 @@ import {
 } from 'app/features/ATC/utils/ATCFunctions.ts';
 import { toolStateThemes } from 'app/features/ATC/utils/ATCiConstants.ts';
 import { ToolStatusBadges } from 'app/features/ATC/components/ui/ToolStatusBadges.tsx';
+import { tr } from 'app/i18n';
 
 interface ToolChangerPopoverProps {
     isOpen: boolean;
@@ -101,14 +102,14 @@ const ToolChangerPopover: React.FC<ToolChangerPopoverProps> = ({
             case 'probed':
                 return {
                     ...styling,
-                    title: 'Probed',
-                    description: 'Offset found for selected tool.',
+                    title: tr('Probed'),
+                    description: tr('Offset found for selected tool.'),
                 };
             case 'unprobed':
                 return {
                     ...styling,
-                    title: 'Unprobed Tool',
-                    description: 'Offset not found for selected tool.',
+                    title: tr('Unprobed Tool'),
+                    description: tr('Offset not found for selected tool.'),
                 };
         }
     };
@@ -116,13 +117,13 @@ const ToolChangerPopover: React.FC<ToolChangerPopoverProps> = ({
     const getModeTitle = (tcMode: LoadToolMode) => {
         switch (tcMode) {
             case 'load':
-                return 'Load Tool';
+                return tr('Load Tool');
             case 'manual':
-                return 'Manual Load Tool';
+                return tr('Manual Load Tool');
             case 'unload':
-                return 'Unload Tool Manually';
+                return tr('Unload Tool Manually');
             case 'loadAndSave':
-                return 'Load and Save Tool';
+                return tr('Load and Save Tool');
         }
     };
 
@@ -221,7 +222,7 @@ const ToolChangerPopover: React.FC<ToolChangerPopoverProps> = ({
                             {isLoading ? (
                                 <>
                                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    Loading...
+                                    {tr('Loading...')}
                                 </>
                             ) : (
                                 'Load'
@@ -239,12 +240,12 @@ const ToolChangerPopover: React.FC<ToolChangerPopoverProps> = ({
                                 <h4
                                     className={`font-semibold ${statusConfig.textColor} text-sm`}
                                 >
-                                    {statusConfig.title}
+                                    {tr(statusConfig.title)}
                                 </h4>
                                 <p
                                     className={`text-sm ${statusConfig.textColor} mt-1 leading-relaxed`}
                                 >
-                                    {statusConfig.description}
+                                    {tr(statusConfig.description)}
                                 </p>
                             </div>
                         </div>

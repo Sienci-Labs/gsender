@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Input as ShadcnInput } from 'app/components/shadcn/Input';
 
+import { tr } from 'app/i18n';
 type InputProps = ComponentProps<'input'> & {
     suffix?: ReactNode;
     label?: string | ReactNode;

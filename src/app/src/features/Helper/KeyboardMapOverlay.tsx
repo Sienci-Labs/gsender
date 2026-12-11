@@ -18,6 +18,7 @@ import {
     OVERRIDES_CATEGORY,
     PROBING_CATEGORY,
 } from 'app/constants';
+import { tr } from 'app/i18n';
 
 export const KeyboardMapOverlay: React.FC = () => {
     const dispatch = useDispatch();
@@ -61,10 +62,10 @@ export const KeyboardMapOverlay: React.FC = () => {
                 <div className="col-span-3 flex justify-between items-center border-b border-white/20 pb-4 mb-2">
                     <div>
                         <h2 className="text-2xl font-bold">
-                            Active Keyboard Shortcuts
+                            {tr('Active Keyboard Shortcuts')}
                         </h2>
                         <p className="text-sm text-white/60">
-                            Dynamic map of currently available shortcuts
+                            {tr('Dynamic map of currently available shortcuts')}
                         </p>
                     </div>
                     <button
@@ -75,7 +76,7 @@ export const KeyboardMapOverlay: React.FC = () => {
                             pubsub.publish('repopulate');
                         }}
                         className="text-white/60 hover:text-white hover:bg-white/10 rounded-lg p-1.5 transition-colors"
-                        aria-label="Close keyboard map"
+                        aria-label={tr('Close keyboard map')}
                     >
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -99,7 +100,7 @@ export const KeyboardMapOverlay: React.FC = () => {
                     return (
                         <div key={category} className="space-y-2">
                             <h3 className="text-blue-400 font-bold uppercase text-[10px] tracking-[0.2em]">
-                                {category}
+                                {tr(category)}
                             </h3>
                             <ul className="space-y-1.5">
                                 {items.map((item) => (

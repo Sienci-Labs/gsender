@@ -26,6 +26,11 @@ import cx from 'classnames';
 import { CSSTransition } from 'react-transition-group';
 import { FaInfoCircle, FaTimes } from 'react-icons/fa';
 import { useEffect, useState } from 'react';
+import { tr } from 'app/i18n';
+
+// 字符串型标题/描述统一本地化，JSX 内容原样渲染
+const localize = (value: unknown) =>
+    typeof value === 'string' ? tr(value) : value;
 
 const HelperInfo = ({ payload, infoVisible, onClose }) => {
     const { title, description } = payload;
@@ -46,7 +51,7 @@ const HelperInfo = ({ payload, infoVisible, onClose }) => {
         >
             <div className="border-b border-b-orange-600 p-2 flex flex-row justify-between items-center bg-amber-100/70">
                 <h1 className="flex flex-row gap-2 items-center justify-center p-0 mr-4 text-orange-600 font-bold text-xl">
-                    <FaInfoCircle className="text-2xl" /> {title}
+                    <FaInfoCircle className="text-2xl" /> {localize(title)}
                 </h1>
                 <div className="flex cursor-pointer bg-amber-200/20 p-1 border-orange-500 border">
                     <FaTimes onClick={() => onClose()} className="w-5 h-5" />
@@ -66,7 +71,7 @@ const HelperInfo = ({ payload, infoVisible, onClose }) => {
                     id="wizContent"
                     className="flex p-4 justify-stretch items-stretch flex-grow flex-col"
                 >
-                    <span>{description}</span>
+                    <span>{localize(description)}</span>
                     {payload.content && (
                         <div className="mt-2 p-2">{payload.content}</div>
                     )}

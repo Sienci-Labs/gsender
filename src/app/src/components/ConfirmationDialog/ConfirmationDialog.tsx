@@ -22,6 +22,7 @@
  */
 import { useState, useEffect, ReactNode } from 'react';
 import pubsub from 'pubsub-js';
+import { tr } from 'app/i18n';
 import cx from 'classnames';
 import { FaExclamationTriangle, FaRedo } from 'react-icons/fa';
 import { Button } from 'app/components/Button';
@@ -95,8 +96,8 @@ const ConfirmationDialog = () => {
         <AlertDialog open={show}>
             <AlertDialogContent className="bg-white">
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{title}</AlertDialogTitle>
-                    <AlertDialogDescription>{content}</AlertDialogDescription>
+                    <AlertDialogTitle>{tr(title)}</AlertDialogTitle>
+                    <AlertDialogDescription>{tr(content)}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     {!hideClose && (
@@ -108,7 +109,7 @@ const ConfirmationDialog = () => {
                                 setShow(false);
                             }}
                         >
-                            {cancelLabel}
+                            {tr(cancelLabel)}
                         </AlertDialogCancel>
                     )}
                     {!hideConfirm && (
@@ -120,7 +121,7 @@ const ConfirmationDialog = () => {
                                 setShow(false);
                             }}
                         >
-                            {confirmLabel}
+                            {tr(confirmLabel)}
                         </AlertDialogAction>
                     )}
                 </AlertDialogFooter>
@@ -153,7 +154,7 @@ const ConfirmationDialog = () => {
                             }}
                             variant={DIALOG_CANCEL}
                         >
-                            {cancelLabel}
+                            {tr(cancelLabel)}
                         </ConfirmationDialogButton>
                     )}
 
@@ -167,7 +168,7 @@ const ConfirmationDialog = () => {
                             }}
                             variant={DIALOG_CONFIRM}
                         >
-                            {confirmLabel}
+                            {tr(confirmLabel)}
                         </ConfirmationDialogButton>
                     )}
                 </div>

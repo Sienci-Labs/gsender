@@ -14,6 +14,7 @@ import { TOOLBAR_CATEGORY } from 'app/constants';
 import reduxStore from 'app/store/redux';
 import { readAllNotifications } from 'app/store/redux/slices/preferences.slice.ts';
 import Tooltip from 'app/components/Tooltip';
+import { tr } from 'app/i18n';
 
 const NotificationsArea = () => {
     const [open, setOpen] = useState(false);
@@ -32,7 +33,7 @@ const NotificationsArea = () => {
 
     const shuttleControlEvents = {
         DISPLAY_NOTIFICATIONS: {
-            title: 'Display Notifications',
+            title: tr('Display Notifications'),
             keys: '',
             cmd: 'DISPLAY_NOTIFICATIONS',
             preventDefault: false,
@@ -49,11 +50,15 @@ const NotificationsArea = () => {
 
     return (
         <Popover open={open} onOpenChange={markNotificationsRead}>
-            <Tooltip content="Notifications">
+            <Tooltip content={tr('Notifications')}>
                 <PopoverTrigger asChild>
                     <button
                         className="relative max-sm:hidden"
-                        aria-label={`Notifications${notifications && notifications.length > 0 ? `, ${notifications.length} unread` : ''}`}
+                        aria-label={`${tr('Notifications')}${
+                notifications && notifications.length > 0
+                    ? `, ${notifications.length} ${tr('unread')}`
+                    : ''
+            }`}
                     >
                         <LuBell className="w-6 h-6 text-gray-400 cursor-pointer" />
                         {notifications && notifications.length > 0 && (

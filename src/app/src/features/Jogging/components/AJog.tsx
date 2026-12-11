@@ -9,6 +9,7 @@ import {
 } from 'app/features/Jogging/utils/Jogging.ts';
 import { usePostHog } from 'posthog-js/react';
 import { useLongPress } from 'use-long-press';
+import { tr } from 'app/i18n';
 
 export function AJog({
     feedrate,
@@ -101,7 +102,7 @@ export function AJog({
             />
             <img
                 src={aLabels}
-                alt="a Labels tab"
+                alt={tr('a Labels tab')}
                 className="absolute top-0 right-0 pointer-events-none w-full h-full object-contain"
             />
         </div>

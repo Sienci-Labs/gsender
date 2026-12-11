@@ -4,6 +4,7 @@ import { Section } from './components/Section';
 import { Search } from 'app/features/Config/components/Search.tsx';
 import { ApplicationPreferences } from 'app/features/Config/components/ApplicationPreferences.tsx';
 import { useSettings } from 'app/features/Config/utils/SettingsContext';
+import { useTranslation } from 'app/i18n/useTranslation';
 import { ProfileBar } from 'app/features/Config/components/ProfileBar.tsx';
 import { useInView, InView } from 'react-intersection-observer';
 import { EEPROMNotConnectedWarning } from 'app/features/Config/components/EEPROMNotConnectedWarning.tsx';
@@ -25,6 +26,7 @@ import { convertEIDToNumber } from 'app/lib/numeral';
 import controller from 'app/lib/controller.ts';
 import { GRBLHAL, WORKFLOW_STATE_IDLE } from 'app/constants';
 import { resolveGrblCoreDefaults } from 'app/features/Config/utils/grblCoreMigration.ts';
+import { tr } from 'app/i18n';
 
 export function Config() {
     const dispatch = useDispatch();
@@ -70,6 +72,7 @@ export function Config() {
     }, []);
 
     const { settings, EEPROM } = useSettings();
+    const { t } = useTranslation();
 
     // lets extract all the eeprom settingsd
     const allEEPROM: gSenderSetting[] = useMemo(
@@ -137,14 +140,14 @@ export function Config() {
                             className="w-full dark:text-white"
                             onClick={() => setActiveTab('config')}
                         >
-                            All Config
+                            {t('All Config')}
                         </TabsTrigger>
                         <TabsTrigger
                             value="eeprom"
                             className="w-full dark:text-white"
                             onClick={() => setActiveTab('eeprom')}
                         >
-                            EEPROM
+                            {tr('EEPROM')}
                         </TabsTrigger>
                     </TabsList>
                     <TabsContent
@@ -168,7 +171,7 @@ export function Config() {
                                         {({ ref }) => {
                                             return (
                                                 <Section
-                                                    title={item.label}
+                                                    title={tr(item.label)}
                                                     key={`section-${index}`}
                                                     id={`section-${index}`}
                                                     index={index}
@@ -206,7 +209,7 @@ export function Config() {
                                         {({ ref }) => {
                                             return (
                                                 <Section
-                                                    title={item.label}
+                                                    title={tr(item.label)}
                                                     key={`section-${index}`}
                                                     id={`section-${index}`}
                                                     index={index}

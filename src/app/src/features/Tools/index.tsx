@@ -11,7 +11,9 @@ import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { ATCWidget } from 'app/features/ATC';
 import { useTypedSelector } from 'app/hooks/useTypedSelector.ts';
 import { RootState } from 'app/store/redux';
+import { useTranslation } from 'app/i18n/useTranslation';
 
+import { tr } from 'app/i18n';
 export interface TabItem {
     label: string;
     content: React.ComponentType<{ isActive: boolean }>;
@@ -19,36 +21,37 @@ export interface TabItem {
 
 const tabs = [
     {
-        label: 'Probe',
+        label: tr('Probe'),
         content: Probe,
     },
     {
-        label: 'Macros',
+        label: tr('Macros'),
         content: Macros,
     },
     {
-        label: 'Spindle/Laser',
+        label: tr('Spindle/Laser'),
         content: Spindle,
     },
     {
-        label: 'ATC',
+        label: tr('ATC'),
         content: ATCWidget,
     },
     {
-        label: 'Coolant',
+        label: tr('Coolant'),
         content: Coolant,
     },
     {
-        label: 'Rotary',
+        label: tr('Rotary'),
         content: Rotary,
     },
     {
-        label: 'Console',
+        label: tr('Console'),
         content: Console,
     },
 ];
 
 const Tools = () => {
+    const { t } = useTranslation();
     const rotary = useWidgetState('rotary');
     const { spindleFunctions, coolantFunctions, atcEnabled } =
         useWorkspaceState();
@@ -80,7 +83,7 @@ const Tools = () => {
     return (
         <Widget>
             <Widget.Content>
-                <Tabs items={filteredTabs as TabItem[]} />
+                <Tabs items={filteredTabs.map((tab) => ({ ...tab, label: t(tab.label) })) as TabItem[]} />
             </Widget.Content>
         </Widget>
     );

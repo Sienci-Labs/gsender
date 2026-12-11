@@ -1,3 +1,4 @@
+import { tr } from 'app/i18n';
 import {
     RadioGroup,
     RadioGroupItem,
@@ -33,7 +34,7 @@ export function RadioSettingInput({
                     className="flex flex-row gap-2 items-center"
                 >
                     <RadioGroupItem value={`${o}`} />
-                    <Label htmlFor={`radio-${o}`}>{o}</Label>
+                    <Label htmlFor={`radio-${o}`}>{tr(String(o))}</Label>
                 </div>
             ))}
         </RadioGroup>
