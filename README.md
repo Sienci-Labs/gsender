@@ -1,21 +1,22 @@
 # ![gSender logo](https://github.com/Sienci-Labs/sender/blob/master/src/app/images/icon-git.png?raw=true)gSender: connect to and control [grbl](https://github.com/grbl/grbl)-based CNCs
 
-> [!NOTE]
-> **简体中文版说明 | Simplified Chinese build notice**
+### 简体中文版说明 | Simplified Chinese build notice
 
 **中文（简体）**
 
 本仓库提供 gSender 的中文（简体）界面，语言适配当前主要针对 **Windows x64**。
 
-- 需要 Windows x64 安装包时，请使用本仓库编译的版本：在本仓库 [Releases](https://github.com/GeekDIY/gsender/releases) 页面下载 `gSender-*-x64-*.exe`，不要使用上游官方发布包。
+- 需要 Windows x64 安装包时，请使用本仓库编译的版本：在本仓库 [Releases](https://github.com/GeekDIY/gsender/releases) 页面下载 `gSender-*-x64-*.exe`。
+- 本页下方 README 中的 EXE / DMG / DEB 下载按钮指向上游官方版本，不含中文界面；提供本次中文适配的只有本仓库编译的 Windows x64 包。
 - 安装后在设置页的语言选项中切换到中文，界面文字即为简体中文；单位 `mm`、`mm/min`、`RPM`、`deg` 以及产品名 `gSender`、`AutoSpin` 保持原样。
-- 该版本只改动界面文本与语言切换，G 代码、通信协议与机床控制行为沿用上游版本。
+- 该版本仅改动界面文本与语言切换，G 代码、通信协议与机床控制行为沿用上游版本。
 
 **English**
 
 This repository ships a Simplified Chinese (`zh-CN`) interface for gSender. The localization currently targets **Windows x64**.
 
-- For the Windows x64 installer, use the build compiled in this repository: download `gSender-*-x64-*.exe` from this repository's [Releases](https://github.com/GeekDIY/gsender/releases) page instead of the upstream official release.
+- For the Windows x64 installer, use the build compiled in this repository: download `gSender-*-x64-*.exe` from this repository's [Releases](https://github.com/GeekDIY/gsender/releases) page.
+- The EXE / DMG / DEB download buttons further down this README point to the upstream official releases, which do not include the Chinese interface; only the Windows x64 build from this repository carries this localization.
 - After installing, select Chinese in the language options in Settings; units (`mm`, `mm/min`, `RPM`, `deg`) and product names (`gSender`, `AutoSpin`) stay as-is.
 - Only interface text and the language switcher are changed; g-code, the communication protocol and machine-control behaviour follow upstream.
 
