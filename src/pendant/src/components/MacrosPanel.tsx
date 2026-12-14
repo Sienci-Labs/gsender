@@ -22,6 +22,7 @@ import {
     Upload,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useHoldToActivate } from '../hooks/useHoldToActivate';
 
 interface Macro {
     id: string;
@@ -106,19 +107,16 @@ function MacroButton({
     const menuRef = useRef<HTMLDivElement>(null);
     const isMenuOpen = menuOpenId === macro.id;
 
-    const [pressed, setPressed] = useState(false);
     const [isRunning, setIsRunning] = useState(false);
 
-    const handlePointerDown = () => {
-        if (!disabled) setPressed(true);
-    };
-    const handlePointerUp = () => {
-        if (disabled) return;
-        setPressed(false);
-        triggerRunAnimation();
-        onRun(macro.id);
-    };
-    const handlePointerLeave = () => setPressed(false);
+    const { progress, holding, hintNode, bind } = useHoldToActivate(
+        () => {
+            triggerRunAnimation();
+            onRun(macro.id);
+        },
+        { disabled, hint: 'Hold to run macro' },
+    );
+    const pressed = holding;
 
     const triggerRunAnimation = () => {
         const el = btnRef.current;
@@ -173,10 +171,25 @@ function MacroButton({
                     cursor: disabled ? 'default' : 'pointer',
                     userSelect: 'none',
                 }}
-                onPointerDown={handlePointerDown}
-                onPointerUp={handlePointerUp}
-                onPointerLeave={handlePointerLeave}
+                {...bind}
             >
+                {/* hold progress, under the content */}
+                <span
+                    aria-hidden
+                    style={{
+                        position: 'absolute',
+                        top: 0,
+                        bottom: 0,
+                        left: 0,
+                        width: `${progress * 100}%`,
+                        borderRadius: 'inherit',
+                        background:
+                            'color-mix(in srgb, var(--primary) 22%, transparent)',
+                        pointerEvents: 'none',
+                        zIndex: 1,
+                    }}
+                />
+                {hintNode}
                 {/* Circular play indicator */}
                 <div
                     style={{

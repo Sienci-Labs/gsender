@@ -223,7 +223,7 @@ function NoFile({ actions }: { actions: FileActions }) {
 const CLOSE_RING_R = 13;
 const CLOSE_RING_C = 2 * Math.PI * CLOSE_RING_R;
 
-/** Closes the file only after a full 1 s hold; a ring closes around the X
+/** Closes the file only after a full hold; a ring closes around the X
  * as the hold progresses. */
 function HoldCloseButton({ onClose }: { onClose: () => void }) {
     const { progress, holding, showProgress, hintNode, bind } =
