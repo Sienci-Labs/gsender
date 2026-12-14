@@ -185,6 +185,21 @@
       "content": "Are you sure you want to quit gSender?",
       "confirm": "Quit"
     },
+    "battery": {
+      "lowTitle": "Tablet battery at {{percent}}%",
+      "criticalTitle": "Tablet battery critically low ({{percent}}%)",
+      "notCharging": "This tablet isn't charging.",
+      "jobPaused": "Your job has been paused.",
+      "startPaused": "Your job was paused as soon as it started.",
+      "risk": "If the battery runs out, the job keeps running but you'll lose control of the machine from this tablet, including Pause and Stop.",
+      "plugInBeforeResuming": "Plug the tablet in before resuming.",
+      "plugInBeforeStarting": "Plug the tablet in before starting a job.",
+      "plugInSoon": "Plug the tablet in soon.",
+      "resumeAnyway": "Resume anyway",
+      "startAnyway": "Start anyway",
+      "stayPaused": "Stay paused",
+      "stopJob": "Stop job"
+    },
     "paired": "Paired with {{name}}",
     "unsupportedFileType": "{{fileName}}: Unsupported file type",
     "couldNotReachAddress": "Could not reach the tablet at {{ip}}:{{port}}",

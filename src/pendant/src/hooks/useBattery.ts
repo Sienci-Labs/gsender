@@ -7,6 +7,8 @@ type BatteryManager = EventTarget & {
     level: number;
 };
 
+const DEBUG_EVENT = 'pendant:debug-battery';
+
 export type BatteryState = {
     /** 0-100 */
     percent: number;
@@ -22,19 +24,18 @@ export function useBattery(): BatteryState | null {
         const nav = navigator as Navigator & {
             getBattery?: () => Promise<BatteryManager>;
         };
-        if (!nav.getBattery) return undefined;
-
         let battery: BatteryManager | null = null;
         let cancelled = false;
+        let overridden = false;
         const update = () => {
-            if (!battery || cancelled) return;
+            if (!battery || cancelled || overridden) return;
             setState({
                 percent: Math.round(battery.level * 100),
                 charging: battery.charging,
             });
         };
 
-        nav.getBattery()
+        nav.getBattery?.()
             .then((b) => {
                 if (cancelled) return;
                 battery = b;
@@ -46,10 +47,33 @@ export function useBattery(): BatteryState | null {
                 // Blocked by permissions policy - leave it unknown.
             });
 
+        // Dev only: window.__setDebugBattery(15, false) fakes a reading;
+        // __setDebugBattery(null) goes back to the real battery
+        const onDebug = (e: Event) => {
+            const detail = (e as CustomEvent<BatteryState | null>).detail;
+            overridden = detail !== null;
+            if (detail) setState(detail);
+            else update();
+        };
+        if (import.meta.env.DEV) {
+            (
+                window as Window & {
+                    __setDebugBattery?: (p: number | null, c?: boolean) => void;
+                }
+            ).__setDebugBattery = (percent, charging = false) =>
+                window.dispatchEvent(
+                    new CustomEvent(DEBUG_EVENT, {
+                        detail: percent === null ? null : { percent, charging },
+                    }),
+                );
+            window.addEventListener(DEBUG_EVENT, onDebug);
+        }
+
         return () => {
             cancelled = true;
             battery?.removeEventListener('levelchange', update);
             battery?.removeEventListener('chargingchange', update);
+            window.removeEventListener(DEBUG_EVENT, onDebug);
         };
     }, []);
 

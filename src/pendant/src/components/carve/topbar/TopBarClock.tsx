@@ -7,6 +7,10 @@ import {
     BatteryWarning,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import {
+    isBatteryLow,
+    LOW_BATTERY_PERCENT,
+} from '../../../hooks/batteryThresholds';
 import { useBattery } from '../../../hooks/useBattery';
 import { useClock } from '../../../hooks/useClock';
 import type { CarveMode } from '../carveMode';
@@ -19,8 +23,6 @@ type Slot = 'alarm' | 'time';
 const ALARM_MS = 6000;
 const GLANCE_MS = 2000;
 const TIME_MS = 6000;
-/** At or below this the battery reading turns to the warning colour. */
-const LOW_BATTERY_PERCENT = 20;
 
 function BatteryIcon({
     percent,
@@ -80,10 +82,7 @@ export default function TopBarClock({ mode }: { mode: CarveMode }) {
 
     const visible = slots[Math.min(index, slots.length - 1)].slot;
     // Warning colour only while draining; charging is already recovering
-    const lowBattery =
-        battery !== null &&
-        !battery.charging &&
-        battery.percent <= LOW_BATTERY_PERCENT;
+    const lowBattery = isBatteryLow(battery);
 
     return (
         <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid grid-cols-1 place-items-center max-w-[40%] pointer-events-none">

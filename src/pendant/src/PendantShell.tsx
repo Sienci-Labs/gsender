@@ -7,6 +7,7 @@ import { CarveVisibleContext } from 'app/hooks/useCarveVisible';
 import { useDarkMode } from 'app/hooks/useDarkMode';
 import store from 'app/store';
 import { useEffect, useState } from 'react';
+import BatteryGuard from './components/BatteryGuard';
 import BottomNav from './components/BottomNav';
 import CarveView from './components/CarveView';
 import CarveScreen from './components/carve/CarveScreen';
@@ -157,6 +158,7 @@ export default function PendantShell() {
                     </div>
                 )}
                 <JobCompletionAlert />
+                <BatteryGuard />
                 <IncomingFileToast />
                 <IncomingFileRecents />
                 <IncomingPairLink />

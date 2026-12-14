@@ -14,6 +14,9 @@ import cx from 'classnames';
 import get from 'lodash/get';
 import { ScanLine } from 'lucide-react';
 import type { JSX, ReactNode } from 'react';
+import { showBatteryWarning } from '../../../batteryGuardBus';
+import { isBatteryLow } from '../../../hooks/batteryThresholds';
+import { useBattery } from '../../../hooks/useBattery';
 import HoldButton from '../setup/HoldButton';
 import type { CarveMode } from '../carveMode';
 
@@ -25,16 +28,32 @@ const validateATC = (): [
 
 const onStop = () => {};
 
-// Starting a job is hold-to-confirm, like spindle start and file loads
-function HoldToStartButton(props: {
+// Starting a job is hold-to-confirm, like spindle start and file loads.
+// On a draining, low battery it asks before anything is sent.
+function HoldToStartButton({
+    onActivate,
+    ...props
+}: {
     onActivate: () => void;
     disabled?: boolean;
     className?: string;
     children: ReactNode;
 }) {
+    const battery = useBattery();
     return (
         <HoldButton
             {...props}
+            onActivate={() => {
+                if (isBatteryLow(battery)) {
+                    showBatteryWarning({
+                        kind: 'startGate',
+                        percent: battery.percent,
+                        onContinue: onActivate,
+                    });
+                    return;
+                }
+                onActivate();
+            }}
             aria-label="Hold to start job"
             holdingClassName="ring-2 ring-white/70"
             fillClassName="bg-white/30"
