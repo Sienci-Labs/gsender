@@ -13,7 +13,7 @@ describe('GcamHandoff', () => {
     let received;
 
     beforeEach(async () => {
-        state = { enabled: true, busy: false };
+        state = { enabled: true, busy: false, machine: null };
         received = [];
         handoff = createGcamHandoffServer({
             port: 0,
@@ -22,6 +22,7 @@ describe('GcamHandoff', () => {
             maxBytes: 1024,
             isEnabled: () => state.enabled,
             isBusy: () => state.busy,
+            getMachineInfo: () => state.machine,
             onFile: (file) => {
                 received.push(file);
             },
@@ -53,7 +54,49 @@ describe('GcamHandoff', () => {
             app: 'gSender',
             version: '1.2.3',
             accepting: true,
+            machine: true,
         });
+    });
+
+    const machine = (headers = { Origin: ORIGIN }) =>
+        fetch(`${baseUrl}/gcam/v1/machine`, { headers });
+
+    it('serves the latest machine snapshot', async () => {
+        state.machine = { protocol: 1, connected: false, eeprom: null };
+        const res = await machine();
+        expect(res.status).toBe(200);
+        expect(res.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+        expect(await res.json()).toEqual({
+            protocol: 1,
+            connected: false,
+            eeprom: null,
+            gsenderVersion: '1.2.3',
+        });
+    });
+
+    it('returns 204 before the renderer publishes a snapshot', async () => {
+        expect((await machine()).status).toBe(204);
+    });
+
+    it('withholds the machine snapshot when disabled', async () => {
+        state.enabled = false;
+        state.machine = { protocol: 1 };
+        expect((await machine()).status).toBe(503);
+    });
+
+    it('withholds the machine snapshot from unknown origins', async () => {
+        state.machine = { protocol: 1 };
+        const res = await machine({ Origin: 'https://evil.example' });
+        expect(res.status).toBe(403);
+    });
+
+    it('allows the production gCAM origin', async () => {
+        state.machine = { protocol: 1 };
+        const res = await machine({ Origin: 'https://gcam.sienci.com' });
+        expect(res.status).toBe(200);
+        expect(res.headers.get('access-control-allow-origin')).toBe(
+            'https://gcam.sienci.com',
+        );
     });
 
     it('answers private network preflights', async () => {

@@ -28,7 +28,9 @@
 // file-association flow (recent files, upload, visualizer).
 //
 // Protocol v1:
-//   GET  /gcam/v1/ping -> 200 { app, version, accepting }
+//   GET  /gcam/v1/ping    -> 200 { app, version, accepting, machine }
+//   GET  /gcam/v1/machine -> 200 machine snapshot (see app/src/lib/gcamMachineInfo.ts)
+//        204 no snapshot published yet | 503 disabled by the user
 //   POST /gcam/v1/load -> body { name, gcode } (application/json)
 //        202 accepted | 400 bad body | 403 origin | 409 job running
 //        413 too large | 503 disabled by the user
@@ -38,6 +40,7 @@ const http = require('http');
 export const DEFAULT_GCAM_HANDOFF_PORT = 47820;
 export const DEFAULT_GCAM_HANDOFF_MAX_BYTES = 50 * 1024 * 1024;
 export const DEFAULT_GCAM_ALLOWED_ORIGINS = [
+    'https://gcam.sienci.com',
     'https://kglovern.github.io',
     'https://petervanderwalt.github.io',
     'http://localhost:5174',
@@ -124,6 +127,7 @@ const readBody = (req, maxBytes) =>
  * @param {(file: {name: string, gcode: string}) => Promise<void>|void} options.onFile
  * @param {() => boolean} [options.isEnabled]
  * @param {() => boolean} [options.isBusy]
+ * @param {() => object|null} [options.getMachineInfo] latest snapshot pushed by the renderer
  * @param {string} [options.version]
  * @param {number} [options.port]
  * @param {string} [options.host]
@@ -135,6 +139,7 @@ export const createGcamHandoffServer = ({
     onFile,
     isEnabled = () => true,
     isBusy = () => false,
+    getMachineInfo = () => null,
     version = '',
     port = DEFAULT_GCAM_HANDOFF_PORT,
     host = '127.0.0.1',
@@ -168,9 +173,28 @@ export const createGcamHandoffServer = ({
                     accepting: isEnabled() && !isBusy(),
                     enabled: isEnabled(),
                     busy: isBusy(),
+                    // Capability flag: this build serves /gcam/v1/machine.
+                    machine: true,
                 },
                 cors,
             );
+            return;
+        }
+
+        if (req.method === 'GET' && url === '/gcam/v1/machine') {
+            // Machine details are only shared while the user allows gCAM
+            // integration at all.
+            if (!isEnabled()) {
+                sendJson(res, 503, { error: 'disabled' }, cors);
+                return;
+            }
+            const info = getMachineInfo();
+            if (!info) {
+                res.writeHead(204, cors);
+                res.end();
+                return;
+            }
+            sendJson(res, 200, { ...info, gsenderVersion: version }, cors);
             return;
         }
 
