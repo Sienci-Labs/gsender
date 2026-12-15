@@ -21,6 +21,7 @@
  *
  */
 
+import type { GCodeViewerOptions } from '@sienci/gviewer/viewer';
 import { METRIC_UNITS } from 'app/constants';
 import type { MachineProfile } from 'app/definitions/firmware';
 import {
@@ -197,13 +198,7 @@ export function buildGridOptions(units: string): GridOptions {
     };
 }
 
-// gviewer's `stock` option (added after 0.1.52). Declared here so gSender
-// builds against the current release, which ignores the unknown option.
-export interface StockOptions {
-    visible: boolean;
-    min: { x: number; y: number; z: number } | null;
-    max: { x: number; y: number; z: number } | null;
-}
+export type StockOptions = NonNullable<GCodeViewerOptions['stock']>;
 
 // Stock outline from the loaded file's gCAM metadata header, if any.
 export function buildStockOptions(): StockOptions {

@@ -72,7 +72,6 @@ import {
     buildGridOptions,
     buildMachineBedOptions,
     buildStockOptions,
-    type StockOptions,
 } from './viewerOptions';
 import { buildViewerTheme, WORKSHOP_VISUALIZER_COLORS } from './viewerTheme';
 import {
@@ -371,14 +370,10 @@ class GcodeViewer extends Component<Props> {
         if (!this.softLimitExceeded) {
             return theme;
         }
-        // The stock outline falls back to the bounding box colour; pin it so
-        // the soft limit warning only recolours the toolpath bounds.
-        const colors = {
-            ...theme.colors,
-            stock: theme.colors.boundingBox,
-            boundingBox: SOFT_LIMIT_BBOX_COLOR,
+        return {
+            ...theme,
+            colors: { ...theme.colors, boundingBox: SOFT_LIMIT_BBOX_COLOR },
         };
-        return { ...theme, colors };
     }
 
     computeSoftLimitExceeded(): boolean {
@@ -390,7 +385,7 @@ class GcodeViewer extends Component<Props> {
         );
     }
 
-    buildOptions(): Partial<GCodeViewerOptions> & { stock: StockOptions } {
+    buildOptions(): Partial<GCodeViewerOptions> {
         const { state } = this.props;
         const laser = isLaserMode();
         const hideProcessed = store.get(
@@ -1189,10 +1184,7 @@ class GcodeViewer extends Component<Props> {
             const gcamMetadata = _get(st, 'file.gcamMetadata', null);
             if (gcamMetadata !== this.lastGcamMetadata) {
                 this.lastGcamMetadata = gcamMetadata;
-                const stockOptions: Partial<GCodeViewerOptions> & {
-                    stock: StockOptions;
-                } = { stock: buildStockOptions() };
-                this.viewer3d?.setOptions(stockOptions);
+                this.viewer3d?.setOptions({ stock: buildStockOptions() });
             }
 
             // Machine bed indicator (rect + keepout) tracks homing state, homing
