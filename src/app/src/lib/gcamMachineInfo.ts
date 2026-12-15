@@ -48,7 +48,10 @@ export interface GcamMachineInfo {
     rotary: { enabled: boolean };
     atc: {
         present: boolean;
-        toolCount?: number;
+        /** Rack pockets from the ATCI macros (`_tc_slots`, reported as ATCI|rack_size). */
+        rackSize?: number;
+        /** Tools the firmware tracks offsets for; independent of the rack. */
+        toolTableSize?: number;
         keepout: {
             enabled: boolean;
             machineMm: { xMin: number; yMin: number; xMax: number; yMax: number };
@@ -179,16 +182,13 @@ const buildAtc = (
     const toolTableSize = Object.keys(
         get(controllerSettings, 'toolTable', {}) || {},
     ).length;
-    const toolCount =
-        rackSize && rackSize > 0
-            ? rackSize
-            : toolTableSize > 0
-              ? toolTableSize
-              : undefined;
     const flags: string[] = get(status, 'keepout.flags', []) || [];
     return {
         present,
-        ...(toolCount !== undefined ? { toolCount } : {}),
+        // Rack size and tool table size are separate settings; never
+        // substitute one for the other (see getRackConfig in ATCFunctions).
+        ...(rackSize !== null && rackSize >= 0 ? { rackSize } : {}),
+        ...(toolTableSize > 0 ? { toolTableSize } : {}),
         keepout: hasKeepout
             ? {
                   enabled: flags.includes('E'),

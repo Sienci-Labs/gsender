@@ -59,7 +59,9 @@ const connectedState = (overrides: Record<string, any> = {}) => ({
             settings: HAL_SETTINGS,
             info: { NEWOPT: { ATC: '1' } },
             atci: { rack_size: '6' },
-            toolTable: {},
+            toolTable: Object.fromEntries(
+                Array.from({ length: 12 }, (_, i) => [i + 1, { toolNumber: i + 1 }]),
+            ),
         },
         state: {
             axes: { count: 4, axes: ['X', 'Y', 'Z', 'A'] },
@@ -119,7 +121,8 @@ describe('buildGcamMachineInfo', () => {
         });
         expect(info.atc).toEqual({
             present: true,
-            toolCount: 6,
+            rackSize: 6,
+            toolTableSize: 12,
             keepout: {
                 enabled: true,
                 machineMm: { xMin: -1240, yMin: -40, xMax: -940, yMax: 1 },
@@ -152,6 +155,22 @@ describe('buildGcamMachineInfo', () => {
         expect(info.eeprom?.laserPwm2).toBeNull();
         expect(info.eeprom?.homing.zeroOnHome).toBe(true);
         expect(info.atc).toBeNull();
+    });
+
+    it('does not mistake the tool table for the rack', () => {
+        const info = buildGcamMachineInfo(
+            connectedState({
+                settings: {
+                    settings: HAL_SETTINGS,
+                    info: { NEWOPT: { ATC: '1' } },
+                    atci: {},
+                    toolTable: { 1: {}, 2: {}, 3: {} },
+                },
+            }),
+            { machineProfile: PROFILE },
+        );
+        expect(info.atc).toMatchObject({ present: true, toolTableSize: 3 });
+        expect(info.atc).not.toHaveProperty('rackSize');
     });
 
     it('waits for the settings report before exposing EEPROM', () => {
