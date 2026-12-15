@@ -41,6 +41,11 @@ describe('parseGcamMetadata', () => {
         });
     });
 
+    it('reads a header placed after the gCAM banner comments', () => {
+        const gcode = `(gCAM GRBL output)\n(Sign.dxf)\n${HEADER}G21\n`;
+        expect(parseGcamMetadata(gcode)?.job?.id).toBe('setup-1');
+    });
+
     it('returns null for files without a header', () => {
         expect(parseGcamMetadata(BODY)).toBeNull();
         expect(parseGcamMetadata('')).toBeNull();
