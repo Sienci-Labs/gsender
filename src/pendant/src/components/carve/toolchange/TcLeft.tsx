@@ -7,7 +7,6 @@ import cn from 'classnames';
 
 type ActiveValues = { activeStep: number; activeSubstep: number };
 import { Check } from 'lucide-react';
-import HoldButton from '../setup/HoldButton';
 
 /** Step list plus Back / dots / Next, on the desktop wizard's handlers and
  * disable rules (Stepper.tsx, Controls.tsx), re-skinned. */
@@ -130,29 +129,14 @@ export default function TcLeft() {
                         />
                     ))}
                 </span>
-                {/* Complete resumes the job, so it needs a hold; Next only
-                    steps through the instructions */}
-                {isLastSubstep ? (
-                    <HoldButton
-                        onActivate={advance}
-                        disabled={hasIncompleteActions() || isNotIdle}
-                        aria-label="Hold to complete tool change"
-                        fillClassName="bg-white/30"
-                        holdingClassName="ring-2 ring-white/70"
-                        className="font-mono text-[8.5px] font-bold tracking-[0.03em] uppercase px-2.5 py-[5px] rounded-sm bg-state-tool text-white disabled:opacity-35"
-                    >
-                        Complete
-                    </HoldButton>
-                ) : (
-                    <button
-                        type="button"
-                        onClick={advance}
-                        disabled={hasIncompleteActions() || isNotIdle}
-                        className="font-mono text-[8.5px] font-bold tracking-[0.03em] uppercase px-2.5 py-[5px] rounded-sm bg-state-tool text-white disabled:opacity-35"
-                    >
-                        Next
-                    </button>
-                )}
+                <button
+                    type="button"
+                    onClick={advance}
+                    disabled={hasIncompleteActions() || isNotIdle}
+                    className="font-mono text-[8.5px] font-bold tracking-[0.03em] uppercase px-2.5 py-[5px] rounded-sm bg-state-tool text-white disabled:opacity-35"
+                >
+                    {isLastSubstep ? 'Complete' : 'Next'}
+                </button>
             </div>
         </div>
     );

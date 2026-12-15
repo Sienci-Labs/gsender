@@ -34,6 +34,7 @@ import {
     useState,
 } from 'react';
 import { useHoldToActivate } from '../hooks/useHoldToActivate';
+import { setQuickTap } from '../hooks/useQuickTap';
 
 /* Hold-to-disconnect: a tap (under HOLD_TAP_MAX_MS) toggles the info card;
  * a full hold (HOLD_MS) disconnects. */
@@ -343,6 +344,8 @@ export default function ConnectionWidget({
     }, []);
 
     const onDisconnectClick = useCallback(() => {
+        // don't wait for the server's close event to drop quick tap
+        setQuickTap(false);
         setConnectionState(ConnectionState.DISCONNECTED);
         setConnectionType(ConnectionType.DISCONNECTED);
         setActivePort('');

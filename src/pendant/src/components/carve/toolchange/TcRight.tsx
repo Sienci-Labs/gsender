@@ -1,10 +1,28 @@
+import {
+    WizardActionButtonContext,
+    type WizardActionButtonProps,
+} from 'app/features/Helper/components/ActionButtonContext';
 import Instructions from 'app/features/Helper/components/Instructions';
 import { useWizardContext } from 'app/features/Helper/context';
 import cn from 'classnames';
 import { useState } from 'react';
+import HoldButton from '../setup/HoldButton';
 import JogArea from '../setup/JogArea';
 
 type View = 'guide' | 'jog';
+
+// every wizard Run sends g-code that moves the machine,
+// so on the pendant it needs a hold
+function HoldToRunButton(props: WizardActionButtonProps) {
+    return (
+        <HoldButton
+            {...props}
+            aria-label="Hold to run"
+            fillClassName="bg-white/30"
+            holdingClassName="ring-2 ring-white/70"
+        />
+    );
+}
 
 /** The current step's instructions and actions (desktop Instructions), with
  * a Jog view for clearing chips or checking clearance mid-change. */
@@ -40,7 +58,11 @@ export default function TcRight() {
             {view === 'guide' ? (
                 <div className="flex flex-1 flex-col min-h-0 overflow-hidden rounded-lg border border-outline-subtle">
                     {hasWizard ? (
-                        <Instructions />
+                        <WizardActionButtonContext.Provider
+                            value={HoldToRunButton}
+                        >
+                            <Instructions />
+                        </WizardActionButtonContext.Provider>
                     ) : (
                         <p className="m-0 p-3 text-[10.5px] leading-normal text-content-muted">
                             No tool-change guide was loaded on the pendant. Use
