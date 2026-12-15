@@ -200,10 +200,12 @@ export function buildGridOptions(units: string): GridOptions {
 
 export type StockOptions = NonNullable<GCodeViewerOptions['stock']>;
 
-// Stock outline from the loaded file's gCAM metadata header, if any.
+// Stock outline from the loaded file's gCAM metadata header, if any and if
+// the user hasn't turned it off in Config.
 export function buildStockOptions(): StockOptions {
     const stock = reduxStore.getState().file?.gcamMetadata?.stock;
-    return stock
+    const enabled = store.get('widgets.visualizer.showStock', true);
+    return stock && enabled
         ? { visible: true, min: stock.min, max: stock.max }
         : { visible: false, min: null, max: null };
 }

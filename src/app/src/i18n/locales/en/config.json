@@ -103,6 +103,10 @@
       "label": "Show bounding box labels",
       "description": "Show X/Y/Z dimension labels on the bounding box."
     },
+    "showStock": {
+      "label": "Show stock size",
+      "description": "Outline the stock in the visualizer when the file includes its size (files from gCAM)."
+    },
     "showMachineBedIndicator": {
       "label": "Show machine bed indicator",
       "description": "Draw an outline of the machine's homed work area once homing is complete."
