@@ -220,3 +220,64 @@ export const compareQueueMetadata = (
         differentStock: tagged.some((m) => !sameStock(first, m.stock)),
     };
 };
+
+// Files gCAM numbered (seq) are grouped by job id, so files from separate
+// exports are ordered independently of each other.
+const runPosition = (metadata: GcamMetadata | null) =>
+    metadata?.job?.seq
+        ? { job: metadata.job.id ?? '', index: metadata.job.seq.index }
+        : null;
+
+/**
+ * True when queued gCAM files sit in a different order from the run order
+ * gCAM exported them in. Files without a run position are ignored.
+ */
+export const isQueueOutOfOrder = (
+    entries: Array<GcamMetadata | null>,
+): boolean => {
+    const last = new Map<string, number>();
+    for (const entry of entries) {
+        const position = runPosition(entry);
+        if (!position) {
+            continue;
+        }
+        const previous = last.get(position.job);
+        if (previous !== undefined && position.index < previous) {
+            return true;
+        }
+        last.set(position.job, position.index);
+    }
+    return false;
+};
+
+/**
+ * Puts numbered gCAM files back into their exported run order. Each job's
+ * files are sorted within the slots they already occupy, so other files keep
+ * their places.
+ */
+export const restoreQueueOrder = <T>(
+    items: readonly T[],
+    metadataOf: (item: T) => GcamMetadata | null,
+): T[] => {
+    const result = [...items];
+    const slots = new Map<string, number[]>();
+    items.forEach((item, slot) => {
+        const position = runPosition(metadataOf(item));
+        if (position) {
+            slots.set(position.job, [...(slots.get(position.job) ?? []), slot]);
+        }
+    });
+    for (const jobSlots of slots.values()) {
+        const sorted = jobSlots
+            .map((slot) => items[slot])
+            .sort(
+                (a, b) =>
+                    (runPosition(metadataOf(a))?.index ?? 0) -
+                    (runPosition(metadataOf(b))?.index ?? 0),
+            );
+        jobSlots.forEach((slot, i) => {
+            result[slot] = sorted[i];
+        });
+    }
+    return result;
+};

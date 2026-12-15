@@ -727,6 +727,8 @@
     "notIdle": "The queue can only be loaded while no job is running.",
     "differentJobs": "These files were exported from different gCAM setups. Check that they belong to the same job before running.",
     "differentStock": "These files use different stock sizes. The visualizer shows the stock from the first file.",
+    "outOfOrder": "Heads up: these files aren't in the order gCAM exported them. That's fine if you changed it on purpose.",
+    "restoreOrder": "Restore gCAM order",
     "errors": {
       "noGcode": "No g-code files found",
       "tooMany": "A job queue can hold at most {{max}} files",

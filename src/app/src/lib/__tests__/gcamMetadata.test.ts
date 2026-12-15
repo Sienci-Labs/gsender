@@ -3,8 +3,11 @@
  */
 import {
     compareQueueMetadata,
+    type GcamMetadata,
     isGcamMetadataComment,
+    isQueueOutOfOrder,
     parseGcamMetadata,
+    restoreQueueOrder,
 } from '../gcamMetadata';
 
 // Header as gCAM 0.23 writes it ahead of a front-left, top-zeroed job
@@ -107,5 +110,36 @@ describe('compareQueueMetadata', () => {
             differentJobs: false,
             differentStock: true,
         });
+    });
+});
+
+describe('queue run order', () => {
+    const file = (job: string, index: number): GcamMetadata => ({
+        version: 1,
+        job: { id: job, seq: { index, count: 3 } },
+    });
+    const a1 = file('a', 1);
+    const a2 = file('a', 2);
+    const a3 = file('a', 3);
+    const b1 = file('b', 1);
+    const b2 = file('b', 2);
+
+    it('accepts files in their exported order, with gaps and other files', () => {
+        expect(isQueueOutOfOrder([a1, null, a3])).toBe(false);
+        expect(isQueueOutOfOrder([a1, b2, a2, null])).toBe(false);
+        expect(isQueueOutOfOrder([a1, a1])).toBe(false);
+    });
+
+    it('notices files moved out of their exported order', () => {
+        expect(isQueueOutOfOrder([a2, a1])).toBe(true);
+        expect(isQueueOutOfOrder([b2, a1, b1])).toBe(true);
+    });
+
+    it('restores each job within its own slots, leaving other files in place', () => {
+        const entries = [a3, null, b2, a1, b1, a2];
+        const restored = restoreQueueOrder(entries, (m) => m);
+        expect(restored).toEqual([a1, null, b1, a2, b2, a3]);
+        expect(isQueueOutOfOrder(restored)).toBe(false);
+        expect(entries[0]).toBe(a3);
     });
 });
