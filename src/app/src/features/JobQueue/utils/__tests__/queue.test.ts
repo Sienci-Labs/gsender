@@ -45,6 +45,21 @@ const senderLines = (gcode: string) =>
     gcode.split(/\r\n|\r|\n/).filter((line) => line.trim().length > 0);
 
 describe('extractBitInfo', () => {
+    it('does not mistake a metadata project name for an operation', () => {
+        const gcode = `(gcam-meta v=1 units=mm)
+(gcam-meta.job id=a name="Sign - front")
+(gCAM GRBL output)
+G21
+(Profile - Outline)
+G1 X1
+`;
+        expect(extractBitInfo(gcode)).toEqual({
+            toolNumber: null,
+            bitLabel: 'Profile - Outline',
+        });
+        expect(createQueueFile('a.nc', gcode).metadata?.job?.id).toBe('a');
+    });
+
     it('reads the tool number and label from the T M6 line', () => {
         expect(extractBitInfo(GCAM_GRBLHAL)).toEqual({
             toolNumber: 2,

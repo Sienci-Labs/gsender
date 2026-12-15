@@ -68,7 +68,12 @@ import {
 import { outlineResponse } from '../../workers/Outline.response';
 import { shouldVisualize } from '../../workers/Visualize.response';
 import type { Actions, CAMERA_POSITIONS_T, State } from './definitions';
-import { buildGridOptions, buildMachineBedOptions } from './viewerOptions';
+import {
+    buildGridOptions,
+    buildMachineBedOptions,
+    buildStockOptions,
+    type StockOptions,
+} from './viewerOptions';
 import { buildViewerTheme, WORKSHOP_VISUALIZER_COLORS } from './viewerTheme';
 import {
     type VisualizerBridgeHandle,
@@ -154,6 +159,7 @@ class GcodeViewer extends Component<Props> {
     lastWposKey = '';
 
     lastMachineBedKey = '';
+    lastGcamMetadata: unknown = null;
 
     lastGridKey = '';
 
@@ -365,10 +371,14 @@ class GcodeViewer extends Component<Props> {
         if (!this.softLimitExceeded) {
             return theme;
         }
-        return {
-            ...theme,
-            colors: { ...theme.colors, boundingBox: SOFT_LIMIT_BBOX_COLOR },
+        // The stock outline falls back to the bounding box colour; pin it so
+        // the soft limit warning only recolours the toolpath bounds.
+        const colors = {
+            ...theme.colors,
+            stock: theme.colors.boundingBox,
+            boundingBox: SOFT_LIMIT_BBOX_COLOR,
         };
+        return { ...theme, colors };
     }
 
     computeSoftLimitExceeded(): boolean {
@@ -380,7 +390,7 @@ class GcodeViewer extends Component<Props> {
         );
     }
 
-    buildOptions(): Partial<GCodeViewerOptions> {
+    buildOptions(): Partial<GCodeViewerOptions> & { stock: StockOptions } {
         const { state } = this.props;
         const laser = isLaserMode();
         const hideProcessed = store.get(
@@ -430,6 +440,7 @@ class GcodeViewer extends Component<Props> {
                 ),
             },
             machineBed: buildMachineBedOptions(),
+            stock: buildStockOptions(),
             grid: buildGridOptions(state.units),
             camera: {
                 projection:
@@ -1172,6 +1183,16 @@ class GcodeViewer extends Component<Props> {
                         this.isRotaryFile ? (this.lastPosition.a ?? 0) : 0,
                     );
                 }
+            }
+
+            // Stock outline follows the loaded file's gCAM metadata header.
+            const gcamMetadata = _get(st, 'file.gcamMetadata', null);
+            if (gcamMetadata !== this.lastGcamMetadata) {
+                this.lastGcamMetadata = gcamMetadata;
+                const stockOptions: Partial<GCodeViewerOptions> & {
+                    stock: StockOptions;
+                } = { stock: buildStockOptions() };
+                this.viewer3d?.setOptions(stockOptions);
             }
 
             // Machine bed indicator (rect + keepout) tracks homing state, homing

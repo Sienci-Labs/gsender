@@ -1,0 +1,106 @@
+/**
+ * @jest-environment node
+ */
+import {
+    compareQueueMetadata,
+    isGcamMetadataComment,
+    parseGcamMetadata,
+} from '../gcamMetadata';
+
+// Header as gCAM 0.23 writes it ahead of a front-left, top-zeroed job
+const HEADER = `(gcam-meta v=1 generator="gCAM 0.23.0" units=mm)
+(gcam-meta.job id=setup-1 name="Coaster - set" seq=2/5)
+(gcam-meta.stock x=0 y=0 z=-18 w=300 d=200 t=18 material=sheet-goods)
+(gcam-meta.origin xy=front-left z=stock-top)
+`;
+
+const BODY = `(gCAM GRBL output)
+(job)
+G21
+G90
+G0 Z5
+M30
+`;
+
+describe('parseGcamMetadata', () => {
+    it('reads job, stock and origin records', () => {
+        expect(parseGcamMetadata(HEADER + BODY)).toEqual({
+            version: 1,
+            generator: 'gCAM 0.23.0',
+            job: {
+                id: 'setup-1',
+                name: 'Coaster - set',
+                seq: { index: 2, count: 5 },
+            },
+            stock: {
+                min: { x: 0, y: 0, z: -18 },
+                max: { x: 300, y: 200, z: 0 },
+                material: 'sheet-goods',
+            },
+            origin: { xy: 'front-left', z: 'stock-top' },
+        });
+    });
+
+    it('returns null for files without a header', () => {
+        expect(parseGcamMetadata(BODY)).toBeNull();
+        expect(parseGcamMetadata('')).toBeNull();
+    });
+
+    it('ignores records after the first motion command', () => {
+        expect(parseGcamMetadata(`G0 X0\n${HEADER}`)).toBeNull();
+    });
+
+    it('reads the first file of a stitched job queue', () => {
+        const stitched = `%job_queue_change\r\n${HEADER.replace(/\n/g, '\r\n')}${BODY}`;
+        expect(parseGcamMetadata(stitched)?.stock?.max.x).toBe(300);
+    });
+
+    it('skips newer format versions, unknown records and bad values', () => {
+        expect(parseGcamMetadata(HEADER.replace('v=1', 'v=2'))).toBeNull();
+        const parsed = parseGcamMetadata(
+            `(gcam-meta v=1 future=yes)
+(gcam-meta.fixture clamps=4)
+(gcam-meta.stock x=0 y=0 z=-18 w=0 d=200 t=18)
+(gcam-meta.job seq=6/5)
+`,
+        );
+        expect(parsed).toEqual({ version: 1, job: {} });
+    });
+
+    it('requires the versioned header before typed records', () => {
+        expect(
+            parseGcamMetadata('(gcam-meta.stock x=0 y=0 z=-1 w=1 d=1 t=1)\n'),
+        ).toBeNull();
+    });
+});
+
+describe('isGcamMetadataComment', () => {
+    it('matches metadata records only', () => {
+        expect(isGcamMetadataComment('gcam-meta.job name="A - B"')).toBe(true);
+        expect(isGcamMetadataComment('gcam-meta v=1')).toBe(true);
+        expect(isGcamMetadataComment('Profile - gcam-meta')).toBe(false);
+    });
+});
+
+describe('compareQueueMetadata', () => {
+    const meta = parseGcamMetadata(HEADER);
+    const other = parseGcamMetadata(HEADER.replace('setup-1', 'setup-2'));
+    const thicker = parseGcamMetadata(
+        HEADER.replace('z=-18', 'z=-19').replace('t=18', 't=19'),
+    );
+
+    it('accepts files from one job, and ignores files from other CAM', () => {
+        expect(compareQueueMetadata([meta, meta, null])).toEqual({
+            differentJobs: false,
+            differentStock: false,
+        });
+    });
+
+    it('flags different jobs and different stock', () => {
+        expect(compareQueueMetadata([meta, other]).differentJobs).toBe(true);
+        expect(compareQueueMetadata([meta, thicker])).toEqual({
+            differentJobs: false,
+            differentStock: true,
+        });
+    });
+});

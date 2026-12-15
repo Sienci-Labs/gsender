@@ -58,6 +58,7 @@ import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { i18n, useAppTranslation } from 'app/i18n';
 import controller from 'app/lib/controller';
 import { uploadGcodeFileToServer } from 'app/lib/fileupload';
+import { compareQueueMetadata } from 'app/lib/gcamMetadata';
 import { toast } from 'app/lib/toaster';
 import { store as reduxStore } from 'app/store/redux';
 import { setJobQueue } from 'app/store/redux/slices/jobQueue.slice';
@@ -324,6 +325,9 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
     };
 
     const totalLines = files.reduce((sum, file) => sum + file.lineCount, 0);
+    const { differentJobs, differentStock } = compareQueueMetadata(
+        files.map((file) => file.metadata),
+    );
     const cuttingColor = getQueueCuttingColor();
 
     return (
@@ -398,6 +402,19 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
                         </DndContext>
                     )}
                 </div>
+
+                {(differentJobs || differentStock) && (
+                    <p
+                        role="status"
+                        className="text-sm text-orange-600 dark:text-orange-400"
+                    >
+                        {t(
+                            differentJobs
+                                ? 'workspace:jobQueue.differentJobs'
+                                : 'workspace:jobQueue.differentStock',
+                        )}
+                    </p>
+                )}
 
                 {!isIdle && (
                     <p className="text-sm text-orange-600 dark:text-orange-400">

@@ -196,3 +196,19 @@ export function buildGridOptions(units: string): GridOptions {
         bounds,
     };
 }
+
+// gviewer's `stock` option (added after 0.1.52). Declared here so gSender
+// builds against the current release, which ignores the unknown option.
+export interface StockOptions {
+    visible: boolean;
+    min: { x: number; y: number; z: number } | null;
+    max: { x: number; y: number; z: number } | null;
+}
+
+// Stock outline from the loaded file's gCAM metadata header, if any.
+export function buildStockOptions(): StockOptions {
+    const stock = reduxStore.getState().file?.gcamMetadata?.stock;
+    return stock
+        ? { visible: true, min: stock.min, max: stock.max }
+        : { visible: false, min: null, max: null };
+}

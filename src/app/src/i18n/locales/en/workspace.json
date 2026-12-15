@@ -204,6 +204,7 @@
     "feed": "Feed",
     "speed": "Speed",
     "tools": "Tools",
+    "stock": "Stock",
     "none": "None",
     "min": "Min",
     "max": "Max"
@@ -724,6 +725,8 @@
     "reorder": "Drag to reorder {{name}}",
     "remove": "Remove {{name}}",
     "notIdle": "The queue can only be loaded while no job is running.",
+    "differentJobs": "These files were exported from different gCAM setups. Check that they belong to the same job before running.",
+    "differentStock": "These files use different stock sizes. The visualizer shows the stock from the first file.",
     "errors": {
       "noGcode": "No g-code files found",
       "tooMany": "A job queue can hold at most {{max}} files",

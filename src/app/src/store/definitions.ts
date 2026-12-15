@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: <this is a definitions file. sometimes things just do be any> */
 import type { AXES } from 'app/constants';
+import type { GcamMetadata } from 'app/lib/gcamMetadata';
 import type {
     EEPROMDescriptions,
     EEPROMSettings,
@@ -270,6 +271,8 @@ export interface FileInfoState {
         string,
         { T?: number; M?: number; S?: number; comment?: string }
     >;
+    // Job header written by gCAM (stock, origin, job id); null for other files.
+    gcamMetadata: GcamMetadata | null;
 }
 
 export type NetworkAddressKind =

@@ -4,8 +4,14 @@ import { useAppTranslation } from 'app/i18n';
 
 const Info = () => {
     const { t } = useAppTranslation();
-    const { toolSet, movementSet, spindleSet, estimatedTime, fileModal } =
-        useTypedSelector((state) => state.file);
+    const {
+        toolSet,
+        movementSet,
+        spindleSet,
+        estimatedTime,
+        fileModal,
+        gcamMetadata,
+    } = useTypedSelector((state) => state.file);
     const { units } = useWorkspaceState();
 
     const toolSetFormatted = toolSet.map((tool) => tool.replace('T', ''));
@@ -70,6 +76,22 @@ const Info = () => {
             ? `${formatNumber(feedrateMin)} ${units === 'mm' ? 'mm/min' : 'in/min'}`
             : `${formatNumber(feedrateMin)}-${formatNumber(feedrateMax)} ${units === 'mm' ? 'mm/min' : 'in/min'}`;
 
+    // gCAM's header gives stock in mm; show it in the preferred units.
+    const stock = gcamMetadata?.stock;
+    const formattedStock = stock
+        ? `${[
+              stock.max.x - stock.min.x,
+              stock.max.y - stock.min.y,
+              stock.max.z - stock.min.z,
+          ]
+              .map((mm) =>
+                  units === 'in'
+                      ? (mm / 25.4).toFixed(3).replace(/\.?0+$/, '')
+                      : formatNumber(mm),
+              )
+              .join(' × ')} ${units}`
+        : null;
+
     return (
         <div className="text-gray-900 dark:text-content-secondary">
             <div className="flex gap-1">
@@ -107,6 +129,15 @@ const Info = () => {
                         : `${toolSetFormatted.length} (${toolSetFormatted.toString()})`}
                 </span>
             </div>
+
+            {formattedStock && (
+                <div className="flex gap-1">
+                    <span className="font-bold">
+                        {t('workspace:fileControl.stock')}
+                    </span>
+                    <span>{formattedStock}</span>
+                </div>
+            )}
         </div>
     );
 };
