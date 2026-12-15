@@ -38,6 +38,7 @@ import {
     WORKFLOW_STATE_PAUSED,
     WORKFLOW_STATE_RUNNING,
 } from '../../constants';
+import { runOutline } from './OutlineButton';
 
 type MACHINE_CONTROL_BUTTONS_T =
     (typeof MACHINE_CONTROL_BUTTONS)[keyof typeof MACHINE_CONTROL_BUTTONS];
@@ -235,7 +236,9 @@ const ControlButton: React.FC<ControlButtonProps> = ({
                             if (shortcutIsDisabled()) {
                                 return;
                             }
-                            pubsub.publish('outline:start');
+                            // Same entry point as the Outline button, so
+                            // lightweight mode outlines from the file bbox.
+                            runOutline(posthog);
                         },
                     },
                 };
