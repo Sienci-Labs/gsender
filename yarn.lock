@@ -4013,10 +4013,10 @@
     stk500 "^2.0.3"
     stk500-v2 "^1.0.4"
 
-"@sienci/gviewer@^0.1.52":
-  version "0.1.52"
-  resolved "https://registry.yarnpkg.com/@sienci/gviewer/-/gviewer-0.1.52.tgz#df4a005364f1524723d8174dfc9a0b7e3f0e0e52"
-  integrity sha512-232V9hhQCAIDsqjP1Fxb7VPXRQzh3iYiL1YtM1XFfAyljGfMKiJoCj6Rm5CJu/s1GlhsdKdzMPLFDIZSWK6RPw==
+"@sienci/gviewer@^0.1.54":
+  version "0.1.54"
+  resolved "https://registry.yarnpkg.com/@sienci/gviewer/-/gviewer-0.1.54.tgz#cf3603ba4f71c99cf7902c92790285dd82d6cd92"
+  integrity sha512-IhpSadM9LzDnionX0WrJBRlhftZEOOVbOshjQ8IxRF3VJ6uv1jyS0nFPiU30eoUG0g04jIojwRRw70lKM62hKg==
   dependencies:
     gsap "^3.15.0"
 

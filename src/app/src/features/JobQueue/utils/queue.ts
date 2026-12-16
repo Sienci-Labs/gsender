@@ -23,6 +23,11 @@
 
 import JSZip from 'jszip';
 import uniqueId from 'lodash/uniqueId';
+import {
+    type GcamMetadata,
+    isGcamMetadataComment,
+    parseGcamMetadata,
+} from 'app/lib/gcamMetadata';
 
 // Marker line placed before every queued file. The sender pauses on it and
 // opens the job queue wizard; the visualizer treats it as a tool boundary.
@@ -42,6 +47,8 @@ export interface QueueFile {
     lineCount: number;
     toolNumber: number | null;
     bitLabel: string;
+    // gCAM job header (job id, stock); null for files from other CAM software
+    metadata: GcamMetadata | null;
 }
 
 export interface QueueManifestEntry {
@@ -132,8 +139,13 @@ export const extractBitInfo = (
         }
         if (!fallbackComment && !code.trim()) {
             const comment = getComments(line)[0];
-            // gCAM operation comment: "<Operation> - <label>"
-            if (comment && / - /.test(comment)) {
+            // gCAM operation comment: "<Operation> - <label>". Metadata
+            // records can quote a project name containing " - ".
+            if (
+                comment &&
+                / - /.test(comment) &&
+                !isGcamMetadataComment(comment)
+            ) {
                 fallbackComment = comment;
             }
         }
@@ -151,6 +163,7 @@ export const createQueueFile = (name: string, gcode: string): QueueFile => {
         lineCount: countSenderLines(gcode),
         toolNumber,
         bitLabel,
+        metadata: parseGcamMetadata(gcode),
     };
 };
 

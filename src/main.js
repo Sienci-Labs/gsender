@@ -206,6 +206,12 @@ const main = () => {
     ipcMain.on('gcam-handoff:workflow-state', (_msg, state) => {
         gcamWorkflowRunning = state === 'running';
     });
+    // Read-only machine snapshot gCAM can pull via GET /gcam/v1/machine. The
+    // renderer owns this state (profile, EEPROM, ATC) and republishes on change.
+    let gcamMachineInfo = null;
+    ipcMain.on('gcam-handoff:machine-info', (_msg, info) => {
+        gcamMachineInfo = info && typeof info === 'object' ? info : null;
+    });
 
     const startGcamHandoff = (window) => {
         const handoffDir = path.join(app.getPath('userData'), 'gcam');
@@ -220,6 +226,7 @@ const main = () => {
             ],
             isEnabled: () => gcamHandoffEnabled,
             isBusy: () => gcamWorkflowRunning,
+            getMachineInfo: () => gcamMachineInfo,
             logger: log,
             onFile: async ({ name, gcode }) => {
                 await fs.promises.mkdir(handoffDir, { recursive: true });

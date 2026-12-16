@@ -466,6 +466,7 @@ const defaultState: State = {
             showPlannedLines: true,
             animatePlannedLines: false,
             boundingBoxLabels: false,
+            showStock: true,
             followToolDuringRuntime: false,
             debug: {
                 profileWorker: false,

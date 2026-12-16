@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { METRIC_UNITS, RENDER_NO_FILE } from 'app/constants';
 import type { BBox } from 'app/definitions/general';
+import { parseGcamMetadata } from 'app/lib/gcamMetadata';
 import type { FileInfoState } from 'app/store/definitions';
 
 const initialState: FileInfoState = {
@@ -26,6 +27,7 @@ const initialState: FileInfoState = {
     fileType: null,
     usedAxes: [],
     spindleToolEvents: {},
+    gcamMetadata: null,
 };
 
 const normalizeBBox = (bbox: Partial<BBox>): BBox => {
@@ -75,6 +77,7 @@ const fileInfoSlice = createSlice({
             state.content = content;
             state.name = name;
             state.size = size;
+            state.gcamMetadata = parseGcamMetadata(content);
         },
         updateFileProcessing: (
             state,

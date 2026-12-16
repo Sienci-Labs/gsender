@@ -79,6 +79,8 @@ export interface Visualizer {
     showPlannedLines: boolean;
     animatePlannedLines: boolean;
     boundingBoxLabels: boolean;
+    // Stock outline from a gCAM file's metadata header
+    showStock: boolean;
     followToolDuringRuntime: boolean;
     rotaryDiameterOffsetEnabled: boolean;
     debug: {

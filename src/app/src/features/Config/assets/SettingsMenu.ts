@@ -603,6 +603,16 @@ export const SettingsMenu: SettingsMenuSection[] = [
                         },
                     },
                     {
+                        label: tk('config:basics.showStock.label'),
+                        key: 'widgets.visualizer.showStock',
+                        description: tk('config:basics.showStock.description'),
+                        type: 'boolean',
+                        onChange: (value: boolean) => {
+                            store.set('widgets.visualizer.showStock', value);
+                            pubsub.publish('visualizer:settings');
+                        },
+                    },
+                    {
                         label: tk(
                             'config:basics.showMachineBedIndicator.label',
                         ),

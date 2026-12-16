@@ -58,11 +58,22 @@ import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { i18n, useAppTranslation } from 'app/i18n';
 import controller from 'app/lib/controller';
 import { uploadGcodeFileToServer } from 'app/lib/fileupload';
+import {
+    compareQueueMetadata,
+    isQueueOutOfOrder,
+    restoreQueueOrder,
+} from 'app/lib/gcamMetadata';
 import { toast } from 'app/lib/toaster';
 import { store as reduxStore } from 'app/store/redux';
 import { setJobQueue } from 'app/store/redux/slices/jobQueue.slice';
 import cx from 'classnames';
-import { GripVertical, ListOrdered, Trash2, Upload } from 'lucide-react';
+import {
+    AlertTriangle,
+    GripVertical,
+    ListOrdered,
+    Trash2,
+    Upload,
+} from 'lucide-react';
 import { type SyntheticEvent, useRef, useState } from 'react';
 import {
     GCODE_EXTENSIONS,
@@ -324,6 +335,15 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
     };
 
     const totalLines = files.reduce((sum, file) => sum + file.lineCount, 0);
+    const queueMetadata = files.map((file) => file.metadata);
+    const { differentJobs, differentStock } =
+        compareQueueMetadata(queueMetadata);
+    const outOfOrder = isQueueOutOfOrder(queueMetadata);
+    const queueWarnings = [
+        outOfOrder && 'workspace:jobQueue.outOfOrder',
+        differentJobs && 'workspace:jobQueue.differentJobs',
+        !differentJobs && differentStock && 'workspace:jobQueue.differentStock',
+    ].filter((key): key is string => Boolean(key));
     const cuttingColor = getQueueCuttingColor();
 
     return (
@@ -337,66 +357,102 @@ const JobQueueModal = ({ open, onOpenChange }: JobQueueModalProps) => {
                     {t('workspace:jobQueue.description')}
                 </DialogDescription>
 
-                <div
-                    className={cx(
-                        'flex h-[min(360px,40vh)] shrink-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-md border-2 border-dashed p-2',
-                        isDragOver
-                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
-                            : 'border-gray-200 dark:border-outline',
-                    )}
-                    onDragOver={(e) => {
-                        if (!e.dataTransfer.types.includes('Files')) {
-                            return;
-                        }
-                        e.preventDefault();
-                        setIsDragOver(true);
-                    }}
-                    onDragLeave={() => setIsDragOver(false)}
-                    onDrop={(e) => {
-                        if (!e.dataTransfer.files.length) {
-                            return;
-                        }
-                        e.preventDefault();
-                        setIsDragOver(false);
-                        if (!busy) {
-                            addFiles(Array.from(e.dataTransfer.files));
-                        }
-                    }}
-                >
-                    {files.length === 0 ? (
-                        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-gray-500 dark:text-content-muted">
-                            <Upload className="h-6 w-6" />
-                            {t('workspace:jobQueue.empty')}
-                        </div>
-                    ) : (
-                        <DndContext
-                            sensors={sensors}
-                            collisionDetection={closestCenter}
-                            modifiers={[restrictToList]}
-                            onDragEnd={handleDragEnd}
+                {/* Fixed height shared by the warning and the list, so a warning
+                    shrinks the list instead of resizing the dialog. */}
+                <div className="flex h-[min(360px,40vh)] shrink-0 flex-col gap-2">
+                    {queueWarnings.length > 0 && (
+                        <div
+                            role="status"
+                            aria-live="polite"
+                            className="flex shrink-0 items-start gap-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/60 dark:bg-amber-950/40 dark:text-amber-200"
                         >
-                            <SortableContext
-                                items={files.map((file) => file.id)}
-                                strategy={verticalListSortingStrategy}
-                            >
-                                <ol className="flex flex-col gap-2">
-                                    {files.map((file, index) => (
-                                        <QueueRow
-                                            key={file.id}
-                                            file={file}
-                                            index={index}
-                                            color={getQueueEntryColor(
-                                                index,
-                                                cuttingColor,
-                                            )}
-                                            onRemove={handleRemove}
-                                            disabled={busy}
-                                        />
-                                    ))}
-                                </ol>
-                            </SortableContext>
-                        </DndContext>
+                            <AlertTriangle
+                                aria-hidden="true"
+                                className="mt-0.5 h-5 w-5 shrink-0 text-amber-500"
+                            />
+                            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                {queueWarnings.map((key) => (
+                                    <p key={key}>{t(key)}</p>
+                                ))}
+                            </div>
+                            {outOfOrder && (
+                                <Button
+                                    variant="secondary"
+                                    onClick={() =>
+                                        setFiles((prev) =>
+                                            restoreQueueOrder(
+                                                prev,
+                                                (file) => file.metadata,
+                                            ),
+                                        )
+                                    }
+                                    disabled={busy}
+                                    text={t('workspace:jobQueue.restoreOrder')}
+                                />
+                            )}
+                        </div>
                     )}
+                    <div
+                        className={cx(
+                            'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-md border-2 border-dashed p-2',
+                            isDragOver
+                                ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
+                                : 'border-gray-200 dark:border-outline',
+                        )}
+                        onDragOver={(e) => {
+                            if (!e.dataTransfer.types.includes('Files')) {
+                                return;
+                            }
+                            e.preventDefault();
+                            setIsDragOver(true);
+                        }}
+                        onDragLeave={() => setIsDragOver(false)}
+                        onDrop={(e) => {
+                            if (!e.dataTransfer.files.length) {
+                                return;
+                            }
+                            e.preventDefault();
+                            setIsDragOver(false);
+                            if (!busy) {
+                                addFiles(Array.from(e.dataTransfer.files));
+                            }
+                        }}
+                    >
+                        {files.length === 0 ? (
+                            <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-gray-500 dark:text-content-muted">
+                                <Upload className="h-6 w-6" />
+                                {t('workspace:jobQueue.empty')}
+                            </div>
+                        ) : (
+                            <DndContext
+                                sensors={sensors}
+                                collisionDetection={closestCenter}
+                                modifiers={[restrictToList]}
+                                onDragEnd={handleDragEnd}
+                            >
+                                <SortableContext
+                                    items={files.map((file) => file.id)}
+                                    strategy={verticalListSortingStrategy}
+                                >
+                                    <ol className="flex flex-col gap-2">
+                                        {files.map((file, index) => (
+                                            <QueueRow
+                                                key={file.id}
+                                                file={file}
+                                                index={index}
+                                                color={getQueueEntryColor(
+                                                    index,
+                                                    cuttingColor,
+                                                )}
+                                                onRemove={handleRemove}
+                                                disabled={busy}
+                                            />
+                                        ))}
+                                    </ol>
+                                </SortableContext>
+                            </DndContext>
+                        )}
+                    </div>
                 </div>
 
                 {!isIdle && (

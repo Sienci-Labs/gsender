@@ -2,8 +2,10 @@ import { Widget } from 'app/components/Widget';
 import { VISUALIZER_PRIMARY } from 'app/constants';
 import { i18n } from 'app/i18n';
 import controller from 'app/lib/controller';
+import { startGcamMachineInfoPublisher } from 'app/lib/gcamMachineInfo';
 import { uploadGcodeFileToServer } from 'app/lib/fileupload';
 import { toast } from 'app/lib/toaster';
+import store from 'app/store';
 import { store as reduxStore } from 'app/store/redux';
 import { updateFileInfo } from 'app/store/redux/slices/fileInfo.slice';
 import isElectron from 'is-electron';
@@ -97,12 +99,26 @@ const FileControl = () => {
                 }
             });
 
+            // gCAM can read the machine setup via GET /gcam/v1/machine.
+            const stopMachineInfo = startGcamMachineInfoPublisher({
+                reduxStore,
+                prefsStore: store,
+                send: (info) =>
+                    (window as any).ipcRenderer.send(
+                        'gcam-handoff:machine-info',
+                        info,
+                    ),
+            });
+
             // Signal to main that we're ready to receive file association data
             setTimeout(() => {
                 (window as any).ipcRenderer.send('file-association-ready');
             }, 250);
 
-            return unsubscribeWorkflow;
+            return () => {
+                unsubscribeWorkflow();
+                stopMachineInfo();
+            };
         }
     }, []);
 
