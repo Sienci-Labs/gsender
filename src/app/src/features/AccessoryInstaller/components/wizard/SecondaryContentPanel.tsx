@@ -7,6 +7,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from 'app/components/shadcn/Popover';
+import { tr } from 'app/i18n';
 
 interface SecondaryContentPanelProps {
     content: SecondaryContent[];
@@ -48,13 +49,13 @@ export function SecondaryContentPanel({ content }: SecondaryContentPanelProps) {
                 <div key={index} className={imageContainerClass}>
                     {item.title && (
                         <h3 className="text-sm font-semibold text-gray-700 dark:text-white mb-2">
-                            {item.title}
+                            {tr(item.title)}
                         </h3>
                     )}
                     <div className="flex-1 min-h-0 overflow-hidden flex items-center justify-center">
                         <img
                             src={item.content as string}
-                            alt={item.title || 'Secondary content'}
+                            alt={tr(item.title || 'Secondary content')}
                             className="max-h-full max-w-full rounded-xl"
                         />
                     </div>
@@ -67,7 +68,7 @@ export function SecondaryContentPanel({ content }: SecondaryContentPanelProps) {
                 <div key={index} className={containerClassName}>
                     {item.title && (
                         <h3 className="text-sm font-semibold text-gray-700 dark:text-white mb-2">
-                            {item.title}
+                            {tr(item.title)}
                         </h3>
                     )}
                     <div className="rounded-lg bg-gray-300 dark:bg-gray-700 p-1.5">
@@ -90,7 +91,7 @@ export function SecondaryContentPanel({ content }: SecondaryContentPanelProps) {
                 <div key={index} className={containerClassName}>
                     {item.title && (
                         <h3 className="text-sm font-semibold text-gray-700 dark:text-white mb-2">
-                            {item.title}
+                            {tr(item.title)}
                         </h3>
                     )}
                     <Component {...item.props} />
@@ -120,23 +121,23 @@ export function SecondaryContentPanel({ content }: SecondaryContentPanelProps) {
                             <span className="flex-1 text-sm text-gray-700">
                                 {linkItem.title && (
                                     <span className="font-semibold text-gray-900">
-                                        {linkItem.title}{' '}
+                                        {tr(linkItem.title)}{' '}
                                     </span>
                                 )}
                                 {linkItem.url ? (
                                     <>
-                                        {linkItem.content as string}{' '}
+                                        {tr(linkItem.content as string)}{' '}
                                         <a
                                             href={linkItem.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="text-blue-600 hover:text-blue-700 hover:underline"
                                         >
-                                            online resources
+                                            {tr('online resources')}
                                         </a>
                                     </>
                                 ) : (
-                                    (linkItem.content as string)
+                                    tr(linkItem.content as string)
                                 )}
                             </span>
                             {linkItem.url && (
@@ -157,7 +158,7 @@ export function SecondaryContentPanel({ content }: SecondaryContentPanelProps) {
                                     >
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="text-sm font-semibold text-gray-900">
-                                                Scan QR Code
+                                                {tr('Scan QR Code')}
                                             </div>
                                             <div className="bg-white p-2 rounded border border-gray-100">
                                                 <QRCodeComponent

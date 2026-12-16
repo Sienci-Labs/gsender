@@ -6,6 +6,7 @@ import React, {
 } from 'react';
 
 import { Tooltip } from 'app/components/Tooltip';
+import { tr } from 'app/i18n';
 
 const queue = [];
 
@@ -35,7 +36,7 @@ const Listener = forwardRef((props, ref) => {
     };
 
     return (
-        <Tooltip content="Button press indicator, animates when a button is pressed on your gamepad">
+        <Tooltip content={tr('Button press indicator, animates when a button is pressed on your gamepad')}>
             <div
                 className={`flex items-center justify-center p-4 rounded-full bg-gray-200 ${detectedButtonPress ? 'bg-blue-500' : ''}`}
             >

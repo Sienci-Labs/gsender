@@ -18,6 +18,7 @@ import styles from './index.module.styl';
 import { FaPlus } from 'react-icons/fa';
 import { BiReset } from 'react-icons/bi';
 import cx from 'classnames';
+import { tr, trf } from 'app/i18n';
 
 /*
     Columns must be in the format:
@@ -112,7 +113,7 @@ const SortableTable = <TData extends { subRow?: string }, TValue>(
             ? props.enableSortingRemoval
             : true;
     const searchPlaceholder =
-        props.searchPlaceholder || 'Search all columns...';
+        props.searchPlaceholder || tr('Search all columns...');
     const columnVisibility = props.columnVisibility || {};
     /*
         const sortBy = [
@@ -236,12 +237,12 @@ const SortableTable = <TData extends { subRow?: string }, TValue>(
                         }}
                     >
                         <button
-                            title="Add New"
+                            title={tr('Add New')}
                             onClick={onAdd}
                             className="gap-2 text-green-500 border border-green-500 hover:bg-green-700 hover:text-white focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-lg text-sm p-2.5 text-center inline-flex items-center me-2"
                         >
                             <FaPlus />
-                            Add New Task
+                            {tr('Add New Task')}
                         </button>
                     </div>
                 )}
@@ -255,12 +256,12 @@ const SortableTable = <TData extends { subRow?: string }, TValue>(
                         }}
                     >
                         <button
-                            title="Add New"
+                            title={tr('Add New')}
                             onClick={onResetAll}
                             className="gap-2 text-yellow-600 border border-yellow-600 hover:bg-yellow-700 hover:text-white focus:ring-4 focus:outline-none focus:ring-yellow-500 font-medium rounded-lg text-sm p-2.5 text-center inline-flex items-center me-2"
                         >
                             <BiReset />
-                            Reset All
+                            {tr('Reset All')}
                         </button>
                     </div>
                 )}
@@ -449,9 +450,9 @@ const SortableTable = <TData extends { subRow?: string }, TValue>(
                             className="flex items-center gap-1 dark:text-white"
                             style={{ marginLeft: '10px' }}
                         >
-                            {'Page '}
+                            {tr('Page ')}
                             <strong>
-                                {currentPage} of {maxPages}
+                                {currentPage} {tr('of')} {maxPages}
                             </strong>
                         </span>
                         {/* jump to page */}
@@ -467,7 +468,7 @@ const SortableTable = <TData extends { subRow?: string }, TValue>(
                                 style={{ marginRight: '5px' }}
                                 className="dark:text-white"
                             >
-                                {'Jump to page: '}
+                                {tr('Jump to page: ')}
                                 <input
                                     type="number"
                                     defaultValue={currentPage}
@@ -501,7 +502,7 @@ const SortableTable = <TData extends { subRow?: string }, TValue>(
                             {/*** PAGE SIZE ***/}
                             <div>
                                 <span className="dark:text-white mr-1">
-                                    Entries/Page:
+                                    {tr('Entries/Page:')}
                                 </span>
                                 <select
                                     value={table.getState().pagination.pageSize}
@@ -513,7 +514,7 @@ const SortableTable = <TData extends { subRow?: string }, TValue>(
                                 >
                                     {[15, 30, 50, 75, 100].map((pageSize) => (
                                         <option key={pageSize} value={pageSize}>
-                                            Show {pageSize}
+                                            {trf('Show {p0}', { p0: pageSize })}
                                         </option>
                                     ))}
                                 </select>

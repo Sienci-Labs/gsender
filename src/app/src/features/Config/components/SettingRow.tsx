@@ -10,6 +10,7 @@ import { RadioSettingInput } from 'app/features/Config/components/SettingInputs/
 import { IPSettingInput } from 'app/features/Config/components/SettingInputs/IP.tsx';
 import { HybridNumber } from 'app/features/Config/components/SettingInputs/HybridNumber.tsx';
 import { useSettings } from 'app/features/Config/utils/SettingsContext.tsx';
+import { useTranslation } from 'app/i18n/useTranslation';
 import { EEPROMSettingRow } from 'app/features/Config/components/EEPROMSettingRow.tsx';
 import { EventInput } from 'app/features/Config/components/SettingInputs/EventInput.tsx';
 import controller from 'app/lib/controller.ts';
@@ -26,6 +27,7 @@ import { JogInput } from 'app/features/Config/components/SettingInputs/JogInput.
 import Tooltip from 'app/components/Tooltip';
 import pubsub from 'pubsub-js';
 import { EEPROM } from 'app/definitions/firmware';
+import { setLanguage, normalizeLanguage, trf } from 'app/i18n';
 
 interface SettingRowProps {
     setting: gSenderSetting;
@@ -155,6 +157,7 @@ export const SettingRow = React.memo(function SettingRow({
         isFirmwareCurrent,
         getPendingOrStore,
     } = useSettings();
+    const { t } = useTranslation();
 
     const displaySetting = { ...setting };
     const hybridShouldUseEEPROM =
@@ -202,7 +205,7 @@ export const SettingRow = React.memo(function SettingRow({
             return updated;
         });
         controller.command('gcode', [`${setting}=${value}`, '$$']);
-        toast.success(`Restored ${setting} to default value of ${value}`, {
+        toast.success(trf('Restored {p0} to default value of {p1}', { p0: setting, p1: value }), {
             position: 'bottom-right',
         });
     }
@@ -229,7 +232,7 @@ export const SettingRow = React.memo(function SettingRow({
                         return updated;
                     });
                 } else {
-                    toast.error(`No default found for ${effectiveEID}.`);
+                    toast.error(trf('No default found for {p0}.', { p0: effectiveEID }));
                 }
             }
         }
@@ -243,6 +246,23 @@ export const SettingRow = React.memo(function SettingRow({
                     return updated;
                 });
             }
+        }
+        if ('key' in setting && setting.key === 'workspace.language') {
+            // 恢复默认值时必须保证 store 与界面语言一致，否则下拉仍显示旧语言、
+            // 点击“应用设置”后又被旧值覆盖回去。
+            const defaultLanguage = normalizeLanguage(
+                (setting.defaultValue as string) || 'en',
+            );
+            store.set(setting.key, defaultLanguage);
+            setSettingsValues((prev) => {
+                const updated = [...prev];
+                if (updated[setting.globalIndex]) {
+                    updated[setting.globalIndex].value = defaultLanguage;
+                    updated[setting.globalIndex].dirty = false;
+                }
+                return updated;
+            });
+            setLanguage(defaultLanguage);
         }
         pubsub.publish('programSettingReset', setting.key);
     }
@@ -298,10 +318,10 @@ export const SettingRow = React.memo(function SettingRow({
             )}
         >
             <span className="w-full sm:w-1/5 font-xl sm:mb-0 mb-2 dark:text-gray-400 flex items-center justify-between sm:block ">
-                <span>{setting.label}</span>
+                <span>{t(setting.label)}</span>
                 <span className="sm:hidden flex flex-row gap-2">
                     {!isDefault && (
-                        <Tooltip content="Reset to default value">
+                        <Tooltip content={t('Reset to default value')}>
                             <button
                                 className="text-3xl"
                                 title=""
@@ -310,7 +330,7 @@ export const SettingRow = React.memo(function SettingRow({
                                         title: 'Reset setting',
                                         content:
                                             'Are you sure you want to reset this value to default?',
-                                        confirmLabel: 'Yes',
+                                        confirmLabel: tr('Yes'),
                                         onConfirm: () => {
                                             handleProgramSettingReset(
                                                 populatedValue,
@@ -327,7 +347,7 @@ export const SettingRow = React.memo(function SettingRow({
                 </span>
             </span>
             <span className="w-full sm:w-2/5 order-2 sm:order-3 text-gray-500 text-sm flex flex-col gap-2 max-sm:mb-4 mb-2">
-                {setting.description.split('\n').map((line, index) => (
+                {t(setting.description).split('\n').map((line, index) => (
                     <p key={index}>{line}</p>
                 ))}
             </span>
@@ -344,16 +364,17 @@ export const SettingRow = React.memo(function SettingRow({
             </span>
             <span className="hidden sm:flex w-1/5 text-xs px-4 flex-row gap-2 justify-end">
                 {!isDefault && (
-                    <Tooltip content="Reset to default value">
+                    <Tooltip content={t('Reset to default value')}>
                         <button
                             className="text-3xl"
                             title=""
                             onClick={() => {
                                 Confirm({
-                                    title: 'Reset setting',
-                                    content:
+                                    title: t('Reset setting'),
+                                    content: t(
                                         'Are you sure you want to reset this value to default?',
-                                    confirmLabel: 'Yes',
+                                    ),
+                                    confirmLabel: t('Yes'),
                                     onConfirm: () => {
                                         handleProgramSettingReset(
                                             populatedValue,

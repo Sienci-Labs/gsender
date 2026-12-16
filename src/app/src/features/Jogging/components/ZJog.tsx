@@ -9,6 +9,7 @@ import {
 } from 'app/features/Jogging/utils/Jogging.ts';
 import { usePostHog } from 'posthog-js/react';
 import { useLongPress } from 'use-long-press';
+import { tr } from 'app/i18n';
 
 export function ZJog({
     feedrate,
@@ -87,14 +88,14 @@ export function ZJog({
                 bottomHandlers={zMinusJogHandlers}
                 canClick={canClick}
                 idForTest="Z"
-                topLabel="Jog Z plus"
-                bottomLabel="Jog Z minus"
+                topLabel={tr('Jog Z plus')}
+                bottomLabel={tr('Jog Z minus')}
                 onTopKeyDown={(e) => handleKeyDown(e, zPlusJog)}
                 onBottomKeyDown={(e) => handleKeyDown(e, zMinusJog)}
             />
             <img
                 src={zLabels}
-                alt="Z Labels tab"
+                alt={tr('Z Labels tab')}
                 className="absolute top-0 left-0 pointer-events-none w-full h-full"
             />
         </div>

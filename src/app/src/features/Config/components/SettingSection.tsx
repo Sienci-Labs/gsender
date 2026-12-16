@@ -2,6 +2,7 @@ import React, { JSX, useCallback } from 'react';
 import { gSenderSetting } from 'app/features/Config/assets/SettingsMenu.ts';
 import { SettingRow } from 'app/features/Config/components/SettingRow.tsx';
 import { useSettings } from 'app/features/Config/utils/SettingsContext.tsx';
+import { useTranslation } from 'app/i18n/useTranslation';
 import cn from 'classnames';
 
 interface SettingSectionProps {
@@ -19,6 +20,7 @@ export const SettingSection = React.memo(function SettingSection({
     showEEPROMOnly,
 }: SettingSectionProps): JSX.Element {
     const { setSettingsValues, setSettingsAreDirty } = useSettings();
+    const { t } = useTranslation();
 
     const Wizard = wizard;
 
@@ -72,7 +74,7 @@ export const SettingSection = React.memo(function SettingSection({
         >
             {label && !showEEPROMOnly && (
                 <legend className="flex flex-row gap-8 mt-4 py-2 px-2 items-center">
-                    <span className="text-blue-500  text-xl">{label}</span>
+                    <span className="text-blue-500  text-xl">{t(label)}</span>
                     {connected && Wizard && <Wizard />}
                 </legend>
             )}

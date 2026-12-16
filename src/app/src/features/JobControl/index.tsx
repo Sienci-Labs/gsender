@@ -22,6 +22,7 @@ import { SDCardProgress } from 'app/features/JobControl/SDCardProgress.tsx';
 import { isToolProbed } from 'app/features/ATC/utils/ATCFunctions.ts';
 import cx from 'classnames';
 
+import { tr, trf } from 'app/i18n';
 interface JobControlProps {
     workflow: { state: WORKFLOW_STATES_T };
     activeState: GRBL_ACTIVE_STATES_T;
@@ -155,18 +156,11 @@ const JobControl: React.FC<JobControlProps> = ({
                     true,
                     {
                         type: 'alert',
-                        title: `Using Current Tool (T${currentTool})`,
+                        title: trf('Using Current Tool (T{p0})', { p0: currentTool }),
                         body: (
                             <>
-                                <p>
-                                    This file contains no tool change commands
-                                    (M6) and the tool in the spindle will be
-                                    used.
-                                </p>
-                                <p>
-                                    Please confirm that you want to use this
-                                    tool
-                                </p>
+                                <p>{tr('This file contains no tool change commands (M6) and the tool in the spindle will be used.')}</p>
+                                <p>{tr('Please confirm that you want to use this tool')}</p>
                             </>
                         ),
                     },
@@ -176,19 +170,13 @@ const JobControl: React.FC<JobControlProps> = ({
                     true,
                     {
                         type: 'error',
-                        title: 'Current Tool Not Probed',
+                        title: tr('Current Tool Not Probed'),
                         body: (
                             <>
+                                <p>{tr('The file contains no tool change commands (M6) and the tool in the spindle will be used. However, the tool in the spindle does not have an offset.')}</p>
                                 <p>
-                                    The file contains no tool change commands
-                                    (M6) and the tool in the spindle will be
-                                    used. However, the tool in the spindle does
-                                    not have an offset.
-                                </p>
-                                <p>
-                                    Select <b>"Probe"</b> in the ATC tab to
-                                    establish an offset and re-zero the
-                                    workpiece before trying again.
+                                    {tr('Select')} <b>{tr('"Probe"')}</b>
+                                    {tr('in the ATC tab to establish an offset and re-zero the workpiece before trying again.')}
                                 </p>
                             </>
                         ),
@@ -202,22 +190,12 @@ const JobControl: React.FC<JobControlProps> = ({
                 true,
                 {
                     type: 'error',
-                    title: 'No Current Tool',
+                    title: tr('No Current Tool'),
                     body: (
                         <>
-                            <p>
-                                This file contains no tool change commands (M6)
-                                and there is no tool in the spindle.
-                            </p>
-                            <p>
-                                Load the tool you want to use into the spindle
-                                before trying again.
-                            </p>
-                            <p>
-                                Alternatively, you can update your
-                                post-processor to include a tool change command
-                                with your file.
-                            </p>
+                            <p>{tr('This file contains no tool change commands (M6) and there is no tool in the spindle.')}</p>
+                            <p>{tr('Load the tool you want to use into the spindle before trying again.')}</p>
+                            <p>{tr('Alternatively, you can update your post-processor to include a tool change command with your file.')}</p>
                         </>
                     ),
                 },

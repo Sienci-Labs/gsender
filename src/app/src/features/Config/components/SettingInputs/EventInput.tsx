@@ -4,6 +4,7 @@ import { toast } from 'app/lib/toaster';
 import api from 'app/api';
 import { Switch } from 'app/components/shadcn/Switch';
 import MacroForm from 'app/features/Macros/MacroForm';
+import { tr, trf } from 'app/i18n';
 
 interface EventInputProps {
     eventType: string;
@@ -71,7 +72,7 @@ export function EventInput({ eventType }: EventInputProps): React.ReactElement {
         };
 
         fetchCall().catch(() => {
-            toast.error(`Unable to fetch event data ${eventType}`, {
+            toast.error(trf('Unable to fetch event data {p0}', { p0: eventType }), {
                 position: 'bottom-right',
             });
         });
@@ -82,7 +83,7 @@ export function EventInput({ eventType }: EventInputProps): React.ReactElement {
             {isEditing && (
                 <MacroForm
                     macroContent={eventCommands}
-                    title="Edit Event"
+                    title={tr('Edit Event')}
                     dialogDescription="Enter the G-code commands to run for this event."
                     showNameField={false}
                     showDescriptionField={false}
@@ -90,7 +91,7 @@ export function EventInput({ eventType }: EventInputProps): React.ReactElement {
                     submitLabel="Save"
                     onSubmit={({ content }) => {
                         saveCommands(content).catch(() => {
-                            toast.error('Unable to save event commands', {
+                            toast.error(tr('Unable to save event commands'), {
                                 position: 'bottom-right',
                             });
                         });
@@ -100,7 +101,7 @@ export function EventInput({ eventType }: EventInputProps): React.ReactElement {
                 />
             )}
             <div className="flex flex-row justify-between items-center">
-                <span>Enabled:</span>
+                <span>{tr('Enabled:')}</span>
                 <Switch
                     checked={eventData?.enabled ?? false}
                     onChange={toggleEvent}
@@ -110,14 +111,14 @@ export function EventInput({ eventType }: EventInputProps): React.ReactElement {
                 readOnly
                 tabIndex={-1}
                 rows={4}
-                value={eventCommands || '; No commands set'}
+                value={eventCommands || tr('; No commands set')}
                 className="ring-1 ring-gray-300 rounded-md font-mono block w-full p-2 text-sm bg-gray-50 text-gray-500 resize-none pointer-events-none dark:bg-dark-lighter dark:text-gray-400 dark:ring-gray-600"
             />
             <button
                 className="bg-white shadow p-2 text-sm rounded border border-blue-500 text-gray-700 hover:bg-gray-100 dark:bg-dark dark:text-white dark:hover:bg-dark-lighter"
                 onClick={() => setIsEditing(true)}
             >
-                Edit Event
+                {tr('Edit Event')}
             </button>
         </div>
     );

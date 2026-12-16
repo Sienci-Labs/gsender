@@ -24,6 +24,8 @@
 import sha1 from 'sha1';
 import i18next from 'i18next';
 
+import { tr } from 'app/i18n';
+
 export interface i18n__Options {
     context?: object;
     count?: number;
@@ -34,6 +36,11 @@ const t = (...args: Array<any>): string => {
     const key = args[0];
     const options = args[1];
 
+    // 优先走前端界面词典（简体中文 / 加拿大英语 / 加拿大法语），
+    // 未收录时再回退到 i18next，避免界面文案停留在英文原文
+    const local = tr(key);
+    if (typeof local === 'string' && local !== key) return local;
+
     let text = i18next.t(key, options);
     if (typeof text === 'string' && text.length === 0) {
         text = i18next.t(key, { ...options, lng: 'en' });
@@ -43,6 +50,10 @@ const t = (...args: Array<any>): string => {
 };
 
 const _ = (value: string, options: i18n__Options = {}): string => {
+    // 同 t()：先尝试前端界面词典，未收录再走 i18next（原逻辑为 sha1 键，必然回退英文）
+    const localValue = tr(value);
+    if (typeof localValue === 'string' && localValue !== value) return localValue;
+
     const key = ((value, options) => {
         const { context, count } = { ...options };
         const containsContext = context !== undefined && context !== null;

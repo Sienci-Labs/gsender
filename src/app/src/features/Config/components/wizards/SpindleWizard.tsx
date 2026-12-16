@@ -6,6 +6,7 @@ import { GRBLHAL } from 'app/constants';
 import delay from 'lodash/delay';
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib.ts';
 import autoSpinIcon from 'app/features/Config/assets/images/autospin.svg';
+import { tr } from 'app/i18n';
 
 function startSpindle() {
     controller.command('gcode', 'M3 S1000');
@@ -74,10 +75,11 @@ function autospinSetup(firmwareType: string = null) {
 
     delay(() => {
         Confirm({
-            title: 'Restart your Controller',
-            content:
+            title: tr('Restart your Controller'),
+            content: tr(
                 'Please manually restart your CNC controller (power cycle) and reconnect to gSender for these settings to take effect.',
-            confirmLabel: 'OK',
+            ),
+            confirmLabel: tr('OK'),
             hideClose: true,
         });
     }, 500);
@@ -87,7 +89,7 @@ function AutoSpinIcon() {
     return (
         <img
             src={autoSpinIcon}
-            alt="AutoSpin Icon"
+            alt={tr('AutoSpin Icon')}
             className="h-7 w-7 text-blue-500 fill-blue-500"
         />
     );
@@ -104,13 +106,13 @@ export function SpindleWizard() {
     return (
         <div className="flex flex-row gap-2 items-center">
             <Button variant="primary" onClick={startSpindle}>
-                For
+                {tr('For')}
             </Button>
             <Button variant="primary" onClick={startSpindleCCW}>
-                Rev
+                {tr('Rev')}
             </Button>
             <Button variant="primary" onClick={stopSpindle}>
-                Stop
+                {tr('Stop')}
             </Button>
             |
             <Button
@@ -119,7 +121,7 @@ export function SpindleWizard() {
                 disabled={!connected}
             >
                 <AutoSpinIcon />
-                Setup AutoSpin
+                {tr('Setup AutoSpin')}
             </Button>
         </div>
     );

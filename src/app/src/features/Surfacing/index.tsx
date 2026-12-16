@@ -30,6 +30,7 @@ import MachinePosition from './components/MachinePosition';
 import WidgetConfig from '../WidgetConfig/WidgetConfig';
 import Generator from './utils/surfacingGcodeGenerator';
 import { GcodeViewer } from './components/GcodeViewer';
+import { tr, trf } from 'app/i18n';
 
 const defaultSurfacingState = get(
     defaultState,
@@ -146,16 +147,12 @@ const SurfacingTool = () => {
                 <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-4 max-xl:gap-3 xl:gap-2">
                         <p className="text-sm xl:text-base font-normal text-gray-500 dark:text-gray-300">
-                            <b>For ideal wasteboard surfacing:</b> know your
-                            CNCs exact movement limits accounting for limit
-                            switches and other add-ons, get nicer and faster
-                            cuts using your widest diameter bit, and consider
-                            turning off hard and soft limits so you don&apos;t
-                            encounter alarms or errors.
+                            <b>{tr('For ideal wasteboard surfacing:')}</b>{' '}
+                            {tr("know your CNCs exact movement limits accounting for limit switches and other add-ons, get nicer and faster cuts using your widest diameter bit, and consider turning off hard and soft limits so you don't encounter alarms or errors.")}
                         </p>
                         <div className="grid grid-cols-5 items-center gap-4">
                             <span className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 col-span-2">
-                                Start Position
+                                {tr('Start Position')}
                             </span>
                             <div className="flex items-center col-span-3 justify-center">
                                 <MachinePosition
@@ -164,10 +161,10 @@ const SurfacingTool = () => {
                                 />
                             </div>
                         </div>
-                        <InputArea label="X & Y">
+                        <InputArea label={tr('X & Y')}>
                             <div className="grid grid-cols-[3fr_10px_3fr] gap-2 col-span-3">
                                 <Tooltip
-                                    content={`Default is ${convertedDefaultSurfacingState.width} ${units}`}
+                                    content={trf('Default is {p0} {p1}', { p0: convertedDefaultSurfacingState.width, p1: units })}
                                 >
                                     <ControlledInput
                                         type="number"
@@ -191,7 +188,7 @@ const SurfacingTool = () => {
                                     &
                                 </span>
                                 <Tooltip
-                                    content={`Default is ${convertedDefaultSurfacingState.length} ${units}`}
+                                    content={trf('Default is {p0} {p1}', { p0: convertedDefaultSurfacingState.length, p1: units })}
                                 >
                                     <ControlledInput
                                         type="number"
@@ -213,10 +210,10 @@ const SurfacingTool = () => {
                                 </Tooltip>
                             </div>
                         </InputArea>
-                        <InputArea label="Cut Depth & Max">
+                        <InputArea label={tr('Cut Depth & Max')}>
                             <div className="grid grid-cols-[3fr_10px_3fr] gap-x-2 gap-y-1 col-span-3">
                                 <Tooltip
-                                    content={`Default is ${convertedDefaultSurfacingState.skimDepth} ${units}`}
+                                    content={trf('Default is {p0} {p1}', { p0: convertedDefaultSurfacingState.skimDepth, p1: units })}
                                 >
                                     <ControlledInput
                                         type="number"
@@ -243,7 +240,7 @@ const SurfacingTool = () => {
                                     &
                                 </span>
                                 <Tooltip
-                                    content={`Default is ${convertedDefaultSurfacingState.maxDepth} ${units}`}
+                                    content={trf('Default is {p0} {p1}', { p0: convertedDefaultSurfacingState.maxDepth, p1: units })}
                                 >
                                     <ControlledInput
                                         type="number"
@@ -269,15 +266,21 @@ const SurfacingTool = () => {
                             </div>
                             {isCutDepthExceedingMax && (
                                 <p className="col-span-4 text-[10px] xl:text-xs text-red-500 leading-tight">
-                                    Warning: Cut depth ({surfacing.skimDepth}{' '}
-                                    {units}) exceeds max depth (
-                                    {surfacing.maxDepth} {units})
+                                    {trf(
+                                        'Warning: Cut depth ({p0} {p1}) exceeds max depth ({p2} {p3})',
+                                        {
+                                            p0: surfacing.skimDepth,
+                                            p1: units,
+                                            p2: surfacing.maxDepth,
+                                            p3: units,
+                                        },
+                                    )}
                                 </p>
                             )}
                         </InputArea>
-                        <InputArea label="Bit Diameter">
+                        <InputArea label={tr('Bit Diameter')}>
                             <Tooltip
-                                content={`Default is ${convertedDefaultSurfacingState.bitDiameter} ${units}`}
+                                content={trf('Default is {p0} {p1}', { p0: convertedDefaultSurfacingState.bitDiameter, p1: units })}
                             >
                                 <ControlledInput
                                     type="number"
@@ -295,9 +298,9 @@ const SurfacingTool = () => {
                                 />
                             </Tooltip>
                         </InputArea>
-                        <InputArea label="Stepover">
+                        <InputArea label={tr('Stepover')}>
                             <Tooltip
-                                content={`Default is ${convertedDefaultSurfacingState.stepover}%`}
+                                content={trf('Default is {p0}%', { p0: convertedDefaultSurfacingState.stepover })}
                             >
                                 <ControlledInput
                                     type="number"
@@ -315,9 +318,9 @@ const SurfacingTool = () => {
                                 />
                             </Tooltip>
                         </InputArea>
-                        <InputArea label="Feed Rate">
+                        <InputArea label={tr('Feed Rate')}>
                             <Tooltip
-                                content={`Default is ${convertedDefaultSurfacingState.feedrate} ${units}/min`}
+                                content={trf('Default is {p0} {p1}/min', { p0: convertedDefaultSurfacingState.feedrate, p1: units })}
                             >
                                 <ControlledInput
                                     type="number"
@@ -335,10 +338,10 @@ const SurfacingTool = () => {
                                 />
                             </Tooltip>
                         </InputArea>
-                        <InputArea label="Spindle RPM">
+                        <InputArea label={tr('Spindle RPM')}>
                             <div className="grid grid-cols-2 gap-2 col-span-3">
                                 <Tooltip
-                                    content={`Default is ${convertedDefaultSurfacingState.spindleRPM} RPM`}
+                                    content={trf('Default is {p0} RPM', { p0: convertedDefaultSurfacingState.spindleRPM })}
                                 >
                                     <ControlledInput
                                         type="number"
@@ -356,11 +359,11 @@ const SurfacingTool = () => {
                                     />
                                 </Tooltip>
                                 <Tooltip
-                                    content={`Default is ${convertedDefaultSurfacingState.shouldDwell ? 'on' : 'off'}`}
+                                    content={trf('Default is {p0}', { p0: convertedDefaultSurfacingState.shouldDwell ? tr('On') : tr('Off') })}
                                 >
                                     <div className="flex items-center gap-2 justify-center">
                                         <label className="text-sm leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 col-span-2">
-                                            Delay
+                                            {tr('Delay')}
                                         </label>
                                         <Switch
                                             checked={surfacing.shouldDwell}
@@ -371,20 +374,20 @@ const SurfacingTool = () => {
                                                         checked as boolean,
                                                 });
                                             }}
-                                            aria-label="Toggle spindle delay"
+                                            aria-label={tr('Toggle spindle delay')}
                                         />
                                     </div>
                                 </Tooltip>
                             </div>
                         </InputArea>
-                        <InputArea label="Coolant Control">
+                        <InputArea label={tr('Coolant Control')}>
                             <div className="flex items-center gap-2 justify-center col-span-3">
                                 <Tooltip
-                                    content={`Default is ${convertedDefaultSurfacingState.mist ? 'on' : 'off'}`}
+                                    content={trf('Default is {p0}', { p0: convertedDefaultSurfacingState.mist ? tr('On') : tr('Off') })}
                                 >
                                     <div className="flex items-center gap-2 justify-center">
                                         <span className="font-light text-sm max-w-20 dark:text-white">
-                                            Mist (M7)
+                                            {tr('Mist (M7)')}
                                         </span>
                                         <Switch
                                             onChange={(value) =>
@@ -395,16 +398,16 @@ const SurfacingTool = () => {
                                             }
                                             checked={surfacing.mist ?? false}
                                             className="h-20"
-                                            aria-label="Toggle Mist coolant"
+                                            aria-label={tr('Toggle Mist coolant')}
                                         />
                                     </div>
                                 </Tooltip>
                                 <Tooltip
-                                    content={`Default is ${convertedDefaultSurfacingState.flood ? 'on' : 'off'}`}
+                                    content={trf('Default is {p0}', { p0: convertedDefaultSurfacingState.flood ? tr('On') : tr('Off') })}
                                 >
                                     <div className="flex items-center gap-2 justify-center">
                                         <span className="font-light text-sm max-w-20 dark:text-white">
-                                            Flood (M8)
+                                            {tr('Flood (M8)')}
                                         </span>
                                         <Switch
                                             onChange={(value) =>
@@ -415,7 +418,7 @@ const SurfacingTool = () => {
                                             }
                                             checked={surfacing.flood ?? false}
                                             className="h-20"
-                                            aria-label="Toggle Flood coolant"
+                                            aria-label={tr('Toggle Flood coolant')}
                                         />
                                     </div>
                                 </Tooltip>
@@ -430,7 +433,7 @@ const SurfacingTool = () => {
                                     className="w-full"
                                     onClick={() => setTabSwitch(false)}
                                 >
-                                    Visualizer Preview
+                                    {tr('Visualizer Preview')}
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="gcode-viewer"
@@ -441,7 +444,9 @@ const SurfacingTool = () => {
                                     G-Code{' '}
                                     {gcode.length !== 0 ? (
                                         <span className="text-xs text-gray-500">
-                                            ({gcode.split('\n').length} lines)
+                                            {trf('({p0} lines)', {
+                                                p0: gcode.split('\n').length,
+                                            })}
                                         </span>
                                     ) : null}
                                 </TabsTrigger>
@@ -471,13 +476,13 @@ const SurfacingTool = () => {
 
                 <div className="flex flex-row gap-4">
                     <Button onClick={handleGenerateGcode} disabled={isDisabled}>
-                        Generate G-code
+                        {tr('Generate G-code')}
                     </Button>
                     <Button
                         disabled={!!!gcode || isDisabled}
                         onClick={loadGcode}
                     >
-                        Load to Main Visualizer
+                        {tr('Load to Main Visualizer')}
                     </Button>
                 </div>
             </div>

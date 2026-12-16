@@ -1,7 +1,9 @@
 import { PiLightning } from 'react-icons/pi';
+import { tr } from 'app/i18n';
 import { PiUploadSimpleBold, PiDownloadSimpleBold } from 'react-icons/pi';
 import { MachineProfileSelector } from 'app/features/Config/components/MachineProfileSelector.tsx';
 import { useSettings } from 'app/features/Config/utils/SettingsContext.tsx';
+import { useTranslation } from 'app/i18n/useTranslation';
 import {
     exportFirmwareSettings,
     updateAllSettings,
@@ -32,6 +34,7 @@ export function ProfileBar() {
     );
     const inputRef = useRef(null);
     const [flashOpen, setFlashOpen] = useState(false);
+    const { t } = useTranslation();
 
     const connected = useSelector(
         (state: RootState) => state.connection.isConnected,
@@ -102,13 +105,13 @@ export function ProfileBar() {
                     code.push('$$');
 
                     controller.command('gcode', code);
-                    toast.success('EEPROM Settings imported', {
+                    toast.success(tr('EEPROM Settings imported'), {
                         position: 'bottom-right',
                     });
                 } catch (error) {
                     console.error('Import error:', error);
                     toast.error(
-                        'Failed to import settings. Please check the file format.',
+                        tr('Failed to import settings. Please check the file format.'),
                         {
                             position: 'bottom-right',
                         },
@@ -116,7 +119,7 @@ export function ProfileBar() {
                 }
             });
         } catch (e) {
-            toast.error('Unable to import settings', {
+            toast.error(tr('Unable to import settings'), {
                 position: 'bottom-right',
             });
         }
@@ -136,12 +139,12 @@ export function ProfileBar() {
                     />
                     <ActionButton
                         icon={<PiLightning />}
-                        label="Flash"
+                        label={t('Flash')}
                         onClick={toggleFlash}
                     />
                     <ActionButton
                         icon={<PiDownloadSimpleBold />}
-                        label="Import"
+                        label={t('Import')}
                         onClick={() => {
                             inputRef.current.click();
                             inputRef.current.value = null;
@@ -151,7 +154,7 @@ export function ProfileBar() {
                     />
                     <ActionButton
                         icon={<PiUploadSimpleBold />}
-                        label="Export"
+                        label={t('Export')}
                         onClick={() => exportFirmwareSettings(rawEEPROM)}
                         disabled={!connected}
                         testId="firmware-settings-export-button"
@@ -176,7 +179,7 @@ export function ProfileBar() {
                     disabled={!settingsAreDirty}
                     onClick={updateSettingsHandler}
                 >
-                    Apply Settings
+                    {t('Apply Settings')}
                 </button>
                 {settingsAreDirty && (
                     <span className="w-4 h-4 animate-ping absolute -top-2 -left-2 bg-blue-400 rounded-xl"></span>

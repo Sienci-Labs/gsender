@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, HelpCircle } from 'lucide-react';
 import { SubWizard, ValidationResult } from '../../types/wizard';
 import { ValidationBanner } from 'app/features/AccessoryInstaller/components/wizard/ValidationBanner.tsx';
 import DefaultImage from '../../Wizards/atc/assets/placeholder_1.png';
+import { tr } from 'app/i18n';
 
 interface WizardLandingProps {
     title: string;
@@ -62,7 +63,7 @@ export function WizardLanding({
                 }
             `}
         >
-            <span>{subWizard.title}</span>
+            <span>{tr(subWizard.title)}</span>
             <ArrowRight size={20} />
         </button>
     );
@@ -76,7 +77,7 @@ export function WizardLanding({
                         className="flex items-center gap-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 mb-8 self-start"
                     >
                         <ArrowLeft size={20} />
-                        Back to Wizards
+                        {tr('Back to Wizards')}
                     </button>
                 )}
 
@@ -87,14 +88,15 @@ export function WizardLanding({
                     {activeSubWizard?.estimatedTime && (
                         <p className="text-gray-700 dark:text-gray-400 mb-1">
                             <span className="font-semibold">
-                                Estimated time:
+                                {tr('Estimated time:')}
                             </span>{' '}
-                            {activeSubWizard.estimatedTime}
+                            {tr(activeSubWizard.estimatedTime)}
                         </p>
                     )}
                     {activeSubWizard?.configVersion && (
                         <p className="text-gray-700 dark:text-gray-400 mb-8">
-                            Configuration File Version:{' '}
+                            
+                            {tr("Configuration File Version:")}{' '}
                             {activeSubWizard.configVersion}
                         </p>
                     )}
@@ -130,7 +132,7 @@ export function WizardLanding({
             <div className="w-2/5 portrait:w-full portrait:h-2/5 bg-gray-200 dark:bg-dark p-12 flex flex-col justify-between overflow-y-auto">
                 <div className="flex items-center justify-center flex-1">
                     <img
-                        alt="Wizard image"
+                        alt={tr('Wizard image')}
                         src={image ?? DefaultImage}
                         className="rounded-2xl"
                     />
@@ -144,10 +146,11 @@ export function WizardLanding({
                         />
                         <div>
                             <h3 className="font-semibold text-lg text-gray-900 dark:text-white mb-1">
-                                Need Help?
+                                {tr('Need Help?')}
                             </h3>
                             <p className="text-gray-600 dark:text-gray-400">
-                                Follow along in our{' '}
+                                
+                                {tr("Follow along in our")}{' '}
                                 <a
                                     href={
                                         helpUrl ??
@@ -157,7 +160,7 @@ export function WizardLanding({
                                     rel="noopener noreferrer"
                                     className="text-blue-500 font-bold"
                                 >
-                                    online resources
+                                    {tr('online resources')}
                                 </a>
                             </p>
                         </div>

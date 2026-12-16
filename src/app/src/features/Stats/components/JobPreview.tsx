@@ -3,6 +3,8 @@ import { FaCircleXmark } from 'react-icons/fa6';
 import cn from 'classnames';
 import { tv } from 'tailwind-variants';
 import { JOB_STATUS_T } from '../utils/StatContext';
+import { tr } from 'app/i18n';
+import { decodeFileName } from 'app/lib/filename';
 
 const statusBadge = tv({
     base: 'rounded-xl border bg-opacity-20 p-1 text-center',
@@ -28,7 +30,9 @@ export function JobPreview({
     duration: number;
 }) {
     const jobComplete = jobStatus === 'COMPLETE';
-    const statusMessage = jobComplete ? 'Finished' : 'Stopped';
+    // 变体键必须是英文（tailwind-variants 以键匹配样式），展示文本才翻译
+    const statusKey = jobComplete ? 'Finished' : 'Stopped';
+    const statusMessage = tr(statusKey);
     return (
         <div className="grid grid-cols-8 grid-rows-1 gap-4 items-center dark:text-white">
             <span
@@ -43,14 +47,16 @@ export function JobPreview({
                     <FaCircleXmark />
                 )}
             </span>
-            <span className="col-span-3 truncate font-bold">{file}</span>
+            <span className="col-span-3 truncate font-bold">
+                {decodeFileName(file)}
+            </span>
             <span className="col-span-2 text-right">
                 {formatDuration(Number(duration))}
             </span>
             <span className="col-span-2">
                 <div
                     className={statusBadge({
-                        color: statusMessage,
+                        color: statusKey,
                     })}
                 >
                     {statusMessage}

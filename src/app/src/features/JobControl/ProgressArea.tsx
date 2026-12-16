@@ -37,6 +37,7 @@ import {
 import { WORKFLOW_STATE_PAUSED } from '../../constants';
 
 import WoodcuttingProgress from './WoodcuttingProgress';
+import { tr, trf } from 'app/i18n';
 
 type Props = {
     senderStatus: SenderStatus;
@@ -135,7 +136,7 @@ const ProgressArea = ({ senderStatus, workflowState }: Props) => {
             aria-valuenow={Math.round(percentageValue)}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Job Progress"
+            aria-label={tr('Job Progress')}
         >
             <div className="border-solid border border-gray-500 dark:border-gray-700 rounded-sm bg-gray-100 dark:bg-dark gap-2 flex flex-row justify-between items-center pr-1 pt-1 text-gray-900 dark:text-gray-200">
                 <div className="flex flex-col gap-0 w-full h-full -mt-6">
@@ -163,14 +164,14 @@ const ProgressArea = ({ senderStatus, workflowState }: Props) => {
                                 {isFinalizing ? (
                                     <>
                                         <span className="text-sm">
-                                            Finalizing
+                                            {tr('Finalizing')}
                                         </span>
                                     </>
                                 ) : (
                                     <>
                                         {timeComponent}
                                         <span className="text-sm">
-                                            remaining
+                                            {tr('remaining')}
                                         </span>
                                     </>
                                 )}
@@ -184,10 +185,15 @@ const ProgressArea = ({ senderStatus, workflowState }: Props) => {
             </div>
             <div className="w-full flex flex-row justify-between gap-2 text-sm whitespace-nowrap mt-1.5">
                 <span className="px-2 py-0.5 rounded-md bg-gray-900/60 dark:bg-gray-100/70 text-gray-100 dark:text-gray-900">
-                    {`${currentLineRunning} / ${total} Lines`}
+                    {trf('{p0} / {p1} Lines', {
+                        p0: currentLineRunning,
+                        p1: total,
+                    })}
                 </span>
                 <span className="px-2 py-0.5 rounded-md bg-gray-900/60 dark:bg-gray-100/70 text-gray-100 dark:text-gray-900">
-                    {convertMillisecondsToTimeStamp(elapsedTime, true)} cutting
+                    {trf('{p0} cutting', {
+                        p0: convertMillisecondsToTimeStamp(elapsedTime, true),
+                    })}
                 </span>
             </div>
         </div>

@@ -4,6 +4,7 @@ import SpinningDrill from './assets/loading-spinning-bit.gif';
 import SpinningDrillPaused from './assets/loading-spinning-bit-paused.gif';
 import WoodBlockBefore from './assets/loading-wood-block-lines.png';
 import WoodBlockAfter from './assets/loading-wood-dust-pile.gif';
+import { tr } from 'app/i18n';
 
 type WoodcuttingProgressProps = {
     percentage: number;
@@ -41,7 +42,7 @@ const WoodcuttingProgress = ({
 
             <img
                 src={currentDrillSrc}
-                alt="Spinning Drill"
+                alt={tr('Spinning Drill')}
                 className="absolute top-1/2 w-8 h-auto transition-all duration-100 -translate-y-1/2 z-10 brightness-[0.8]"
                 style={{
                     left: `calc(${percentage}% - ${drillImageRef.current?.offsetWidth}px + 6px)`,

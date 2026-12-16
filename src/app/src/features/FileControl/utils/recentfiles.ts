@@ -23,12 +23,17 @@
 
 import pubsub from 'pubsub-js';
 
+import { tr } from 'app/i18n';
 import store from 'app/store';
 import { toast } from 'app/lib/toaster';
+import { decodeFileName, decodePath } from 'app/lib/filename';
 import { RecentFile } from '../definitions';
 import { FileData } from '..';
 
 export const RECENT_FILE_LIMIT = 8;
+
+// 文件名解码实现已抽取为公共工具，统一供最近加工、加工任务历史、报警等位置复用
+export { decodeMojibake, decodeFileName, decodePath };
 
 export const recentFileExists = (
     filePath: string,
@@ -46,16 +51,16 @@ export const createRecentFile = ({
     dir: string;
 }) => {
     return {
-        fileName: name,
-        filePath: `${dir}\\${name}`,
+        fileName: decodeFileName(name),
+        filePath: decodePath(`${dir}\\${name}`),
         timeUploaded: Date.now(),
     };
 };
 
 export const createRecentFileFromRawPath = (file: FileData): RecentFile => {
     return {
-        fileName: file.name,
-        filePath: file.path,
+        fileName: decodeFileName(file.name),
+        filePath: decodePath(file.path),
         fileSize: file.size,
         timeUploaded: Date.now(),
     };
@@ -76,7 +81,7 @@ export const updateRecentFileDate = (
 export const addRecentFile = (fileMetaData: RecentFile) => {
     if (fileMetaData === null) {
         toast.error(
-            'Unable to load file - file may have been moved or deleted.',
+            tr('Unable to load file - file may have been moved or deleted.'),
             { position: 'bottom-right' },
         );
         return;
@@ -100,7 +105,12 @@ export const addRecentFile = (fileMetaData: RecentFile) => {
 
 export const getRecentFiles = (): RecentFile[] => {
     const savedFiles = store.get('workspace.recentFiles', []);
-    return savedFiles.slice();
+    // 修复历史数据中已经写入的乱码文件名，避免列表继续显示 mojibake
+    return (savedFiles || []).map((file: RecentFile) => ({
+        ...file,
+        fileName: decodeFileName(file.fileName),
+        filePath: decodePath(file.filePath),
+    }));
 };
 
 export const updateStoredRecentFiles = (recentFiles: RecentFile[]) => {

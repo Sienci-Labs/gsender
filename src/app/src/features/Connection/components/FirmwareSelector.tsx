@@ -1,5 +1,6 @@
 import cn from 'classnames';
 import { FirmwareFlavour } from 'app/features/Connection';
+import { tr } from 'app/i18n';
 
 interface FirmwareSelectButtonProps {
     label: string;
@@ -41,12 +42,12 @@ export function FirmwareSelector({
             <div className="flex flex-row justify-around bg-white rounded-md border-solid border border-gray-300 p-[2px]">
                 <FirmwareSelectButton
                     active={grblActive}
-                    label="Grbl"
+                    label={tr('Grbl')}
                     onClick={() => onClick('Grbl')}
                 />
                 <FirmwareSelectButton
                     active={halActive}
-                    label="grblHal"
+                    label={tr('grblHAL')}
                     onClick={() => onClick('grblHAL')}
                 />
             </div>

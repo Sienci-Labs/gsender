@@ -153,7 +153,7 @@ const normalizeState = (state: any): any => {
     )
         ? get(defaultState, 'workspace.recentFiles')
         : [];
-    if (configuredAxes.length > 0) {
+    if (storedRecentFiles.length > 0) {
         set(state, 'workspace.recentFiles', storedRecentFiles);
     } else {
         set(state, 'workspace.recentFiles', defaultRecentFiles);

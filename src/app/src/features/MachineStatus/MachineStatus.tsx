@@ -21,6 +21,7 @@
  *
  */
 
+import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import cx from 'classnames';
 import get from 'lodash/get';
@@ -46,7 +47,9 @@ import {
     sendATCHomingDialog,
 } from 'app/features/ATC/utils/ATCFunctions.ts';
 import posthog from 'posthog-js';
+import { useTranslation } from 'app/i18n/useTranslation';
 
+import { tr } from 'app/i18n';
 interface MachineStatusProps {
     alarmCode: ALARM_CODE;
     activeState: GRBL_ACTIVE_STATES_T | null;
@@ -69,11 +72,44 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
     isConnected,
     port,
 }) => {
+    const { t } = useTranslation();
     const isPortOpen = isConnected || !!port;
-    // Redux controller state is cleared on serialport:open/close, so any
-    // activeState present while the port is open belongs to this session.
-    const displayActiveState = isPortOpen ? activeState : null;
-    const isAwaitingFirstStatus = isPortOpen && !activeState;
+    const [hasFreshControllerState, setHasFreshControllerState] = useState(
+        isPortOpen && !!activeState,
+    );
+    const displayActiveState =
+        isPortOpen && hasFreshControllerState ? activeState : null;
+
+    useEffect(() => {
+        if (!isPortOpen) {
+            setHasFreshControllerState(false);
+        }
+    }, [isPortOpen]);
+
+    useEffect(() => {
+        const handlePortOpen = () => {
+            setHasFreshControllerState(false);
+        };
+        const handlePortClose = () => {
+            setHasFreshControllerState(false);
+        };
+        const handleControllerState = () => {
+            setHasFreshControllerState(true);
+        };
+
+        controller.addListener('serialport:open', handlePortOpen);
+        controller.addListener('serialport:close', handlePortClose);
+        controller.addListener('controller:state', handleControllerState);
+
+        return () => {
+            controller.removeListener('serialport:open', handlePortOpen);
+            controller.removeListener('serialport:close', handlePortClose);
+            controller.removeListener(
+                'controller:state',
+                handleControllerState,
+            );
+        };
+    }, []);
 
     const unlock = (): void => {
         if (displayActiveState === GRBL_ACTIVE_STATE_ALARM) {
@@ -120,17 +156,18 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
      */
     const machineStateRender = (): React.ReactElement => {
         const message: Message = {
-            Idle: 'Idle',
-            Run: 'Running',
-            Hold: 'Hold',
-            Jog: 'Jogging',
-            Check: 'Check',
-            Home: 'Homing',
-            Sleep: 'Sleep',
-            Alarm: 'Alarm',
-            Disconnected: 'Disconnected',
-            Tool: 'Tool Change',
-            Door: 'Door',
+            Idle: tr('Idle'),
+            Run: tr('Running'),
+            Hold: tr('Hold'),
+            Jog: tr('Jogging'),
+            Check: tr('Check'),
+            Home: tr('Homing'),
+            Sleep: tr('Sleep'),
+            Alarm: tr('Alarm'),
+            Disconnected: tr('Disconnected'),
+            Tool: tr('Tool Change'),
+            Door: tr('Door'),
+            'Testing File': tr('Testing File'),
         };
 
         return (
@@ -168,7 +205,7 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
                             {displayActiveState === GRBL_ACTIVE_STATE_ALARM ? (
                                 <div className="flex w-full flex-row justify-center align-middle items-center font-light sm:text-base text-3xl mb-1">
                                     <div className="flex justify-center">
-                                        {displayActiveState}
+                                        {tr(displayActiveState)}
                                         {displayActiveState ===
                                             GRBL_ACTIVE_STATE_ALARM && (
                                             <span>({alarmCode})</span>
@@ -182,15 +219,13 @@ const MachineStatus: React.FC<MachineStatusProps> = ({
                                 </div>
                             ) : (
                                 <span className="flex w-full font-light text-3xl max-sm:text-base sm:text-normal mb-1 justify-center">
-                                    {message[displayActiveState]}
+                                    {t(message[displayActiveState])}
                                 </span>
                             )}
                         </>
                     ) : (
                         <h1 className="flex w-full font-light text-3xl max-sm:text-base mb-1 justify-center">
-                            {isAwaitingFirstStatus
-                                ? 'Connecting...'
-                                : 'Disconnected'}
+                            {t('Disconnected')}
                         </h1>
                     )}
                 </div>

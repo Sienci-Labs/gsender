@@ -1,7 +1,9 @@
 import cn from 'classnames';
+import { tr } from 'app/i18n';
 import { MouseEventHandler } from 'react';
 import { SettingsMenuSection } from '../assets/SettingsMenu';
 import { useSettings } from 'app/features/Config/utils/SettingsContext.tsx';
+import { useTranslation } from 'app/i18n/useTranslation';
 import React from 'react';
 
 interface MenuProps {
@@ -26,6 +28,8 @@ export function tallySettings(settings: SettingsMenuSection) {
 }
 
 function MenuItem({ label, active, onClick, icon, available }: MenuItemProps) {
+    const { t } = useTranslation();
+
     return (
         <button
             className={cn(
@@ -54,7 +58,9 @@ function MenuItem({ label, active, onClick, icon, available }: MenuItemProps) {
                         : 'text-gray-600 group-hover:text-blue-500 hover:text-blue-500 dark:text-white',
                 })}
             </span>
-            <span>{label}</span>
+            <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left">
+                {t(label)}
+            </span>
         </button>
     );
 }
@@ -91,7 +97,7 @@ export function Menu({ menu, onClick, activeSection }: MenuProps) {
                     <MenuItem
                         key={`menu-item-${index}`}
                         available={availableSettings}
-                        label={item.label}
+                        label={tr(item.label)}
                         active={active}
                         icon={item.icon}
                         onClick={(

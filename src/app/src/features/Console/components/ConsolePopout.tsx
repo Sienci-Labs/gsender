@@ -5,6 +5,7 @@ import Tooltip from 'app/components/Tooltip';
 import { toast } from 'app/lib/toaster';
 
 import { usePostHog } from 'posthog-js/react';
+import { tr } from 'app/i18n';
 
 export function ConsolePopout() {
     const posthog = usePostHog();
@@ -15,18 +16,18 @@ export function ConsolePopout() {
             window.ipcRenderer.send('open-new-window', route);
             posthog.capture('console_popout_opened');
         } else {
-            toast.info('This functionality is not available on web view.', {
+            toast.info(tr('This functionality is not available on web view.'), {
                 position: 'bottom-right',
             });
         }
     }
 
     return (
-        <Tooltip content="Open console in new window">
+        <Tooltip content={tr('Open console in new window')}>
             <button
                 className="absolute top-3 right-3 text-white text-2xl"
                 onClick={() => openWindow()}
-                aria-label="Open console in new window"
+                aria-label={tr('Open console in new window')}
             >
                 <FaExternalLinkAlt />
             </button>

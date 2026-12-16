@@ -38,6 +38,7 @@ import {
 } from 'app/components/shadcn/AlertDialog';
 import { Button } from 'app/components/shadcn/Button';
 import { toast } from 'app/lib/toaster';
+import { tr } from 'app/i18n';
 
 interface Props {
     tasks: MaintenanceTask[];
@@ -64,9 +65,9 @@ const MaintenanceAlert: React.FC<Props> = ({
         <AlertDialog open={showModal} onOpenChange={setShowModal}>
             <AlertDialogContent className="bg-slate-200">
                 <AlertDialogHeader className="flex justify-between items-center">
-                    <AlertDialogTitle>Maintenance Alert</AlertDialogTitle>
+                    <AlertDialogTitle>{tr('Maintenance Alert')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        <p>{'The following maintenance tasks are due:'}</p>
+                        <p>{tr('The following maintenance tasks are due:')}</p>
                         <span className="flex flex-col overflow-y-auto border border-slate-400 m-3">
                             {alertTasks.map((task) => {
                                 return (
@@ -77,9 +78,9 @@ const MaintenanceAlert: React.FC<Props> = ({
                             })}
                         </span>
                         <p>
-                            Click 'Reset Timers' to reset the timers on ALL
-                            listed tasks. Click 'Close' to close the popup and
-                            do nothing.
+                            {tr(
+                                "Click 'Reset Timers' to reset the timers on ALL listed tasks. Click 'Close' to close the popup and do nothing.",
+                            )}
                         </p>
                     </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -101,24 +102,29 @@ const MaintenanceAlert: React.FC<Props> = ({
                                     .update(updatedTasks)
                                     .then((res) => {
                                         if (res.status === 200) {
-                                            toast('Reset Timers successfully', {
-                                                position: 'bottom-right',
-                                            });
+                                            toast(
+                                                tr('Reset Timers successfully'),
+                                                {
+                                                    position: 'bottom-right',
+                                                },
+                                            );
                                         } else {
-                                            toast('Failed to Reset Timers.', {
-                                                description:
-                                                    'Please go to the Stats Page to reset them manually.',
-                                                position: 'bottom-right',
-                                            });
+                                            toast(
+                                                tr('Failed to Reset Timers.'),
+                                                {
+                                                    description: tr('Please go to the Stats Page to reset them manually.'),
+                                                    position: 'bottom-right',
+                                                },
+                                            );
                                         }
                                     });
                             }, onClose)}
                         >
-                            {'Reset Timers'}
+                            {tr('Reset Timers')}
                         </Button>
                     </AlertDialogAction>
                     <AlertDialogCancel>
-                        <Button onClick={onClose}>{'Close'}</Button>
+                        <Button onClick={onClose}>{tr('Close')}</Button>
                     </AlertDialogCancel>
                 </AlertDialogFooter>
             </AlertDialogContent>

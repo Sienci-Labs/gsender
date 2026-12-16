@@ -37,6 +37,7 @@ import { cn } from 'app/lib/utils';
 import { GamepadContext } from './utils/context';
 import { setCurrentModal, setGamepadProfileList } from './utils/actions';
 import { arrayComparator } from './utils';
+import { tr } from 'app/i18n';
 
 const SetShortcut = () => {
     const {
@@ -271,11 +272,11 @@ const SetShortcut = () => {
         <Dialog open onOpenChange={handleOpenChange}>
             <DialogContent className="w-3/4 max-w-[1200px]">
                 <DialogHeader>
-                    <DialogTitle>Set Gamepad Profile Shortcut</DialogTitle>
+                    <DialogTitle>{tr('Set Gamepad Profile Shortcut')}</DialogTitle>
                 </DialogHeader>
 
                 <DialogDescription>
-                    Use the gamepad to set the shortcut for the current button.
+                    {tr('Use the gamepad to set the shortcut for the current button.')}
                 </DialogDescription>
 
                 <div className="flex flex-col justify-between items-center gap-4">
@@ -319,7 +320,7 @@ const SetShortcut = () => {
 
                         <div className="text-base">
                             <div className="my-8">
-                                <p>Use as Lockout button</p>
+                                <p>{tr('Use as Lockout button')}</p>
                                 <Switch
                                     checked={isLockoutButton}
                                     onChange={(checked) =>
@@ -333,7 +334,7 @@ const SetShortcut = () => {
                             </div>
 
                             <div>
-                                <p>Use as 2nd Action button</p>
+                                <p>{tr('Use as 2nd Action button')}</p>
                                 <Switch
                                     checked={isSecondaryActionButton}
                                     onChange={(checked) =>
@@ -350,12 +351,12 @@ const SetShortcut = () => {
 
                     <DialogFooter className="w-full flex gap-12 justify-between items-center">
                         <div className="flex gap-2 items-center">
-                            <div>Shortcut:</div>
+                            <div>{tr('Shortcut:')}</div>
                             <kbd>{buttonLabel}</kbd>
                         </div>
 
                         <div className="flex gap-2 items-center">
-                            <div>Action:</div>
+                            <div>{tr('Action:')}</div>
                             <div className="bg-blue-500 text-white px-3 py-1">
                                 {lockoutLabel ||
                                     secondaryActionLabel ||
@@ -365,7 +366,7 @@ const SetShortcut = () => {
                         </div>
 
                         <Button onClick={handleSetAction} disabled={!isChanged}>
-                            Set Shortcut
+                            {tr('Set Shortcut')}
                         </Button>
                     </DialogFooter>
                 </div>

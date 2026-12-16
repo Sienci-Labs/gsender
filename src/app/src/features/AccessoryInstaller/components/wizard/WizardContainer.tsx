@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SubWizard } from '../../types/wizard';
 import { ProgressBar } from './ProgressBar';
 import { SecondaryContentPanel } from './SecondaryContentPanel';
+import { tr } from 'app/i18n';
 
 interface WizardContainerProps {
     subWizard: SubWizard;
@@ -103,7 +104,7 @@ export function WizardContainer({ subWizard, onExit }: WizardContainerProps) {
             {isSingleStep ? (
                 <div className="bg-white dark:bg-dark-darker border-b border-gray-200 px-4 py-2 flex items-center justify-between">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {currentStep.title}
+                        {tr(currentStep.title)}
                     </span>
                     <button
                         onClick={onExit}
@@ -120,7 +121,7 @@ export function WizardContainer({ subWizard, onExit }: WizardContainerProps) {
                         >
                             <path d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                         </svg>
-                        Exit
+                        {tr('Exit')}
                     </button>
                 </div>
             ) : (
@@ -153,14 +154,15 @@ export function WizardContainer({ subWizard, onExit }: WizardContainerProps) {
                             <>
                                 {!isSingleStep && (
                                     <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
-                                        {currentStep.title}
+                                        {tr(currentStep.title)}
                                     </h1>
                                 )}
 
                                 {subWizard.configVersion &&
                                     !subWizard.hideVersionPrintout && (
                                         <p className="text-gray-600 dark:text-gray-400 mb-8">
-                                            Configuration File Version:{' '}
+                                            
+                                            {tr("Configuration File Version:")}{' '}
                                             {subWizard.configVersion}
                                         </p>
                                     )}
@@ -216,7 +218,7 @@ export function WizardContainer({ subWizard, onExit }: WizardContainerProps) {
                                 onClick={onExit}
                                 className="flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors bg-gray-900 text-white hover:bg-gray-800 dark:bg-blue-500 dark:hover:bg-blue-600"
                             >
-                                Exit Wizard
+                                {tr('Exit Wizard')}
                             </button>
                         </>
                     ) : (
@@ -234,7 +236,7 @@ export function WizardContainer({ subWizard, onExit }: WizardContainerProps) {
               `}
                             >
                                 <ChevronLeft size={20} />
-                                Previous
+                                {tr('Previous')}
                             </button>
 
                             <button
@@ -249,7 +251,7 @@ export function WizardContainer({ subWizard, onExit }: WizardContainerProps) {
                 }
               `}
                             >
-                                Next
+                                {tr('Next')}
                                 <ChevronRight size={20} />
                             </button>
                         </>

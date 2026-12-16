@@ -9,6 +9,7 @@ import controller from 'app/lib/controller.ts';
 import { delay } from 'lodash';
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib.ts';
 import store from 'app/store';
+import { tr, trf } from 'app/i18n';
 
 // Check firmware
 // Check firmware version
@@ -17,11 +18,11 @@ import store from 'app/store';
 // Prompt to restart
 function enableATCiWizard(firmware, version) {
     if (firmware !== GRBLHAL) {
-        toast.error('ATCi is only supported by boards running grblHAL.');
+        toast.error(tr('ATCi is only supported by boards running grblHAL.'));
     }
     if (!firmwareSemver(version.semver, ATCI_SUPPORTED_VERSION)) {
         toast.error(
-            `ATCi is only supported by grblHAL version ${ATCI_SUPPORTED_VERSION} or above.`,
+            trf('ATCi is only supported by grblHAL version {p0} or above.', { p0: ATCI_SUPPORTED_VERSION }),
         );
     }
 
@@ -65,7 +66,7 @@ export function ATCIWizard() {
                 className={'flex flex-row justify-start'}
                 onClick={() => enableATCiWizard(controllerType, version)}
             >
-                <span>Configure Sienci ATCi</span>
+                <span>{tr('Configure Sienci ATCi')}</span>
             </Button>
         </div>
     );

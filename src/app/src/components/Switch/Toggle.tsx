@@ -1,5 +1,6 @@
 import { cn } from 'app/lib/utils';
 
+import { tr } from 'app/i18n';
 type Props = {
     checked?: boolean;
     onChange: (
@@ -45,7 +46,7 @@ const Toggle = ({
                     className="sr-only peer"
                     disabled={disabled}
                     value={value}
-                    aria-label={label || 'Toggle'}
+                    aria-label={label || tr('Toggle')}
                 />
                 <div
                     className={cn(

@@ -66,6 +66,7 @@ import useKeybinding from 'app/lib/useKeybinding';
 import store from 'app/store';
 import Tooltip from 'app/components/Tooltip';
 
+import { trf, tr } from 'app/i18n';
 type Props = {
     actions: Actions;
     state: State;
@@ -242,7 +243,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
                     units === METRIC_UNITS
                         ? Number((newValue / 25.4).toFixed(3))
                         : newValue,
-                type: 'End Mill',
+                type: tr('End Mill'),
             };
 
             const updatedTools = [...availableTools, newTool];
@@ -306,7 +307,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
 
     const shuttleControlEvents = useRef({
         PROBE_DIAMETER_SCROLL_UP: {
-            title: 'Tool Diameter scroll up',
+            title: tr('Tool Diameter scroll up'),
             keys: '',
             cmd: 'PROBE_DIAMETER_SCROLL_UP',
             preventDefault: false,
@@ -315,7 +316,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
             callback: () => scrollHandlerRef.current('up'),
         },
         PROBE_DIAMETER_SCROLL_DOWN: {
-            title: 'Tool Diameter scroll down',
+            title: tr('Tool Diameter scroll down'),
             keys: '',
             cmd: 'PROBE_DIAMETER_SCROLL_DOWN',
             preventDefault: false,
@@ -343,7 +344,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
             return (
                 <div className="flex items-center justify-center h-full min-h-10">
                     <p className="text-gray-500">
-                        No tools available, add one below.
+                        {tr('No tools available, add one below.')}
                     </p>
                 </div>
             );
@@ -363,7 +364,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
             >
                 <div className="flex items-center justify-between w-full">
                     <span>
-                        {option.label}{' '}
+                        {tr(option.label)}{' '}
                         {getUnitString(option.value as PROBE_TYPES_T)}
                     </span>
 
@@ -376,7 +377,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
                                 handleDeleteOption(option.value);
                             }}
                             size="sm"
-                            aria-label={`Delete tool diameter ${option.label}`}
+                            aria-label={trf('Delete tool diameter {name}', { name: option.label })}
                         >
                             {option.value !== PROBE_TYPE_AUTO &&
                                 option.value !== PROBE_TYPE_TIP && (
@@ -400,7 +401,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
                             className="w-full justify-between bg-white dark:bg-gray-800"
                             disabled={!probeCommand.tool}
                             tooltip={{
-                                content: 'Select tool diameter',
+                                content: tr('Select tool diameter'),
                                 side: 'left',
                             }}
                         >
@@ -410,7 +411,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
                                     {getUnitString(value as PROBE_TYPES_T)}
                                 </span>
                             ) : (
-                                'Select diameter'
+                                tr('Select diameter')
                             )}
                             <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
@@ -422,11 +423,11 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
                         <div className="pt-2 border-t">
                             <div className="flex items-center space-x-2">
                                 <Tooltip
-                                    content="Create and use a custom probe diameter"
+                                    content={tr('Create and use a custom probe diameter')}
                                     side="bottom"
                                 >
                                     <Input
-                                        placeholder={`Custom diameter (${units})`}
+                                        placeholder={trf('Custom diameter ({units})', { units })}
                                         onKeyDown={(
                                             e: KeyboardEvent<HTMLInputElement>,
                                         ) => {
@@ -449,7 +450,7 @@ const ProbeDiameter = ({ actions, state, probeCommand }: Props) => {
                                         }
                                     }}
                                     size="sm"
-                                    text="Add"
+                                    text={tr('Add')}
                                     icon={<Plus className="h-4 w-4" />}
                                 />
                             </div>

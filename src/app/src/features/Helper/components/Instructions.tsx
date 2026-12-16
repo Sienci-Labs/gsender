@@ -22,6 +22,7 @@
  */
 
 import React from 'react';
+import { tr } from 'app/i18n';
 import { CheckCircle } from 'lucide-react';
 import { getToolString } from 'app/lib/toolChangeUtils';
 import { useWizardContext } from 'app/features/Helper/context';
@@ -95,10 +96,10 @@ const Instructions = () => {
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 bg-white dark:bg-[#18181f]">
             {/* Breadcrumb */}
             <div className="flex items-center gap-1 text-xs text-gray-400 dark:text-[#9ca3af]">
-                <span>{step.title}</span>
+                <span>{tr(step.title)}</span>
                 <span className="text-gray-300 dark:text-[#9ca3af]">›</span>
                 <span className="text-gray-600 dark:text-white">
-                    {substep.title}
+                    {tr(substep.title)}
                 </span>
             </div>
             {/* Warning banner — first step only */}
@@ -108,7 +109,7 @@ const Instructions = () => {
                 !substep.toolBanner && (
                     <div className="flex items-center gap-2 px-3 py-2 rounded bg-emerald-50 dark:bg-[#052e16] text-emerald-800 dark:text-[#6ee7b7] text-sm">
                         <CheckCircle size={13} className="shrink-0" />
-                        {intro}
+                        {tr(intro)}
                     </div>
                 )}
             {substep.toolBanner && (

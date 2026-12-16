@@ -16,6 +16,7 @@ import {
 import { useNavigate } from 'react-router';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib';
+import { tr } from 'app/i18n';
 
 const Actions = () => {
     const navigate = useNavigate();
@@ -38,10 +39,10 @@ const Actions = () => {
                 onClick={() => navigate('/tools/rotary-surfacing')}
                 disabled={firmwareType === GRBL && !isInRotaryMode}
                 tooltip={{
-                    content: 'Open rotary surfacing tool',
+                    content: tr('Open rotary surfacing tool'),
                 }}
             >
-                Rotary Surfacing
+                {tr('Rotary Surfacing')}
             </Button>
             <MountingSetup
                 isDisabled={
@@ -55,10 +56,10 @@ const Actions = () => {
                 variant="primary"
                 onClick={() => {
                     Confirm({
-                        title: 'Rotary Z-Axis probing',
+                        title: tr('Rotary Z-Axis probing'),
                         content:
-                            "Click 'Run' to start the Rotary Z-Axis probing cycle",
-                        confirmLabel: 'Run',
+                            tr("Click 'Run' to start the Rotary Z-Axis probing cycle"),
+                        confirmLabel: tr('Run'),
                         onConfirm: () => {
                             runProbing('Rotary Z-Axis', getZAxisProbing());
                         },
@@ -71,21 +72,21 @@ const Actions = () => {
                     activeState !== GRBL_ACTIVE_STATE_IDLE
                 }
                 tooltip={{
-                    content: 'Run rotary Z-axis probing',
+                    content: tr('Run rotary Z-axis probing'),
                     side: 'left',
                 }}
             >
-                Probe Rotary Z-Axis
+                {tr('Probe Rotary Z-Axis')}
             </Button>
             <Button
                 size="sm"
                 variant="primary"
                 onClick={() => {
                     Confirm({
-                        title: 'Rotary Y-Axis alignment',
+                        title: tr('Rotary Y-Axis alignment'),
                         content:
-                            "Click 'Run' to start the Rotary Y-Axis alignment cycle",
-                        confirmLabel: 'Run',
+                            tr("Click 'Run' to start the Rotary Y-Axis alignment cycle"),
+                        confirmLabel: tr('Run'),
                         onConfirm: () => {
                             runProbing(
                                 'Y-Axis Alignment',
@@ -101,11 +102,11 @@ const Actions = () => {
                     activeState !== GRBL_ACTIVE_STATE_IDLE
                 }
                 tooltip={{
-                    content: 'Run rotary Y-axis alignment',
+                    content: tr('Run rotary Y-axis alignment'),
                     side: 'left',
                 }}
             >
-                Y-Axis Alignment
+                {tr('Y-Axis Alignment')}
             </Button>
         </div>
     );

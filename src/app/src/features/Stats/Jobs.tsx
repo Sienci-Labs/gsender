@@ -16,6 +16,8 @@ import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib
 import { convertMillisecondsToTimeStamp } from 'app/lib/datetime';
 import { JobsPerComPort } from 'app/features/Stats/components/JobsPerComPort.tsx';
 import { RunTimePerComPort } from 'app/features/Stats/components/RunTimePerComPort.tsx';
+import { tr } from 'app/i18n';
+import { decodeFileName } from 'app/lib/filename';
 
 const defaultData: Job[] = [
     {
@@ -34,11 +36,13 @@ const defaultData: Job[] = [
 const columnData: CustomColumnDef<Job, any>[] = [
     {
         accessorKey: 'file',
-        header: () => 'File Name',
+        header: () => tr('File Name'),
         cell: (info: { renderValue: () => string }) => {
             return (
                 <>
-                    <div className="break-all">{info.renderValue()}</div>
+                    <div className="break-all">
+                        {decodeFileName(info.renderValue())}
+                    </div>
                 </>
             );
         },
@@ -46,7 +50,7 @@ const columnData: CustomColumnDef<Job, any>[] = [
     },
     {
         accessorKey: 'duration',
-        header: () => 'Duration',
+        header: () => tr('Duration'),
         cell: (info: { renderValue: () => number }) => {
             const ms = Number(info.renderValue());
             return convertMillisecondsToTimeStamp(ms);
@@ -55,12 +59,12 @@ const columnData: CustomColumnDef<Job, any>[] = [
     },
     {
         accessorKey: 'totalLines',
-        header: () => '# Lines',
+        header: () => tr('# Lines'),
         size: 50,
     },
     {
         accessorKey: 'startTime',
-        header: () => 'Start Time',
+        header: () => tr('Start Time'),
         cell: (info: { renderValue: () => string }) => {
             const dateString = new Date(info.renderValue()).toLocaleString(
                 'en-US',
@@ -75,7 +79,7 @@ const columnData: CustomColumnDef<Job, any>[] = [
     },
     {
         accessorKey: 'jobStatus',
-        header: () => 'Status',
+        header: () => tr('Status'),
         cell: (info: { renderValue: () => JOB_STATUS_T }) => {
             return (
                 <div className="flex items-center justify-center">
@@ -96,10 +100,10 @@ export function Jobs() {
 
     function onClearJobHistory() {
         Confirm({
-            title: 'Delete Job History',
-            content: 'Are you sure you want to delete all job history?',
-            confirmLabel: 'Confirm',
-            cancelLabel: 'Cancel',
+            title: tr('Delete Job History'),
+            content: tr('Are you sure you want to delete all job history?'),
+            confirmLabel: tr('Confirm'),
+            cancelLabel: tr('Cancel'),
             onConfirm: async () => {
                 await clearJobHistory?.();
             },
@@ -111,13 +115,13 @@ export function Jobs() {
             <div className="col-span-4 row-span-6 pr-8 max-xl:pr-0">
                 <StatCard>
                     <div className="flex items-center justify-between gap-2">
-                        <CardHeader>Job History</CardHeader>
+                        <CardHeader>{tr('Job History')}</CardHeader>
                         <Button
                             icon={
                                 <FaTrash className="text-gray-600 w-4 h-4 dark:text-gray-200" />
                             }
                             onClick={onClearJobHistory}
-                            text="Clear"
+                            text={tr('Clear')}
                             size="sm"
                             className="text-gray-600"
                         />
@@ -127,7 +131,7 @@ export function Jobs() {
                             defaultData={defaultData}
                             data={jobs}
                             columns={columnData}
-                            searchPlaceholder="Search past jobs..."
+                            searchPlaceholder={tr('Search past jobs...')}
                             height="h-[calc(100vh-260px)]"
                         />
                     </div>
@@ -135,11 +139,11 @@ export function Jobs() {
             </div>
             <div className="col-span-2 row-span-6 col-start-5 pl-8 max-xl:pl-0 flex flex-col gap-2 justify-center items-center">
                 <div className="flex flex-col bg-white border border-gray-300 rounded p-2 h-full dark:bg-dark dark:border-dark-lighter w-full justify-center items-center">
-                    <CardHeader>Jobs per CNC</CardHeader>
+                    <CardHeader>{tr('Jobs per CNC')}</CardHeader>
                     <JobsPerComPort />
                 </div>
                 <div className="flex flex-col bg-white border border-gray-300 rounded p-2 h-full dark:bg-dark dark:border-dark-lighter w-full justify-center items-center">
-                    <CardHeader>Run Time per CNC</CardHeader>
+                    <CardHeader>{tr('Run Time per CNC')}</CardHeader>
                     <RunTimePerComPort />
                 </div>
             </div>

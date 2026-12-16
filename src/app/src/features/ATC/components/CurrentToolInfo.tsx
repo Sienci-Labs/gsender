@@ -13,6 +13,7 @@ import { ToolStatusBadges } from 'app/features/ATC/components/ui/ToolStatusBadge
 import { Badge } from 'app/features/ATC/components/ui/Badge.tsx';
 import cn from 'classnames';
 import store from 'app/store';
+import { tr } from 'app/i18n';
 
 export function CurrentToolInfo({ disabled }: { disabled?: boolean }) {
     const { rackSize, connected, atcAvailable } = useToolChange();
@@ -153,18 +154,18 @@ export function CurrentToolInfo({ disabled }: { disabled?: boolean }) {
                                     'font-semibold text-base dark:text-white',
                                 )}
                             >
-                                {isEmptyTool ? 'Empty' : `T${selectedTool.id}`}
+                                {isEmptyTool ? tr('Empty') : `T${selectedTool.id}`}
                             </span>
                             {!isEmptyTool && isRackTool && (
                                 <span className="text-gray-600 text-xs dark:text-gray-300">
-                                    Rack
+                                    {tr('Rack')}
                                 </span>
                             )}
                             {!isEmptyTool &&
                                 !isRackTool &&
                                 allowManualBadge && (
                                     <span className="text-gray-600 text-xs dark:text-gray-300">
-                                        Manual
+                                        {tr('Manual')}
                                     </span>
                                 )}
                         </div>
@@ -175,7 +176,7 @@ export function CurrentToolInfo({ disabled }: { disabled?: boolean }) {
                             className={`${state.backgroundColor} ${state.borderColor} border-2 min-w-18 ${state.textColor} text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1`}
                         >
                             <EmptyIcon size={12} />
-                            {state.label}
+                            {tr(state.label)}
                         </Badge>
                     ) : (
                         <ToolStatusBadges
@@ -208,7 +209,7 @@ export function CurrentToolInfo({ disabled }: { disabled?: boolean }) {
                         size="custom"
                         className="h-9 px-4 text-sm"
                     >
-                        Probe
+                        {tr('Probe')}
                     </Button>
                 </div>
             </div>

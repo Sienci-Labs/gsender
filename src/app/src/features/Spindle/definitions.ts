@@ -1,5 +1,6 @@
 import { SPINDLE_LASER } from '../../constants';
 
+import { tr } from 'app/i18n';
 export type SendM5Type = {
     type?: 'spindle' | 'laser';
     ignorePosthog?: boolean;
@@ -20,7 +21,7 @@ export interface SpindleState {
     spindleMin: number;
     delay: number;
     laser: LaserState;
-    inputType: 'Slider' | 'Number';
+    inputType: tr('Slider') | 'Number';
 }
 
 export interface Spindle {

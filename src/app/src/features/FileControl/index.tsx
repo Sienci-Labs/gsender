@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { tr } from 'app/i18n';
 import isElectron from 'is-electron';
 
 import { Widget } from 'app/components/Widget';
@@ -16,6 +17,7 @@ import {
     deleteRecentFile,
     loadRecentFile,
 } from './utils/recentfiles';
+import { decodeFileName, decodePath } from 'app/lib/filename';
 import { toast } from 'app/lib/toaster';
 import { RecentFile } from './definitions';
 
@@ -51,7 +53,7 @@ const FileControl = () => {
                 ) => {
                     if (!fileMetaData) {
                         toast.error(
-                            'Error loading recent file, it may have been deleted or moved to a different folder.',
+                            tr('Error loading recent file, it may have been deleted or moved to a different folder.'),
                             { position: 'bottom-right' },
                         );
 
@@ -97,8 +99,15 @@ const FileControl = () => {
     ) => {
         const givenFile = new File([file.data], file.name);
 
-        if (isElectron() && !isRecentFile) {
-            const recentFile = createRecentFileFromRawPath(file);
+        if (!isRecentFile) {
+            const recentFile = file?.path
+                ? createRecentFileFromRawPath(file)
+                : {
+                      fileName: decodeFileName(file?.name ?? ''),
+                      filePath: decodePath(file?.name ?? ''),
+                      fileSize: file?.size,
+                      timeUploaded: Date.now(),
+                  };
             addRecentFile(recentFile);
         }
 

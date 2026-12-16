@@ -20,6 +20,7 @@ import {
 } from 'app/components/shadcn/AlertDialog';
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib';
 
+import { trf, tr } from 'app/i18n';
 interface FormattedTask {
     id: number;
     part: string;
@@ -34,12 +35,12 @@ function determineTime(task: MaintenanceTask) {
     if (currentTime < rangeStart) {
         return rangeStart - Math.floor(currentTime);
     } else if (currentTime >= rangeStart && currentTime <= rangeEnd) {
-        return 'Due';
+        return tr('Due');
     } else {
         return (
             <div className="flex flex-col items-center text-center justify-center">
                 <AlertCircle size={20} className="text-red-600" />
-                {'Urgent!'}
+                {tr('Urgent!')}
             </div>
         );
     }
@@ -92,7 +93,7 @@ export function MaintenanceList() {
                                 textAlign: 'center',
                             }}
                         >
-                            {info.renderValue() + ' Hrs'}
+                            {trf('{time} hrs', { time: info.renderValue() })}
                         </div>
                     );
                 } else if (info.renderValue() === 'Due') {
@@ -108,7 +109,7 @@ export function MaintenanceList() {
                                 height: '100%',
                             }}
                         >
-                            {info.renderValue()}
+                            {tr(info.renderValue())}
                         </div>
                     );
                 } else {
@@ -124,7 +125,7 @@ export function MaintenanceList() {
                                 height: '100%',
                             }}
                         >
-                            {info.renderValue()}
+                            {tr(info.renderValue())}
                         </div>
                     );
                 }
@@ -146,10 +147,10 @@ export function MaintenanceList() {
                         }}
                     >
                         <strong style={{ fontSize: '16px' }}>
-                            {info.cell.row.original.part}
+                            {tr(info.cell.row.original.part)}
                         </strong>
                         <span>{'\n'}</span>
-                        <span>{info.cell.row.original.description}</span>
+                        <span>{tr(info.cell.row.original.description)}</span>
                     </div>
                 );
             },
@@ -174,7 +175,7 @@ export function MaintenanceList() {
                             onClick={() => {
                                 onClear(info.cell.row.original.id);
                             }}
-                            aria-label={`Reset maintenance timer for ${info.cell.row.original.part}`}
+                            aria-label={trf('Reset maintenance timer for {part}', { part: tr(info.cell.row.original.part) })}
                         >
                             <CheckCircle size={24} color="green" />
                         </button>
@@ -183,7 +184,7 @@ export function MaintenanceList() {
                             onClick={() => {
                                 onEdit(info.cell.row.original.id);
                             }}
-                            aria-label={`Edit maintenance task for ${info.cell.row.original.part}`}
+                            aria-label={trf('Edit maintenance task for {part}', { part: tr(info.cell.row.original.part) })}
                         >
                             <Pen size={24} />
                         </button>
@@ -208,11 +209,12 @@ export function MaintenanceList() {
 
     function onResetAll() {
         Confirm({
-            title: 'Reset All Tasks',
-            content:
-                'Are you sure you want to reset the times for every Maintenance Task?',
-            confirmLabel: 'Reset',
-            cancelLabel: 'Cancel',
+            title: tr('Reset All Tasks'),
+            content: tr(
+                tr('Are you sure you want to reset the times for every Maintenance Task?'),
+            ),
+            confirmLabel: tr('Reset'),
+            cancelLabel: tr('Cancel'),
             onConfirm: () => {
                 const updatedTasks = maintenanceTasks.map((task, _i) => {
                     task.currentTime = 0;
@@ -246,7 +248,7 @@ export function MaintenanceList() {
                 onAdd={onAdd}
                 onResetAll={onResetAll}
                 pagination={false}
-                searchPlaceholder="Search Tasks..."
+                searchPlaceholder={tr('Search Tasks...')}
                 columnVisibility={{ description: false }} // this makes it so the description column doesnt show, but it exists to search on
                 height="h-[calc(100vh-40px-220px)]"
             />
@@ -267,16 +269,17 @@ export function MaintenanceList() {
                     <AlertDialogContent className="bg-white">
                         <AlertDialogHeader>
                             <AlertDialogTitle>
-                                Reset Maintenance Timer
+                                {tr('Reset Maintenance Timer')}
                             </AlertDialogTitle>
                             <AlertDialogDescription>
-                                {'Are you sure you want to reset the maintenance timer for ' +
-                                    currentTask.name +
-                                    '? Only do this if you have just performed this maintenance task.'}
+                                {trf(
+                                    'Are you sure you want to reset the maintenance timer for {name}? Only do this if you have just performed this maintenance task.',
+                                    { name: currentTask.name },
+                                )}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>No</AlertDialogCancel>
+                            <AlertDialogCancel>{tr('No')}</AlertDialogCancel>
                             <AlertDialogAction
                                 onClick={() => {
                                     const updatedTasks = maintenanceTasks.map(
@@ -297,7 +300,7 @@ export function MaintenanceList() {
                                     maintenanceActions.update(updatedTasks);
                                 }}
                             >
-                                Yes
+                                {tr('Yes')}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>

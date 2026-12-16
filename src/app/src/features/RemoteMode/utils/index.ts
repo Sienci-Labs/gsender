@@ -1,5 +1,6 @@
 import isElectron from 'is-electron';
 
+import { tr } from 'app/i18n';
 export async function copyToClipboard(
     text: string,
 ): Promise<{ success: boolean; error?: string }> {
@@ -19,6 +20,6 @@ export async function copyToClipboard(
         return { success: true };
     } catch (error) {
         console.error('Failed to copy link to clipboard:', error);
-        return { success: false, error: 'Failed to copy link to clipboard' };
+        return { success: false, error: tr('Failed to copy link to clipboard') };
     }
 }

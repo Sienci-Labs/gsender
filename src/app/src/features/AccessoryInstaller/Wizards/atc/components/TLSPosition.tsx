@@ -8,6 +8,7 @@ import controller from 'app/lib/controller.ts';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { mapPositionToUnits, in2mm } from 'app/lib/units.ts';
 import { IMPERIAL_UNITS } from 'app/constants';
+import { tr } from 'app/i18n';
 
 export function TLSPosition({ onComplete, onUncomplete }: StepProps) {
     const applySettings = async () => {
@@ -57,10 +58,10 @@ export function TLSPosition({ onComplete, onUncomplete }: StepProps) {
     return (
         <div className="flex flex-col gap-5 justify-start">
             <p className="dark:text-white">
-                Please jog until just above the Tool Length Sensor and set the
-                position of your tool length sensor using the{' '}
-                <b>“Set Position”</b>
-                button.
+                
+                {tr("Please jog until just above the Tool Length Sensor and set the position of your tool length sensor using the")}{' '}
+                <b>{tr("“Set Position”")}</b>
+                {tr('button.')}
             </p>
             <PositionSetter
                 showZ={false}

@@ -14,6 +14,7 @@ import {
     TooltipTrigger,
 } from 'app/components/shadcn/Tooltip';
 import { getRecentFiles } from '../utils/recentfiles';
+import { decodeFileName, decodeMojibake, decodePath } from 'app/lib/filename';
 import { RecentFile } from '../definitions';
 import { Job } from 'app/features/Stats/utils/StatContext';
 import { MdInfoOutline } from 'react-icons/md';
@@ -26,12 +27,15 @@ import api from 'app/api';
 import isElectron from 'is-electron';
 import { ScrollArea } from 'app/components/shadcn/ScrollArea';
 import { LiaFileUploadSolid } from 'react-icons/lia';
+import { useTranslation } from 'app/i18n/useTranslation';
 
+import { trf, tr } from 'app/i18n';
 interface Props {
     handleRecentFileUpload: (file: RecentFile, isRecentFile?: boolean) => void;
 }
 
 const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
+    const { t } = useTranslation();
     const { name, size, total, path, fileLoaded, fileProcessing } =
         useTypedSelector((state) => state.file);
 
@@ -108,7 +112,7 @@ const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
                 {isElectron() && (
                     <div className="flex flex-col gap-2 max-xl:gap-1 portrait:w-3/4">
                         <span className="ml-6 dark:text-white">
-                            Recent Files
+                            {tr('Recent Files')}
                         </span>
                         <ScrollArea className="ml-2 px-2 h-28 max-xl:h-[6.5rem] portrait:mb-5 bg-white dark:bg-dark rounded-xl border-2 dark:border-dark-lighter">
                             <div className="grid divide-y items-center mr-2">
@@ -119,7 +123,7 @@ const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
                                                 className="grid grid-cols-[30px_3fr] items-center gap-1 cursor-pointer py-2"
                                                 role="button"
                                                 tabIndex={0}
-                                                aria-label={`Load recent file ${file.fileName}`}
+                                                aria-label={trf('Load recent file {name}', { name: file.fileName })}
                                                 onKeyDown={(e) => {
                                                     if (
                                                         e.key === 'Enter' ||
@@ -158,13 +162,15 @@ const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
                                                                 asChild
                                                             >
                                                                 <span className="block text-ellipsis text-nowrap overflow-hidden whitespace-nowrap dark:text-white">
-                                                                    {
-                                                                        file.fileName
-                                                                    }
+                                                                    {decodeFileName(
+                                                                        file.fileName,
+                                                                    )}
                                                                 </span>
                                                             </TooltipTrigger>
                                                             <TooltipContent>
-                                                                {file.fileName}
+                                                                {decodeFileName(
+                                                                    file.fileName,
+                                                                )}
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     </TooltipProvider>
@@ -187,7 +193,7 @@ const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
                     {lastJob && (
                         <>
                             <span className="text-base text-gray-900 dark:text-gray-300">
-                                Last Job
+                                {t('Last Job')}
                             </span>
                             <div className="grid grid-rows-3 gap-4 max-xl:gap-2 -ml-[2px] text-gray-500 font-bold">
                                 <TooltipProvider>
@@ -197,13 +203,18 @@ const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
                                                 <LuFileCode2 className="text-lg" />
                                                 <div className="block text-ellipsis text-nowrap overflow-hidden whitespace-nowrap">
                                                     <span className="font-bold">
-                                                        {lastJob.file}
+                                                        {decodeMojibake(
+                                                            lastJob.file ||
+                                                                '',
+                                                        )}
                                                     </span>
                                                 </div>
                                             </div>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            {lastJob.file}
+                                            {decodeMojibake(
+                                                lastJob.file || '',
+                                            )}
                                         </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
@@ -220,7 +231,7 @@ const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
                                                 JOB_STATUS.STOPPED,
                                         })}
                                     >
-                                        {lastJob.jobStatus}
+                                        {t(lastJob.jobStatus)}
                                     </span>
                                 </div>
                                 <div className="flex flex-row gap-2">
@@ -265,7 +276,9 @@ const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
     const fileSize = formatFileSize(size);
     const ToggleOutput = toggleInfo ? Info : Size;
 
-    const [fileName, extension] = splitFileNameAndExtension(name);
+    const [fileName, extension] = splitFileNameAndExtension(
+        decodeMojibake(name || ''),
+    );
 
     return (
         <div className="flex flex-col justify-center items-center text-sm max-w-full text-gray-900 dark:text-gray-300 h-full w-full">
@@ -281,42 +294,44 @@ const FileInformation: React.FC<Props> = ({ handleRecentFileUpload }) => {
                             </h2>
                         </div>
                     </TooltipTrigger>
-                    <TooltipContent>{name}</TooltipContent>
+                    <TooltipContent>{decodeMojibake(name)}</TooltipContent>
                 </Tooltip>
             </TooltipProvider>
 
             <div className="text-gray-500 flex gap-1 text-xs">
                 <span>{fileSize}</span>
 
-                <span>({total} lines)</span>
+                <span>
+                    ({total} {tr('lines')})
+                </span>
             </div>
 
             {path && (
                 <div className="text-gray-500 text-xs max-w-full flex flex-row">
                     <span className="inline-block text-ellipsis overflow-hidden whitespace-nowrap">
-                        {path}
+                        {decodePath(path)}
                     </span>
                 </div>
             )}
 
             <div className="flex gap-4 justify-center items-center w-full">
                 <div className="flex flex-col items-center flex-shrink-0">
-                    <span className="text-gray-500">Info</span>
+                    <span className="text-gray-500">{t('Info')}</span>
                     <Switch
                         checked={toggleInfo}
                         onChange={() => setToggleInfo((prev) => !prev)}
                         position="vertical"
                         data-testid="toggle-info"
-                        aria-label="Toggle file info or size view"
+                        aria-label={tr('Toggle file info or size view')}
                     />
-                    <span className="text-gray-500">Size</span>
+                    <span className="text-gray-500">{t('Size')}</span>
                 </div>
 
                 <ToggleOutput />
 
                 {fileLoaded && (
                     <div className="flex flex-col items-center mr-1">
-                        <span className="text-gray-500">Editor</span>
+                        <span className="text-gray-500">{t('Editor')}</span>
                         <Switch
                             checked={showEditor}
                             onChange={() => setShowEditor((prev) => !prev)}

@@ -3,6 +3,7 @@ import cx from 'classnames';
 
 import { Input as ShadCNInput } from 'app/components/shadcn/Input';
 
+import { tr } from 'app/i18n';
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
     label?: string;
     suffix?: React.ReactNode;
@@ -32,6 +33,6 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     },
 );
 
-Input.displayName = 'Input';
+Input.displayName = tr('Input');
 
 export default Input;

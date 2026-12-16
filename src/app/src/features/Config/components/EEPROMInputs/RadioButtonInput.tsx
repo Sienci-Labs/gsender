@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ensureArray from 'ensure-array';
 import styles from './index.module.styl';
+import { tr } from 'app/i18n';
 
 const RadioButtonInput = ({ info, setting, onChange, disabled }) => {
     const [localValue, setLocalValue] = useState(0);
@@ -29,7 +30,7 @@ const RadioButtonInput = ({ info, setting, onChange, disabled }) => {
                 let key = `${setting.setting}-${index}-key`;
                 return (
                     <div className={styles.row} key={key}>
-                        <span>{opt}:</span>
+                        <span>{tr(opt)}:</span>
                         <input
                             type="radio"
                             name={fieldKey}

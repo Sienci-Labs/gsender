@@ -2,6 +2,7 @@ import { Notification } from 'app/workspace/definitions';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 
 import { NotificationItem } from './NotificationItem';
+import { tr } from 'app/i18n';
 
 type Props = {
     value: 'all' | Notification['type'];
@@ -22,7 +23,7 @@ const NotificationList = ({ value }: Props) => {
     if (filteredNotifications.length === 0) {
         return (
             <div className="min-h-[200px] flex items-center justify-center">
-                No notifications
+                {tr('No notifications')}
             </div>
         );
     }

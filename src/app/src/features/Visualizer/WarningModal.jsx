@@ -33,6 +33,7 @@ import {
     modalBodyStyle,
     modalFooterStyle,
 } from './modalStyle';
+import { tr } from 'app/i18n';
 
 const WarningModal = ({
     onContinue,
@@ -49,26 +50,26 @@ const WarningModal = ({
         >
             <Modal.Header style={modalHeaderStyle}>
                 <Modal.Title style={modalTitleStyle}>
-                    Invalid Line Warning
+                    {tr('Invalid Line Warning')}
                 </Modal.Title>
             </Modal.Header>
             <Modal.Body style={modalBodyStyle}>
                 <p style={{ marginTop: '1rem' }}>
-                    The following line in your G-Code seems to be invalid:
+                    {tr('The following line in your G-Code seems to be invalid:')}
                 </p>
 
                 <p>
                     <code>{invalidLine}</code>
                 </p>
 
-                <p>Your job might not run properly</p>
+                <p>{tr('Your job might not run properly')}</p>
             </Modal.Body>
             <Modal.Footer style={modalFooterStyle}>
                 <Button
                     // style={{ backgroundColor: '#3e85c7', color: 'white', backgroundImage: 'none' }}
                     onClick={onCancel}
                 >
-                    Cancel Job (Unload File)
+                    {tr('Cancel Job (Unload File)')}
                 </Button>
                 <Button
                     style={{
@@ -78,7 +79,7 @@ const WarningModal = ({
                     }}
                     onClick={onContinue}
                 >
-                    Continue Job
+                    {tr('Continue Job')}
                 </Button>
                 <Button
                     style={{
@@ -88,7 +89,7 @@ const WarningModal = ({
                     }}
                     onClick={onIgnoreWarning}
                 >
-                    Continue Job and Ignore Future Warnings
+                    {tr('Continue Job and Ignore Future Warnings')}
                 </Button>
             </Modal.Footer>
         </Modal>

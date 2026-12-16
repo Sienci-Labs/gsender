@@ -48,6 +48,7 @@ import { AlarmsErrors } from 'app/definitions/alarms_errors';
 import { EEPROMSettings, MachineProfile } from 'app/definitions/firmware';
 import { SettingsMenu } from 'app/features/Config/assets/SettingsMenu.ts';
 import machineProfiles from 'app/features/Config/assets/MachineDefaults/defaultMachineProfiles.ts';
+import { SPINDLE_LASER_T } from 'app/features/Spindle/definitions';
 import {
     buildConfigSettingsReport,
     type ConfigReportSection,
@@ -63,9 +64,10 @@ import store from '../store';
 import { store as reduxStore } from '../store/redux';
 import pkg from '../../package.json';
 import api from '../api';
-import { isLaserMode } from './laserMode';
+import { LASER_MODE } from '../constants';
 import defaultStoreState from '../store/defaultState';
 import { homingString } from '../lib/eeprom';
+import { tr, trf } from 'app/i18n';
 
 Font.registerHyphenationCallback((word) => [word]);
 
@@ -458,7 +460,10 @@ const getGCodeFileName = () => {
     return get(reduxStore.getState(), 'file.name', 'diagnosticGcode.gcode');
 };
 
-const getMode = (): boolean => isLaserMode();
+const getMode = (): boolean => {
+    const mode: SPINDLE_LASER_T = store.get('widgets.spindle.mode');
+    return mode === LASER_MODE;
+};
 
 const getConnection = (): ConnectionState => {
     const connection: ConnectionState = get(
@@ -669,20 +674,22 @@ function ConfigSettingsPages({
     return (
         <View style={styles.section} break>
             <Text id="config" style={styles.subtitle}>
-                Config
+                {tr('Config')}
             </Text>
             <Text style={styles.configIntro}>
-                These settings follow the Config page: same sections, groups,
-                and labels. Yellow rows differ from the app default or the
-                machine profile default.
+                {tr(
+                    'These settings follow the Config page: same sections, groups, and labels. Yellow rows differ from the app default or the machine profile default.',
+                )}
                 {connected
                     ? ''
-                    : ' Firmware settings stay hidden until a machine is connected, the same way they do in Config.'}
+                    : tr(
+                          'Firmware settings stay hidden until a machine is connected, the same way they do in Config.',
+                      )}
             </Text>
             {report.map((section) => (
                 <View key={section.id} style={styles.configSection}>
                     <Text id={section.id} style={styles.configTitle}>
-                        {section.label}
+                        {tr(section.label)}
                     </Text>
                     <View style={styles.configCard}>
                         {section.subsections.map((subsection, index) => (
@@ -692,7 +699,7 @@ function ConfigSettingsPages({
                             >
                                 {subsection.label ? (
                                     <Text style={styles.configLegend}>
-                                        {subsection.label}
+                                        {tr(subsection.label)}
                                     </Text>
                                 ) : null}
                                 {subsection.rows.map((row, rowIndex) => (
@@ -707,12 +714,12 @@ function ConfigSettingsPages({
                                     >
                                         <View style={styles.configRowMain}>
                                             <Text style={styles.configLabel}>
-                                                {row.label}
+                                                {tr(row.label)}
                                             </Text>
                                             <Text
                                                 style={styles.configDescription}
                                             >
-                                                {row.description}
+                                                {tr(row.description)}
                                             </Text>
                                             <Text style={styles.configValue}>
                                                 {row.flags
@@ -732,7 +739,7 @@ function ConfigSettingsPages({
                                                                 : styles.configFlagOff,
                                                         ]}
                                                     >
-                                                        {`${flag.label}: ${flag.on ? 'On' : 'Off'}`}
+                                                        {`${tr(flag.label)}: ${tr(flag.on ? 'On' : 'Off')}`}
                                                     </Text>
                                                 ))}
                                             </View>
@@ -821,23 +828,23 @@ function generateSupportFile() {
         return (
             <Document>
                 <Page style={styles.body}>
-                    <Text style={styles.title}>Diagnostics Report</Text>
+                    <Text style={styles.title}>{tr('Diagnostics Report')}</Text>
                     <Text style={styles.author}>
-                        gSender v{version} • Generated on{' '}
+                        gSender v{version} {tr('• Generated on')}{' '}
                         {new Date().toLocaleDateString()}
                     </Text>
 
                     <View style={styles.navBar}>
-                        <Text style={styles.navTitle}>Quick Navigation</Text>
+                        <Text style={styles.navTitle}>{tr('Quick Navigation')}</Text>
                         <View style={styles.navLinks}>
                             <Link src="#environment" style={styles.navLink}>
-                                Environment & Machine Profile
+                                {tr('Environment & Machine Profile')}
                             </Link>
                             <Link src="#connection" style={styles.navLink}>
-                                Connection & Controller Status
+                                {tr('Connection & Controller Status')}
                             </Link>
                             <Link src="#config" style={styles.navLink}>
-                                Config
+                                {tr('Config')}
                             </Link>
                             {configReport.map((section) => (
                                 <Link
@@ -845,20 +852,20 @@ function generateSupportFile() {
                                     src={`#${section.id}`}
                                     style={styles.navLink}
                                 >
-                                    {section.label}
+                                    {tr(section.label)}
                                 </Link>
                             ))}
                             <Link src="#firmware" style={styles.navLink}>
-                                Firmware Settings
+                                {tr('Firmware Settings')}
                             </Link>
                             <Link src="#alerts" style={styles.navLink}>
-                                Errors and Alarms
+                                {tr('Errors and Alarms')}
                             </Link>
                             <Link src="#terminal" style={styles.navLink}>
-                                Terminal History
+                                {tr('Terminal History')}
                             </Link>
                             <Link src="#gcode" style={styles.navLink}>
-                                G-Code File Status
+                                {tr('G-Code File Status')}
                             </Link>
                         </View>
                     </View>
@@ -866,14 +873,14 @@ function generateSupportFile() {
                     <View style={styles.grid}>
                         <View style={styles.gridItem}>
                             <Text id="environment" style={styles.subtitle}>
-                                Environment
+                                {tr('Environment')}
                             </Text>
                             <Text style={styles.textBold}>
-                                Operating System:
+                                {tr('Operating System:')}
                             </Text>
                             <Text style={styles.text}>{os}</Text>
 
-                            <Text style={styles.textBold}>Homing:</Text>
+                            <Text style={styles.textBold}>{tr('Homing:')}</Text>
                             <Text
                                 style={[
                                     styles.text,
@@ -889,7 +896,7 @@ function generateSupportFile() {
                                     : 'Not Connected'}
                             </Text>
 
-                            <Text style={styles.textBold}>Soft Limits:</Text>
+                            <Text style={styles.textBold}>{tr('Soft Limits:')}</Text>
                             <Text
                                 style={[
                                     styles.text,
@@ -905,7 +912,7 @@ function generateSupportFile() {
                                     : 'Not Connected'}
                             </Text>
 
-                            <Text style={styles.textBold}>Home Location:</Text>
+                            <Text style={styles.textBold}>{tr('Home Location:')}</Text>
                             <Text
                                 style={[
                                     styles.text,
@@ -917,7 +924,7 @@ function generateSupportFile() {
                                     : 'Not Connected'}
                             </Text>
 
-                            <Text style={styles.textBold}>Report Inches:</Text>
+                            <Text style={styles.textBold}>{tr('Report Inches:')}</Text>
                             <Text
                                 style={[
                                     styles.text,
@@ -933,7 +940,7 @@ function generateSupportFile() {
                                     : 'Not Connected'}
                             </Text>
 
-                            <Text style={styles.textBold}>Stepper Motors:</Text>
+                            <Text style={styles.textBold}>{tr('Stepper Motors:')}</Text>
                             <Text
                                 style={[
                                     styles.text,
@@ -954,41 +961,41 @@ function generateSupportFile() {
 
                         <View style={styles.gridItemLast}>
                             <Text id="machine-profile" style={styles.subtitle}>
-                                Machine Profile
+                                {tr('Machine Profile')}
                             </Text>
                             {machineProfile ? (
                                 <>
-                                    <Text style={styles.textBold}>ID:</Text>
+                                    <Text style={styles.textBold}>{tr('ID:')}</Text>
                                     <Text style={styles.text}>
                                         {machineProfile.id}
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Company:
+                                        {tr('Company:')}
                                     </Text>
                                     <Text style={styles.text}>
                                         {machineProfile.company}
                                     </Text>
 
-                                    <Text style={styles.textBold}>Name:</Text>
+                                    <Text style={styles.textBold}>{tr('Name:')}</Text>
                                     <Text style={styles.text}>
                                         {machineProfile.name}
                                     </Text>
 
-                                    <Text style={styles.textBold}>Type:</Text>
+                                    <Text style={styles.textBold}>{tr('Type:')}</Text>
                                     <Text style={styles.text}>
                                         {machineProfile.type}
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Version:
+                                        {tr('Version:')}
                                     </Text>
                                     <Text style={styles.text}>
                                         {machineProfile.version}
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Work Area:
+                                        {tr('Work Area:')}
                                     </Text>
                                     <Text style={styles.textSmall}>
                                         X:{' '}
@@ -1015,7 +1022,7 @@ function generateSupportFile() {
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Spindle/Laser:
+                                        {tr('Spindle/Laser:')}
                                     </Text>
                                     <Text
                                         style={[
@@ -1037,7 +1044,7 @@ function generateSupportFile() {
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Laser Mode:
+                                        {tr('Laser Mode:')}
                                     </Text>
                                     <Text
                                         style={[
@@ -1052,7 +1059,7 @@ function generateSupportFile() {
                                 </>
                             ) : (
                                 <Text style={styles.text}>
-                                    No machine profile loaded
+                                    {tr('No machine profile loaded')}
                                 </Text>
                             )}
                         </View>
@@ -1061,19 +1068,19 @@ function generateSupportFile() {
                     <View style={styles.grid}>
                         <View style={styles.gridItem}>
                             <Text id="connection" style={styles.subtitle}>
-                                Connection
+                                {tr('Connection')}
                             </Text>
                             {connection ? (
                                 <>
                                     <Text style={styles.textBold}>
-                                        Connected Port:
+                                        {tr('Connected Port:')}
                                     </Text>
                                     <Text style={styles.text}>
                                         {connection.port || 'Not connected'}
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Baudrate:
+                                        {tr('Baudrate:')}
                                     </Text>
                                     <Text style={styles.text}>
                                         {connection.baudrate || 'N/A'}
@@ -1082,7 +1089,7 @@ function generateSupportFile() {
                                     {connection.port && (
                                         <>
                                             <Text style={styles.textBold}>
-                                                Manufacturer:
+                                                {tr('Manufacturer:')}
                                             </Text>
                                             <Text style={styles.text}>
                                                 {connectedPort?.manufacturer ||
@@ -1090,7 +1097,7 @@ function generateSupportFile() {
                                             </Text>
 
                                             <Text style={styles.textBold}>
-                                                In Use:
+                                                {tr('In Use:')}
                                             </Text>
                                             <Text
                                                 style={[
@@ -1108,7 +1115,7 @@ function generateSupportFile() {
                                     )}
 
                                     <Text style={styles.textBold}>
-                                        Available Ports:
+                                        {tr('Available Ports:')}
                                     </Text>
                                     <Text style={styles.text}>
                                         {connection.ports.length > 0
@@ -1126,7 +1133,7 @@ function generateSupportFile() {
                                             0 && (
                                             <>
                                                 <Text style={styles.textBold}>
-                                                    Unrecognized Ports:
+                                                    {tr('Unrecognized Ports:')}
                                                 </Text>
                                                 {connection.unrecognizedPorts.map(
                                                     (port, index) => (
@@ -1143,7 +1150,7 @@ function generateSupportFile() {
                                 </>
                             ) : (
                                 <Text style={styles.text}>
-                                    No connection information available
+                                    {tr('No connection information available')}
                                 </Text>
                             )}
                         </View>
@@ -1153,30 +1160,30 @@ function generateSupportFile() {
                                 id="controller-status"
                                 style={styles.subtitle}
                             >
-                                Controller Status
+                                {tr('Controller Status')}
                             </Text>
                             {isConnected ? (
                                 <>
-                                    <Text style={styles.textBold}>Type:</Text>
+                                    <Text style={styles.textBold}>{tr('Type:')}</Text>
                                     <Text style={styles.text}>
                                         {grblInfo.type || 'Unknown'}
                                     </Text>
 
-                                    <Text style={styles.textBold}>Board:</Text>
+                                    <Text style={styles.textBold}>{tr('Board:')}</Text>
                                     <Text style={styles.text}>
                                         {grblInfo.settings.info?.BOARD ||
                                             'Unknown'}
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Firmware:
+                                        {tr('Firmware:')}
                                     </Text>
                                     <Text style={styles.text}>
                                         {firmwareVersion}
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Workflow State:
+                                        {tr('Workflow State:')}
                                     </Text>
                                     <Text
                                         style={[
@@ -1190,7 +1197,7 @@ function generateSupportFile() {
                                     </Text>
 
                                     <Text style={styles.textBold}>
-                                        Homing Status:
+                                        {tr('Homing Status:')}
                                     </Text>
                                     <Text
                                         style={[
@@ -1209,14 +1216,14 @@ function generateSupportFile() {
                                 <Text
                                     style={[styles.text, styles.statusDisabled]}
                                 >
-                                    Not Connected
+                                    {tr('Not Connected')}
                                 </Text>
                             )}
 
                             {isConnected && !isEmpty(grblInfo.mpos) && (
                                 <>
                                     <Text style={styles.textBold}>
-                                        Machine Position:
+                                        {tr('Machine Position:')}
                                     </Text>
                                     <Text style={styles.textSmall}>
                                         X: {grblInfo.mpos.x}mm{'\n'}
@@ -1235,7 +1242,7 @@ function generateSupportFile() {
                             {isConnected && !isEmpty(grblInfo.wpos) && (
                                 <>
                                     <Text style={styles.textBold}>
-                                        Work Position:
+                                        {tr('Work Position:')}
                                     </Text>
                                     <Text style={styles.textSmall}>
                                         X: {grblInfo.wpos.x}mm{'\n'}
@@ -1260,7 +1267,7 @@ function generateSupportFile() {
 
                     <View style={styles.section} break>
                         <Text id="firmware" style={styles.subtitle}>
-                            Firmware Settings
+                            {tr('Firmware Settings')}
                         </Text>
                         {isConnected ? (
                             <View style={styles.table}>
@@ -1268,17 +1275,17 @@ function generateSupportFile() {
                                 <View style={styles.tableHeader}>
                                     <View style={styles.tableCol}>
                                         <Text style={styles.tableCellHeader}>
-                                            Setting
+                                            {tr('Setting')}
                                         </Text>
                                     </View>
                                     <View style={styles.tableCol}>
                                         <Text style={styles.tableCellHeader}>
-                                            Current Value
+                                            {tr('Current Value')}
                                         </Text>
                                     </View>
                                     <View style={styles.tableColLast}>
                                         <Text style={styles.tableCellHeader}>
-                                            Default Value
+                                            {tr('Default Value')}
                                         </Text>
                                     </View>
                                 </View>
@@ -1292,19 +1299,21 @@ function generateSupportFile() {
                             </View>
                         ) : (
                             <Text style={[styles.text, styles.statusDisabled]}>
-                                Not Connected
+                                {tr('Not Connected')}
                             </Text>
                         )}
                     </View>
                     <View style={styles.section} break>
                         <Text id="alerts" style={styles.subtitle}>
-                            Errors and Alarms
+                            {tr('Errors and Alarms')}
                         </Text>
 
                         <View style={styles.grid}>
                             <View style={styles.gridItem}>
                                 <Text style={styles.textBold}>
-                                    All Alarms ({alarms.length})
+                                    {trf('All Alarms ({p0})', {
+                                        p0: alarms.length,
+                                    })}
                                 </Text>
                                 {alarms.length > 0 ? (
                                     <View style={styles.container}>
@@ -1334,14 +1343,16 @@ function generateSupportFile() {
                                     </View>
                                 ) : (
                                     <Text style={styles.text}>
-                                        No alarms recorded
+                                        {tr('No alarms recorded')}
                                     </Text>
                                 )}
                             </View>
 
                             <View style={styles.gridItemLast}>
                                 <Text style={styles.textBold}>
-                                    All Errors ({errors.length})
+                                    {trf('All Errors ({p0})', {
+                                        p0: errors.length,
+                                    })}
                                 </Text>
                                 {errors.length > 0 ? (
                                     <View style={styles.container}>
@@ -1371,7 +1382,7 @@ function generateSupportFile() {
                                     </View>
                                 ) : (
                                     <Text style={styles.text}>
-                                        No errors recorded
+                                        {tr('No errors recorded')}
                                     </Text>
                                 )}
                             </View>
@@ -1380,7 +1391,7 @@ function generateSupportFile() {
 
                     <View style={styles.section}>
                         <Text id="terminal" style={styles.subtitle}>
-                            Terminal History
+                            {tr('Terminal History')}
                         </Text>
                         {isConnected ? (
                             <View style={styles.codeBlock}>
@@ -1392,35 +1403,37 @@ function generateSupportFile() {
                             </View>
                         ) : (
                             <Text style={[styles.text, styles.statusDisabled]}>
-                                Not Connected
+                                {tr('Not Connected')}
                             </Text>
                         )}
                     </View>
 
                     <View style={styles.section}>
                         <Text id="gcode" style={styles.subtitle}>
-                            G-Code File Status
+                            {tr('G-Code File Status')}
                         </Text>
                         {fileInfo.fileLoaded && grblInfo.sender.status ? (
                             <View>
                                 <Text style={styles.textBold}>
-                                    File Information
+                                    {tr('File Information')}
                                 </Text>
                                 <Text style={styles.text}>
-                                    Name: {grblInfo.sender.status.name}
+                                    {tr('Name:')} {grblInfo.sender.status.name}
                                 </Text>
                                 <Text style={styles.text}>
-                                    Total Lines: {grblInfo.sender.status.total}
+                                    {tr('Total Lines:')}{' '}
+                                    {grblInfo.sender.status.total}
                                 </Text>
                                 <Text style={styles.text}>
-                                    Lines Sent: {grblInfo.sender.status.sent}
+                                    {tr('Lines Sent:')}{' '}
+                                    {grblInfo.sender.status.sent}
                                 </Text>
                                 <Text style={styles.text}>
-                                    Remaining:{' '}
+                                    {tr('Remaining:')}{' '}
                                     {grblInfo.sender.status.remainingTime}
                                 </Text>
                                 <Text style={styles.text}>
-                                    Progress:{' '}
+                                    {tr('Progress:')}{' '}
                                     <Text
                                         style={[
                                             Math.round(
@@ -1438,12 +1451,12 @@ function generateSupportFile() {
                                                 grblInfo.sender.status.total) *
                                                 100,
                                         )}
-                                        % Complete
+                                        {tr('% Complete')}
                                     </Text>
                                 </Text>
 
                                 <Text style={styles.textBold}>
-                                    Full G-Code Content
+                                    {tr('Full G-Code Content')}
                                 </Text>
                                 <View
                                     id="g-code-file-content"
@@ -1460,10 +1473,7 @@ function generateSupportFile() {
                                 </View>
                             </View>
                         ) : (
-                            <Text style={styles.text}>
-                                No G-code file loaded or no sender status
-                                available
-                            </Text>
+                            <Text style={styles.text}>{tr('No G-code file loaded or no sender status available')}</Text>
                         )}
                     </View>
                 </Page>
@@ -1478,14 +1488,14 @@ function generateSupportFile() {
 
         setTimeout(async () => {
             setIsGenerating(true);
-            setProgress('Preparing...');
+            setProgress(tr('Preparing...'));
 
             const delay = (ms = 100) =>
                 new Promise((resolve) => setTimeout(resolve, ms));
 
             try {
                 // Step 1: Generate PDF
-                setProgress('Generating PDF...');
+                setProgress(tr('Generating PDF...'));
                 await delay(100); // Allow UI to update
                 try {
                     diagnosticEvents = (await getEvents()) || {};
@@ -1513,7 +1523,7 @@ function generateSupportFile() {
                 const blob = await pdf(<SupportFile />).toBlob();
 
                 // Step 2: Prepare file data
-                setProgress('Collecting system data...');
+                setProgress(tr('Collecting system data...'));
                 await delay(100);
                 const date = new Date();
                 const currentDate = date
@@ -1524,7 +1534,7 @@ function generateSupportFile() {
                     .replaceAll(':', '-');
 
                 // Step 3: Create EEPROM file
-                setProgress('Exporting EEPROM settings...');
+                setProgress(tr('Exporting EEPROM settings...'));
                 await delay(100);
                 const eepromSettings = getEEPROMValues();
                 const output = JSON.stringify(eepromSettings, null, 1);
@@ -1534,12 +1544,12 @@ function generateSupportFile() {
                 const eepromFileName = `gSender-firmware-settings-${currentDate}-${currentTime}.json`;
 
                 // Step 4: Get sender settings
-                setProgress('Exporting application settings...');
+                setProgress(tr('Exporting application settings...'));
                 await delay(100);
                 const senderSettings = await exportSenderSettings();
 
                 // Step 5: Create ZIP
-                setProgress('Creating ZIP archive...');
+                setProgress(tr('Creating ZIP archive...'));
                 await delay(100);
                 const zip = new JSZip();
                 const diagnosticPDFLabel = `diagnostics_${currentDate}_${currentTime}.pdf`;
@@ -1568,7 +1578,7 @@ function generateSupportFile() {
                 );
 
                 // Step 6: Generate and download
-                setProgress('Finalizing download...');
+                setProgress(tr('Finalizing download...'));
                 await delay(100);
                 const content = await zip.generateAsync({ type: 'blob' });
 
@@ -1578,10 +1588,10 @@ function generateSupportFile() {
                 );
 
                 setProgress('');
-                toast.success('Diagnostic file downloaded successfully!');
+                toast.success(tr('Diagnostic file downloaded successfully!'));
             } catch (error) {
                 console.error('Error generating diagnostic file:', error);
-                toast.error('Failed to generate diagnostic file');
+                toast.error(tr('Failed to generate diagnostic file'));
             } finally {
                 setIsGenerating(false);
                 setProgress('');
@@ -1599,7 +1609,7 @@ function generateSupportFile() {
             text={
                 isGenerating
                     ? progress || 'Generating...'
-                    : 'Download Diagnostic File'
+                    : tr('Download Diagnostic File')
             }
             disabled={isGenerating}
         />

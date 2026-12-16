@@ -24,6 +24,7 @@ import get from 'lodash/get';
 import cn from 'classnames';
 import { FlashingProgress } from 'app/features/Config/components/FlashingProgress.tsx';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
+import { tr } from 'app/i18n';
 
 interface flashDialogProps {
     show: boolean;
@@ -63,7 +64,7 @@ function startFlash({
 }: startFlashOptions) {
     if (!port) {
         toast.error(
-            'No port specified - please connect to the device to determine what is being flashed.',
+            tr('No port specified - please connect to the device to determine what is being flashed.'),
             { position: 'bottom-right' },
         );
     }
@@ -207,12 +208,13 @@ export function FlashDialog({ show, toggleShow }: flashDialogProps) {
         <Dialog open={show} onOpenChange={toggleShow}>
             <DialogContent className="bg-gray-100 w-[650px] min-h-[450px] flex flex-col">
                 <DialogHeader>
-                    <DialogTitle>Flash Firmware</DialogTitle>
+                    <DialogTitle>{tr('Flash Firmware')}</DialogTitle>
                 </DialogHeader>
                 <div className="flex flex-col gap-4">
                     <p className="text-sm text-gray-700 dark:text-white">
-                        This feature exists to flash firmware onto a compatible
-                        SLB or Arduino-based device.
+                        {tr(
+                            'This feature exists to flash firmware onto a compatible SLB or Arduino-based device.',
+                        )}
                     </p>
                     <div
                         className={cn('flex flex-col gap-4', {
@@ -221,7 +223,7 @@ export function FlashDialog({ show, toggleShow }: flashDialogProps) {
                     >
                         <div className="flex flex-col">
                             <h2 className="text-gray-600 text-sm dark:text-white">
-                                Port
+                                {tr('Port')}
                             </h2>
                             <Select
                                 onValueChange={handlePortSelect}
@@ -234,7 +236,7 @@ export function FlashDialog({ show, toggleShow }: flashDialogProps) {
                                     {ports.length > 0 && (
                                         <SelectGroup>
                                             <SelectLabel className="text-gray-500 text-sm">
-                                                Recognized Ports
+                                                {tr('Recognized Ports')}
                                             </SelectLabel>
                                             {ports.map((p) => (
                                                 <SelectItem
@@ -252,7 +254,7 @@ export function FlashDialog({ show, toggleShow }: flashDialogProps) {
                                     {unrecognizedPorts.length > 0 && (
                                         <SelectGroup>
                                             <SelectLabel className="text-gray-500 text-sm">
-                                                Unrecognized Ports
+                                                {tr('Unrecognized Ports')}
                                             </SelectLabel>
                                             {unrecognizedPorts.map((p) => (
                                                 <SelectItem
@@ -269,14 +271,14 @@ export function FlashDialog({ show, toggleShow }: flashDialogProps) {
                         </div>
                         <div className="flex flex-col">
                             <h2 className="text-gray-600 text-sm dark:text-white">
-                                Controller Type
+                                {tr('Controller Type')}
                             </h2>
                             <Select
                                 onValueChange={handleTypeSelect}
                                 value={controllerType}
                             >
                                 <SelectTrigger className="bg-white bg-opacity-100">
-                                    <SelectValue placeholder="Select board type" />
+                                    <SelectValue placeholder={tr('Select board type')} />
                                 </SelectTrigger>
                                 <SelectContent className="bg-white bg-opacity-100 z-[10000]">
                                     {CONTROLLER_TYPES.map((p) => (
@@ -293,7 +295,7 @@ export function FlashDialog({ show, toggleShow }: flashDialogProps) {
                             })}
                         >
                             <h2 className="text-gray-600 text-sm dark:text-white">
-                                Firmware File
+                                {tr('Firmware File')}
                             </h2>
                             <input
                                 type="file"
@@ -314,21 +316,22 @@ export function FlashDialog({ show, toggleShow }: flashDialogProps) {
                         )}
                     >
                         <p className="text-sm text-gray-600 text-center dark:text-white">
-                            This process will disconnect your machine, and may
-                            take a couple of minutes to complete.
+                            {tr(
+                                'This process will disconnect your machine, and may take a couple of minutes to complete.',
+                            )}
                             <br />
-                            <b>Continue?</b>
+                            <b>{tr('Continue?')}</b>
                         </p>
                         <div className="flex flex-row gap-4 items-center justify-center">
                             <Button onClick={() => toggleShow(false)}>
-                                No
+                                {tr('No')}
                             </Button>
                             <Button
                                 variant="primary"
                                 disabled={!canClickFlash()}
                                 onClick={flashPort}
                             >
-                                Yes
+                                {tr('Yes')}
                             </Button>
                         </div>
                     </div>
@@ -354,7 +357,7 @@ export function FlashDialog({ show, toggleShow }: flashDialogProps) {
                             variant="primary"
                             onClick={() => toggleShow(false)}
                         >
-                            Close
+                            {tr('Close')}
                         </Button>
                     </div>
                 </div>

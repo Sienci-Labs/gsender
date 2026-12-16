@@ -7,6 +7,7 @@ import store from 'app/store';
 import { FaArrowAltCircleRight } from 'react-icons/fa';
 import cn from 'classnames';
 import { JSX } from 'react';
+import { tr } from 'app/i18n';
 
 export interface PortListingsProps {
     ports: Port[];
@@ -84,7 +85,7 @@ export function PortListings(props: PortListingsProps): JSX.Element {
         <div className="w-full bg-white dark:bg-dark divide-y divide-dotted divide-blue-300">
             {props.ports.length === 0 && (
                 <p className="font-normal flex items-center justify-center p-2 mt-2">
-                    No USB devices found
+                    {tr('No USB devices found')}
                 </p>
             )}
             {props.ports.map((port) => (
@@ -118,7 +119,7 @@ export function PortListings(props: PortListingsProps): JSX.Element {
                         className="text-base text-gray-700 dark:text-gray-300 my-2 flex flex-row justify-between items-center px-2 outline-none"
                         onClick={toggleUnrecognizedPorts}
                     >
-                        <span>Unrecognized Ports</span>
+                        <span>{tr('Unrecognized Ports')}</span>
                         <span
                             className={cn(
                                 'transition-transform duration-300 ease-in-out',

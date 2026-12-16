@@ -28,6 +28,7 @@ import { GRBLHAL } from 'app/constants';
 import { GRBL_ALARMS } from '../../../../server/controllers/Grbl/constants';
 import { GRBL_HAL_ALARMS } from '../../../../server/controllers/Grblhal/constants';
 import { ALARM_CODE } from './definitions';
+import { tr } from 'app/i18n';
 import pubsub from 'pubsub-js';
 
 const getCodeDescription = (code: number | 'Homing' = 1): string => {
@@ -46,15 +47,15 @@ const getCodeDescription = (code: number | 'Homing' = 1): string => {
         alarm = GRBL_ALARMS.find((alarm) => alarm.code === code);
     }
     if (alarm) {
-        return alarm.description;
+        return tr(alarm.description);
     }
-    return 'No matching description found';
+    return tr('No matching description found');
 };
 
 const AlarmDescriptionIcon = ({ code = 1 }: { code: ALARM_CODE }) => {
     const sendAlarmDescription = () => {
         pubsub.publish('helper:info', {
-            title: 'Alarm Code ' + code,
+            title: tr('Alarm Code') + ' ' + code,
             description: getCodeDescription(code),
         });
     };

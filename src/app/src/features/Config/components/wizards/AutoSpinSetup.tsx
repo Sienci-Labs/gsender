@@ -6,14 +6,16 @@ import autoSpinIcon from '../../assets/images/autospin.svg';
 import delay from 'lodash/delay';
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib.ts';
 import { GRBLHAL } from 'app/constants';
+import { tr } from 'app/i18n';
 
 function longmillAutospinSetup() {
     delay(() => {
         Confirm({
-            title: 'Restart your Controller',
-            content:
+            title: tr('Restart your Controller'),
+            content: tr(
                 'Please manually restart your CNC controller (power cycle) and reconnect to gSender for these settings to take effect.',
-            confirmLabel: 'OK',
+            ),
+            confirmLabel: tr('OK'),
             hideClose: true,
         });
     }, 500);
@@ -76,10 +78,11 @@ function autospinSetup(firmwareType: string = null) {
 
     delay(() => {
         Confirm({
-            title: 'Restart your Controller',
-            content:
+            title: tr('Restart your Controller'),
+            content: tr(
                 'Please manually restart your CNC controller (power cycle) and reconnect to gSender for these settings to take effect.',
-            confirmLabel: 'OK',
+            ),
+            confirmLabel: tr('OK'),
             hideClose: true,
         });
     }, 500);
@@ -89,7 +92,7 @@ function AutoSpinIcon() {
     return (
         <img
             src={autoSpinIcon}
-            alt="AutoSpin Icon"
+            alt={tr('AutoSpin Icon')}
             className="h-7 w-7 text-blue-500 fill-blue-500"
         />
     );
@@ -111,7 +114,7 @@ export function AutoSpinSetup() {
                 disabled={!connected}
             >
                 <AutoSpinIcon />
-                Setup AutoSpin
+                {tr('Setup AutoSpin')}
             </Button>
         </div>
     );

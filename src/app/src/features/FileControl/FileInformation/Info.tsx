@@ -1,7 +1,10 @@
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
+import { useTranslation } from 'app/i18n/useTranslation';
+import { tr } from 'app/i18n';
 
 const Info = () => {
+    const { t } = useTranslation();
     const { toolSet, movementSet, spindleSet, estimatedTime, fileModal } =
         useTypedSelector((state) => state.file);
     const { units } = useWorkspaceState();
@@ -71,29 +74,29 @@ const Info = () => {
     return (
         <div className="text-gray-900 dark:text-gray-300">
             <div className="flex gap-1">
-                <span className="font-bold">Estimated Time</span>
+                <span className="font-bold">{tr('Estimated Time')}</span>
                 <span>{formattedEstimatedTime}</span>
             </div>
 
             <div className="flex gap-1">
-                <span className="font-bold">Feed</span>
+                <span className="font-bold">{t('Feed')}</span>
                 <span>{formattedFeedrate}</span>
             </div>
 
             <div className="flex gap-1">
-                <span className="font-bold">Speed</span>
+                <span className="font-bold">{tr('Speed')}</span>
                 <span>
                     {spindleSetFormatted.length === 0
-                        ? 'None'
+                        ? tr('None')
                         : `${spindleMin}-${spindleMax} RPM`}
                 </span>
             </div>
 
             <div className="flex gap-1">
-                <span className="font-bold">Tools</span>
+                <span className="font-bold">{tr('Tools')}</span>
                 <span>
                     {toolSetFormatted.length === 0
-                        ? 'None'
+                        ? tr('None')
                         : `${toolSetFormatted.length} (${toolSetFormatted.toString()})`}
                 </span>
             </div>

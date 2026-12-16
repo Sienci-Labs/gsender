@@ -1,4 +1,5 @@
 import { TiWarning } from 'react-icons/ti';
+import { tr } from 'app/i18n';
 
 export function MenuWarning() {
     return (
@@ -10,10 +11,10 @@ export function MenuWarning() {
                 <span>
                     <TiWarning />
                 </span>
-                Disconnected
+                {tr('Disconnected')}
             </p>
             <p className="text-sm text-center">
-                Some settings may not appear unless connected to a machine.
+                {tr('Some settings may not appear unless connected to a machine.')}
             </p>
         </div>
     );

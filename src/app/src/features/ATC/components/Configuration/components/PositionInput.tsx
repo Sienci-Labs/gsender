@@ -11,6 +11,7 @@ import mapValues from 'lodash/mapValues';
 import cn from 'classnames';
 import { AlertCircle } from 'lucide-react';
 
+import { tr, trf } from 'app/i18n';
 interface PositionInputProps {
     label: string;
     position: Position;
@@ -34,7 +35,7 @@ export const PositionInput: React.FC<PositionInputProps> = ({
     disabled = false,
     disableZ = false,
     hideZ = false,
-    actionLabel = 'Set Position',
+    actionLabel = tr('Set Position'),
     secondaryActionLabel,
     onSecondaryAction,
     secondaryActionDisabled = false,
@@ -51,9 +52,9 @@ export const PositionInput: React.FC<PositionInputProps> = ({
             position.y === 0 ||
             (validateZ && position.z === 0));
     const validationText = validateZ
-        ? 'X, Y, and Z should not be 0.'
-        : 'X and Y should not be 0.';
-    const validationMessage = `${validationText} Verify the offsets are correct.`;
+        ? tr('X, Y, and Z should not be 0.')
+        : tr('X and Y should not be 0.');
+    const validationMessage = trf('{p0} Verify the offsets are correct.', { p0: validationText });
 
     const handleAxisChange = (axis: keyof Position, value: string) => {
         if (disabled) return;
@@ -172,7 +173,7 @@ export const PositionInput: React.FC<PositionInputProps> = ({
                             disabled={disabled}
                         >
                             <FiTarget className="h-4 w-4" />
-                            {actionLabel}
+                            {tr(actionLabel)}
                         </Button>
                         {hasSecondaryAction && (
                             <Button

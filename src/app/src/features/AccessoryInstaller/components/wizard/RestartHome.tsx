@@ -1,7 +1,8 @@
+import { tr } from 'app/i18n';
 export function RestartHome() {
     return (
         <div>
-            <p>Restart Home</p>
+            <p>{tr('Restart Home')}</p>
         </div>
     );
 }

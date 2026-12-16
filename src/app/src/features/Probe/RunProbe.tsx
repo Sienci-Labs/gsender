@@ -41,6 +41,7 @@ import { PROBING_CATEGORY } from 'app/constants';
 import useKeybinding from 'app/lib/useKeybinding';
 import useShuttleEvents from 'app/hooks/useShuttleEvents';
 import { TOUCHPLATE_TYPE_3D } from 'app/lib/constants';
+import { tr } from 'app/i18n';
 
 interface RunProbeProps {
     state: State;
@@ -81,7 +82,7 @@ const RunProbe = ({ actions, state }: RunProbeProps) => {
 
     const shuttleControlEvents = {
         START_PROBE: {
-            title: 'Begin probing',
+            title: tr('Begin probing'),
             keys: '',
             cmd: 'START_PROBE',
             preventDefault: false,
@@ -95,7 +96,7 @@ const RunProbe = ({ actions, state }: RunProbeProps) => {
             },
         },
         CONFIRM_PROBE: {
-            title: 'Confirm probe popup',
+            title: tr('Confirm probe popup'),
             keys: '',
             cmd: 'CONFIRM_PROBE',
             preventDefault: false,
@@ -106,7 +107,7 @@ const RunProbe = ({ actions, state }: RunProbeProps) => {
                     return;
                 }
 
-                toast.info('Probe Confirmed Manually', {
+                toast.info(tr('Probe Confirmed Manually'), {
                     position: 'bottom-right',
                 });
 
@@ -124,7 +125,7 @@ const RunProbe = ({ actions, state }: RunProbeProps) => {
         const probeCommands = actionsRef.current.generateProbeCommands();
 
         actionsRef.current.runProbeCommands(probeCommands);
-        toast.info('Initiated probing cycle', { position: 'bottom-right' });
+        toast.info(tr('Initiated probing cycle'), { position: 'bottom-right' });
         actionsRef.current.onOpenChange(false);
     }, []);
 
@@ -145,7 +146,7 @@ const RunProbe = ({ actions, state }: RunProbeProps) => {
         'Top Right',
         'Bottom Right',
     ];
-    const directionLabel = directionLabels[direction] || 'Unknown';
+    const directionLabel = directionLabels[direction] || tr('Unknown');
     const showDirectionWarning = direction !== 0;
     const is3DProbe = touchplateType === TOUCHPLATE_TYPE_3D;
 
@@ -162,7 +163,7 @@ const RunProbe = ({ actions, state }: RunProbeProps) => {
                 )}
             >
                 <DialogHeader className="text-robin-700 flex items-start justify-center">
-                    <DialogTitle>{`Probe - ${probeCommand.id}`}</DialogTitle>
+                    <DialogTitle>{`${tr('Probe')} - ${probeCommand.id}`}</DialogTitle>
                 </DialogHeader>
 
                 <div className="grid grid-cols-[1.5fr_1fr] gap-2 w-[600px] min-h-[200px]">
@@ -189,32 +190,25 @@ const RunProbe = ({ actions, state }: RunProbeProps) => {
                                 >
                                     <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z" />
                                 </svg>
-                                <span className="sr-only">Warning</span>
+                                <span className="sr-only">{tr('Warning')}</span>
                                 <div>
                                     <span className="font-medium">
-                                        Warning - Probing {directionLabel}{' '}
-                                        corner
+                                        {tr('Warning')} - {tr('Probing')}{' '}
+                                        {tr(directionLabel)} {tr('corner')}
                                     </span>
                                     <div>
-                                        Verify this is correct before starting.
+                                        {tr('Verify this is correct before starting.')}
                                     </div>
                                 </div>
                             </div>
-                            <p className="mb-3">
-                                1. Check the tool is positioned correctly
-                                (pictured).
-                            </p>
+                            <p className="mb-3">{tr('1. Check the tool is positioned correctly (pictured).')}</p>
                             <p className="mb-3">
                                 {is3DProbe
-                                    ? '2. Gently push the probe needle to check the circuit is triggered properly (indicated by a green light).'
-                                    : '2. Lift your touch plate to the tool to check the circuit is good (indicated by a green light), then put it back where it was.'}
+                                    ? tr('2. Gently push the probe needle to check the circuit is triggered properly (indicated by a green light).')
+                                    : tr('2. Lift your touch plate to the tool to check the circuit is good (indicated by a green light), then put it back where it was.')}
                             </p>
                             {!is3DProbe && (
-                                <p className="mb-3">
-                                    3. In some cases, holding the touch plate
-                                    still while probing will give a more
-                                    consistent measurement.
-                                </p>
+                                <p className="mb-3">{tr('3. In some cases, holding the touch plate still while probing will give a more consistent measurement.')}</p>
                             )}
                         </div>
                         <Button
@@ -223,8 +217,8 @@ const RunProbe = ({ actions, state }: RunProbeProps) => {
                             onClick={startProbe}
                         >
                             {connectionMade
-                                ? 'Start Probe'
-                                : 'Waiting for probe circuit check...'}
+                                ? tr('Start Probe')
+                                : tr('Waiting for probe circuit check...')}
                         </Button>
                     </div>
                     <div className="flex flex-col sm:m-auto sm:mb-4">

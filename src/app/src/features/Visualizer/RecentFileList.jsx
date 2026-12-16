@@ -26,11 +26,12 @@ import cx from 'classnames';
 import { loadRecentFile } from './ClientRecentFiles';
 import styles from './RecentFileList.styl';
 
+import { trf, tr } from 'app/i18n';
 const RecentFileList = ({ visible, recentFiles, setShowPullout }) => {
     return (
         <div className={cx({ [styles.hidden]: !visible })}>
             <div className={cx(styles.recentFileList)}>
-                <h2>Recent Files</h2>
+                <h2>{tr('Recent Files')}</h2>
                 {recentFiles.map((recentFile) => {
                     const date = new Date(
                         recentFile.timeUploaded,
@@ -44,7 +45,7 @@ const RecentFileList = ({ visible, recentFiles, setShowPullout }) => {
                                 loadRecentFile(recentFile.filePath) &&
                                 setShowPullout(false)
                             }
-                            title={`${recentFile.filePath} - Loaded ${date}`}
+                            title={trf('{path} - Loaded {date}', { path: recentFile.filePath, date })}
                         >
                             <span>{recentFile.fileName}</span>
                         </button>

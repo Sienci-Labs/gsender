@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib';
 
 import MacroItem from './MacroItem';
+import { tr } from 'app/i18n';
 
 type Macro = {
     id: string;
@@ -70,16 +71,16 @@ const SortableMacroItem = ({
 
     const onDeleteClick = () => {
         Confirm({
-            title: 'Delete Macro',
+            title: tr('Delete Macro'),
             content: (
                 <>
-                    <p>Are you sure you want to delete this macro?</p>
+                    <p>{tr('Are you sure you want to delete this macro?')}</p>
                     <p>
                         <strong>{macro.name}</strong>
                     </p>
                 </>
             ),
-            confirmLabel: 'Delete',
+            confirmLabel: tr('Delete'),
             onConfirm: handleDeleteMacro,
         });
     };

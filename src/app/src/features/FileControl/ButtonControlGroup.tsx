@@ -51,8 +51,12 @@ import { useSelector } from 'react-redux';
 import { toast } from 'app/lib/toaster';
 import get from 'lodash/get';
 import { Tooltip } from 'app/components/Tooltip';
+import { useTranslation } from 'app/i18n/useTranslation';
+import { tr } from 'app/i18n';
+import { decodeFileName } from 'app/lib/filename';
 
 const ButtonControlGroup = () => {
+    const { t } = useTranslation();
     const posthog = usePostHog();
     const isIOSDevice =
         /iPad|iPhone|iPod/.test(navigator.platform) ||
@@ -107,7 +111,7 @@ const ButtonControlGroup = () => {
 
     const shuttleControlEvents = {
         LOAD_FILE: {
-            title: 'Load file',
+            title: tr('Load file'),
             keys: ['shift', 'l'].join('+'),
             gamepadKeys: '0',
             keysName: 'A',
@@ -127,7 +131,7 @@ const ButtonControlGroup = () => {
             ),
         },
         UNLOAD_FILE: {
-            title: 'Unload file',
+            title: tr('Unload file'),
             keys: ['shift', 'k'].join('+'),
             gamepadKeys: '1',
             keysName: 'B',
@@ -181,7 +185,17 @@ const ButtonControlGroup = () => {
     };
 
     const handleLoadRecentFile = (filePath: string) => {
-        (window as any).ipcRenderer?.send('load-recent-file', { filePath });
+        const ipc = (window as any).ipcRenderer;
+        if (!ipc) {
+            toast(
+                tr(
+                    'Recent files can only be reopened from the desktop app. Please load the file again.',
+                ),
+                { position: 'bottom-right' },
+            );
+            return;
+        }
+        ipc.send('load-recent-file', { filePath });
     };
 
     const handleFileReload = debounce(() => {
@@ -212,7 +226,7 @@ const ButtonControlGroup = () => {
         controller.command('gcode:unload');
         reduxStore.dispatch(unloadFileInfo());
         pubsub.publish('unload:file');
-        toast('G-code File Closed', { position: 'bottom-right' });
+        toast(tr('G-code File Closed'), { position: 'bottom-right' });
 
         fileInputRef.current.value = '';
     }, 100);
@@ -222,7 +236,7 @@ const ButtonControlGroup = () => {
             <Button
                 onClick={handleClickLoadFile}
                 icon={<FaFolderOpen className="w-5 h-5" />}
-                text="Load File"
+                text={t('Load File')}
                 variant="ghost"
                 disabled={!canClick}
                 className="h-full px-4 rounded-none portrait:text-xl portrait:px-6"
@@ -230,7 +244,7 @@ const ButtonControlGroup = () => {
             <Divider />
             <div className="grid grid-cols-[60px_2px_60px_2px_60px] h-full portrait:grid-cols-[80px_2px_80px_2px_80px]">
                 <DropdownMenu>
-                    <Tooltip content="View Recent Files">
+                    <Tooltip content={t('View Recent Files')}>
                         <DropdownMenuTrigger asChild>
                             <Button
                                 icon={
@@ -239,12 +253,20 @@ const ButtonControlGroup = () => {
                                 variant="ghost"
                                 disabled={!canClick || isCheck}
                                 className="h-full rounded-none"
-                                aria-label="View Recent Files"
+                                aria-label={tr('View Recent Files')}
                             />
                         </DropdownMenuTrigger>
                     </Tooltip>
                     <DropdownMenuContent className="w-56 bg-white">
-                        <DropdownMenuLabel>Recent Files</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t('Recent Files')}</DropdownMenuLabel>
+                        {recentFiles.length === 0 && (
+                            <DropdownMenuItem
+                                disabled
+                                className="text-gray-500 cursor-default"
+                            >
+                                {tr('No recent files')}
+                            </DropdownMenuItem>
+                        )}
                         {recentFiles.map((file) => (
                             <DropdownMenuItem
                                 key={file.filePath}
@@ -256,9 +278,9 @@ const ButtonControlGroup = () => {
                                 <div className="w-full overflow-hidden">
                                     <span
                                         className="block truncate"
-                                        title={file.fileName}
+                                        title={decodeFileName(file.fileName)}
                                     >
-                                        {file.fileName}
+                                        {decodeFileName(file.fileName)}
                                     </span>
                                 </div>
                             </DropdownMenuItem>
@@ -276,29 +298,30 @@ const ButtonControlGroup = () => {
                 <Divider />
 
                 <AlertDialog>
-                    <Tooltip content="Close File">
+                    <Tooltip content={tr('Close File')}>
                         <AlertDialogTrigger asChild>
                             <Button
                                 icon={<MdClose className="w-6 h-6" />}
                                 variant="ghost"
                                 className="h-full rounded-none"
                                 disabled={isRunning || !fileLoaded}
-                                aria-label="Close File"
+                                aria-label={tr('Close File')}
                             />
                         </AlertDialogTrigger>
                     </Tooltip>
                     <AlertDialogContent className="bg-white">
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>{tr('Are you sure?')}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This will close the current file. Any unsaved
-                                changes will be lost.
+                                {tr(
+                                    tr('This will close the current file. Any unsaved changes will be lost.'),
+                                )}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>{tr('Cancel')}</AlertDialogCancel>
                             <AlertDialogAction onClick={handleCloseFile}>
-                                Close File
+                                {tr('Close File')}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>

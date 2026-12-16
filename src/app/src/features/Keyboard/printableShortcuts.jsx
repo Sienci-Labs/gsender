@@ -25,6 +25,7 @@ import React, { useMemo } from 'react';
 
 import store from 'app/store';
 import shuttleEvents from 'app/lib/shuttleEvents';
+import { tr } from 'app/i18n';
 
 const allShuttleControlEvents = shuttleEvents.allShuttleControlEvents;
 
@@ -61,10 +62,10 @@ const PrintableShortcuts = React.forwardRef((_, ref) => {
                     <thead>
                         <tr>
                             <th className="border border-gray-300 p-2 text-left">
-                                <b>Action</b>
+                                <b>{tr('Action')}</b>
                             </th>
                             <th className="border border-gray-300 p-2 text-left">
-                                <b>Shortcut</b>
+                                <b>{tr('Shortcut')}</b>
                             </th>
                         </tr>
                     </thead>

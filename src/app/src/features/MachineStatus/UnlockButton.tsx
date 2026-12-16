@@ -22,6 +22,7 @@
  */
 
 import React, { MouseEventHandler } from 'react';
+import { tr } from 'app/i18n';
 import cx from 'classnames';
 import { FaHome, FaUnlock } from 'react-icons/fa';
 
@@ -45,9 +46,9 @@ const UnlockButton: React.FC<UnlockProps> = ({
             activeState === GRBL_ACTIVE_STATE_ALARM &&
             (alarmCode === 11 || alarmCode === 'Homing')
         ) {
-            return 'Click to Run Homing';
+            return tr('Click to Run Homing');
         }
-        return 'Click to Unlock Machine';
+        return tr('Click to Unlock Machine');
     };
 
     const SymbolComponent =

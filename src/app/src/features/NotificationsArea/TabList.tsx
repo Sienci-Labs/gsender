@@ -6,15 +6,16 @@ import {
 } from 'app/components/shadcn/Tabs';
 
 import NotificationList from './NotificationList';
+import { tr } from 'app/i18n';
 
 const TabList = () => {
     return (
         <Tabs defaultValue="all">
             <TabsList className="grid w-full grid-cols-4 bg-gray-200 dark:bg-gray-800">
-                <TabsTrigger value="all">All</TabsTrigger>
-                <TabsTrigger value="error">Errors</TabsTrigger>
-                <TabsTrigger value="info">Info</TabsTrigger>
-                <TabsTrigger value="success">Success</TabsTrigger>
+                <TabsTrigger value="all">{tr('All')}</TabsTrigger>
+                <TabsTrigger value="error">{tr('Errors')}</TabsTrigger>
+                <TabsTrigger value="info">{tr('Info')}</TabsTrigger>
+                <TabsTrigger value="success">{tr('Success')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="all">

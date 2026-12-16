@@ -16,6 +16,7 @@ import store from 'app/store';
 import { generateAllMacros } from 'app/features/ATC/components/Configuration/utils/ConfigUtils.ts';
 import delay from '../../../../../../../server/lib/delay';
 
+import { tr } from 'app/i18n';
 export const defaultPosition: Position = {
     x: 0,
     y: 0,
@@ -214,7 +215,7 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({ children }) => {
     const applyConfig = async () => {
         setIsApplying(true);
         setProgress(0);
-        setStatus({ type: 'idle', message: 'Applying configuration...' });
+        setStatus({ type: 'idle', message: tr('Applying configuration...') });
 
         const content = generateAllMacros(config, true);
 
@@ -223,7 +224,7 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({ children }) => {
             controller.removeListener('ymodem:error', handleError);
             setStatus({
                 type: 'success',
-                message: 'Configuration applied successfully!',
+                message: tr('Configuration applied successfully!'),
             });
             setTimeout(() => {
                 setStatus({ type: 'idle', message: '' });

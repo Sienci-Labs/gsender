@@ -1,6 +1,7 @@
 import React from 'react';
 import styles from './index.module.styl';
 import ControlledNumberInput from './ControlledNumberInput';
+import { tr } from 'app/i18n';
 
 const IntegerInput = ({ info, setting, onChange, min, max, disabled }) => {
     const { unit = null } = info;

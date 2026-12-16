@@ -24,6 +24,8 @@ import pubsub from 'pubsub-js';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { convertToImperial } from 'app/lib/units';
 import { usePostHog } from '@posthog/react';
+import { useTranslation } from 'app/i18n/useTranslation';
+import { tr, trf } from 'app/i18n';
 
 type StartFromLineProps = {
     disabled: boolean;
@@ -43,6 +45,7 @@ const StartFromLine = ({
     lastLine,
     atcValidator,
 }: StartFromLineProps) => {
+    const { t } = useTranslation();
     const posthog = usePostHog();
     const zMax = useTypedSelector((state) => state.file.bbox.max.z);
     const { units, safeRetractHeight } = useWorkspaceState();
@@ -100,7 +103,7 @@ const StartFromLine = ({
         reduxStore.dispatch(
             updateJobOverrides({ isChecked: true, toggleStatus: 'overrides' }),
         );
-        toast.info('Running Start From Specific Line Command', {
+        toast.info(tr('Running Start From Specific Line Command'), {
             position: 'bottom-right',
         });
 
@@ -137,7 +140,7 @@ const StartFromLine = ({
                     setState((prev) => ({ ...prev, showModal: true }));
                 }}
             >
-                <MdFormatListNumbered className="text-2xl mr-1" /> Start From
+                <MdFormatListNumbered className="text-2xl mr-1" /> {t('Start From')}
             </ShadButton>
             <Dialog
                 open={state.showModal}
@@ -149,27 +152,20 @@ const StartFromLine = ({
                     <DialogHeader>
                         <DialogTitle>
                             {state.needsRecovery
-                                ? 'Recovery: Start From Line'
-                                : 'Start From Line'}
+                                ? tr('Recovery: Start From Line')
+                                : tr('Start From Line')}
                         </DialogTitle>
                     </DialogHeader>
                     <div className="">
                         <div className="mb-4">
-                            <p className="mb-2">
-                                Recover a job after power loss, mechanical
-                                malfunction, disconnection, or other failure.
-                            </p>
-                            <p className="mb-0 text-black dark:text-white">
-                                Your job of <b>{lineTotal}</b> lines was last
-                                stopped around line: <b>{lastLine}</b>.
+                            <p className="mb-2">{tr('Recover a job after power loss, mechanical malfunction, disconnection, or other failure.')}</p>
+                            <p className="mb-0 text-black dark:text-white">{tr('Your job of')}<b>{lineTotal}</b>{tr('lines was last stopped around line:')}<b>{lastLine}</b>.
                             </p>
                             {state.value > 0 && (
-                                <p>
-                                    For best success, we usually recommend
-                                    resuming about <strong>10 lines</strong>{' '}
-                                    earlier:{' '}
+                                <p>{tr('For best success, we usually recommend resuming about')}<strong>{tr('10 lines')}</strong>{' '}
+                                    {tr('earlier:')}{' '}
                                     <strong>
-                                        line{' '}
+                                        {tr('line')}{' '}
                                         {lastLine - 10 >= 0 ? lastLine - 10 : 0}
                                     </strong>
                                 </p>
@@ -178,7 +174,7 @@ const StartFromLine = ({
                         <div className="mb-4">
                             <div className="grid grid-cols-4 gap-2 items-center">
                                 <label htmlFor="resumeJobLine">
-                                    Resume job at line:
+                                    {tr('Resume job at line:')}
                                 </label>
                                 <ControlledInput
                                     id="resumeJobLine"
@@ -209,11 +205,11 @@ const StartFromLine = ({
                                     wont fire onBlur when you click off of it
                                 */}
                                 <Tooltip
-                                    content={`Default Value: ${state.defaultSafeHeight}`}
+                                    content={trf('Default Value: {p0}', { p0: state.defaultSafeHeight })}
                                 >
                                     <>
                                         <label htmlFor="safeHeight">
-                                            With Safe Height:
+                                            {tr('With Safe Height:')}
                                         </label>
                                         <ControlledInput
                                             id="safeHeight"
@@ -231,17 +227,11 @@ const StartFromLine = ({
                                         />
                                     </>
                                 </Tooltip>
-                                <span className="text-sm col-span-2">
-                                    (amount above the max height of the file)
-                                </span>
+                                <span className="text-sm col-span-2">{tr('(amount above the max height of the file)')}</span>
                             </div>
                         </div>
                         <div className="mb-4">
-                            <p className="text-[#E2943B]">
-                                Calculates all your CNC movements, attributes,
-                                and gSender automations to pick up right where
-                                you left off.
-                            </p>
+                            <p className="text-[#E2943B]">{tr('Calculates all your CNC movements, attributes, and gSender automations to pick up right where you left off.')}</p>
                         </div>
                         <div className="flex justify-center">
                             <Button
@@ -251,7 +241,7 @@ const StartFromLine = ({
                                 className="flex flex-row p-3 items-center gap-2 portrait:px-6 portrait:text-xl"
                             >
                                 <FaPlay className="ml-2" />
-                                <span>Start from Line</span>
+                                <span>{tr('Start from Line')}</span>
                             </Button>
                         </div>
                     </div>

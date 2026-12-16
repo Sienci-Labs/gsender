@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
 import { HashRouter } from 'react-router';
 
@@ -13,8 +13,20 @@ import { ReactRoutes } from './react-routes';
 import { AccessibilitySettingsHandler } from './features/Helper/AccessibilitySettingsHandler';
 import { posthog } from 'posthog-js';
 import isElectron from 'is-electron';
+import { getLanguage, subscribeLanguage, tr } from 'app/i18n';
 
 function App() {
+    // 界面语言变化时强制整棵树重渲染，使使用 tr() 的静态文案也能即时切换
+    const [interfaceLanguage, setInterfaceLanguage] = useState<string>(
+        getLanguage(),
+    );
+
+    useEffect(() => {
+        return subscribeLanguage(() => {
+            setInterfaceLanguage(getLanguage());
+        });
+    }, []);
+
     useEffect(() => {
         const token = store.get('session.token');
         user.signin({ token }).then((result) => {
@@ -58,6 +70,7 @@ function App() {
     return (
         <>
             <ReduxProvider store={reduxStore}>
+                <span data-interface-language={interfaceLanguage} hidden />
                 <AccessibilitySettingsHandler />
                 <Toaster
                     richColors
@@ -65,7 +78,10 @@ function App() {
                     theme="light"
                     visibleToasts={5}
                 />
-                <HashRouter>
+                {/* key 绑定界面语言：语言变化时整棵路由树卸载重建，
+                    保证所有未订阅语言变化（含 useMemo / React.memo 缓存）
+                    的组件都重新求值 tr()，避免按钮继续显示英文原文 */}
+                <HashRouter key={interfaceLanguage}>
                     <ReactRoutes />
                 </HashRouter>
             </ReduxProvider>

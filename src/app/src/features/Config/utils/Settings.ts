@@ -9,6 +9,7 @@ import pubsub from 'pubsub-js';
 import { EEPROM, FilteredEEPROM } from 'app/definitions/firmware';
 import { gSenderSetting, gSenderSettingsValues } from '../assets/SettingsMenu';
 import { State } from 'app/store/definitions';
+import { trf } from 'app/i18n';
 
 export function exportFirmwareSettings(settings: object) {
     const output = JSON.stringify(settings);
@@ -95,7 +96,7 @@ const onImportConfirm = (file: File) => {
             } catch (error) {
                 console.error('Import error:', error);
                 toast.error(
-                    'Failed to import settings. Please check the file format.',
+                    tr('Failed to import settings. Please check the file format.'),
                     {
                         position: 'bottom-right',
                     },
@@ -112,20 +113,20 @@ export function importSettings(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files[0];
 
     Confirm({
-        title: 'Import Settings',
+        title: tr('Import Settings'),
         content:
-            'All your current settings will be replaced. Are you sure you want to import your settings on gSender?',
-        confirmLabel: 'Import Settings',
+            tr('All your current settings will be replaced. Are you sure you want to import your settings on gSender?'),
+        confirmLabel: tr('Import Settings'),
         onConfirm: () => onImportConfirm(file),
     });
 }
 
 export function handleRestoreDefaultClick() {
     Confirm({
-        title: 'Restore Settings',
+        title: tr('Restore Settings'),
         content:
-            'All your current settings will be removed. Are you sure you want to restore default settings on gSender?',
-        confirmLabel: 'Restore Settings',
+            tr('All your current settings will be removed. Are you sure you want to restore default settings on gSender?'),
+        confirmLabel: tr('Restore Settings'),
         onConfirm: restoreDefault,
     });
 }
@@ -171,7 +172,7 @@ export function updateAllSettings(
         );
         changedSettings.push('$$');
         controller.command('gcode', changedSettings);
-        toast.success(`Updated ${eepromNumber} EEPROM values.`, {
+        toast.success(trf('Updated {count} EEPROM values.', { count: eepromNumber }), {
             position: 'bottom-right',
         });
     }
@@ -188,7 +189,7 @@ export function updateAllSettings(
                 settingsToUpdate[k].onApply();
             }
         });
-        toast.success(`Updated ${updateableSettingsNumber} settings.`, {
+        toast.success(trf('Updated {count} settings.', { count: updateableSettingsNumber }), {
             position: 'bottom-right',
         });
     }

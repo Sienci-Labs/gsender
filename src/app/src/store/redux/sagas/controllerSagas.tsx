@@ -29,6 +29,7 @@ import store from 'app/store';
 import { store as reduxStore } from 'app/store/redux';
 import controller from 'app/lib/controller';
 import manualToolChange from 'app/wizards/manualToolchange';
+import { decodeFileName, decodePath } from 'app/lib/filename';
 import semiautoToolChange from 'app/wizards/semiautoToolchange';
 import { determineFixedSensorInstructions } from 'app/lib/toolChangeUtils';
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib';
@@ -45,7 +46,6 @@ import { getVisualizerTheme } from 'app/lib/getVisualizerTheme';
 import {
     RENDER_LOADING,
     RENDER_RENDERED,
-    VISUALIZER_PRIMARY,
     VISUALIZER_SECONDARY,
     GRBL_ACTIVE_STATE_RUN,
     GRBL_ACTIVE_STATE_IDLE,
@@ -75,7 +75,6 @@ import {
 import { listPorts } from '../slices/connection.slice';
 import {
     resetHoming,
-    clearControllerState,
     updateControllerSettings,
     updateControllerState,
     updateFeederStatus,
@@ -126,6 +125,7 @@ import { AlarmsErrors } from 'app/definitions/alarms_errors';
 import { KeepoutToggle } from 'app/features/ATC/components/KeepOut/KeepOutToggle.tsx';
 import get from 'lodash/get';
 import posthog from 'posthog-js';
+import { tr, trf } from 'app/i18n';
 
 export function* initialize(): Generator<any, void, any> {
     let visualizeWorker: typeof VisualizeWorker | null = null;
@@ -200,8 +200,9 @@ export function* initialize(): Generator<any, void, any> {
                         ? jobStats.jobs.length.toString()
                         : '0',
                 type: JOB_TYPES.JOB,
-                file: status.name,
-                path: path,
+                // 文件名统一解码后再落库，避免历史记录里存下 mojibake
+                file: decodeFileName(status.name),
+                path: decodePath(path),
                 totalLines: status.total,
                 port: port,
                 controller: controllerType,
@@ -563,10 +564,6 @@ export function* initialize(): Generator<any, void, any> {
                 ipcRenderer.send('reconnect-main', options);
             }
 
-            // The server sends serialport:open before replaying state to a
-            // joining client, so anything held now is from an earlier session.
-            reduxStore.dispatch(clearControllerState());
-
             reduxStore.dispatch(
                 openConnection({
                     port: options.port,
@@ -582,24 +579,7 @@ export function* initialize(): Generator<any, void, any> {
 
     controller.addListener(
         'serialport:openController',
-        (
-            controllerType: FIRMWARE_TYPES_T,
-            detection?: {
-                type: FIRMWARE_TYPES_T;
-                method: string;
-                verified: boolean;
-            } | null,
-        ) => {
-            // The board never identified itself (silent through the 0x87/?
-            // probes and one soft reset), so this controller type is the
-            // user's fallback setting, not a detection.
-            if (detection && detection.verified === false) {
-                toast.info(
-                    `Controller did not identify its firmware - using fallback firmware: ${controllerType}`,
-                    { position: 'bottom-right' },
-                );
-            }
-
+        (controllerType: FIRMWARE_TYPES_T) => {
             const machineProfile: MachineProfile = store.get(
                 'workspace.machineProfile',
             );
@@ -652,7 +632,6 @@ export function* initialize(): Generator<any, void, any> {
             reduxStore.dispatch(clearSpindles());
             // Reset homing run flag to prevent rapid position without running homing
             reduxStore.dispatch(resetHoming());
-            reduxStore.dispatch(clearControllerState());
             reduxStore.dispatch(closeConnection());
 
             pubsub.publish('machine:disconnected');
@@ -691,10 +670,10 @@ export function* initialize(): Generator<any, void, any> {
                 );
 
                 Confirm({
-                    title: 'Port Disconnected',
+                    title: tr('Port Disconnected'),
                     content,
-                    confirmLabel: 'Resume',
-                    cancelLabel: 'Close',
+                    confirmLabel: tr('Resume'),
+                    cancelLabel: tr('Close'),
                     onConfirm: () => {
                         // TODO: add this back in
                         connectToLastDevice(() => {
@@ -746,13 +725,13 @@ export function* initialize(): Generator<any, void, any> {
                 let title, instructions;
 
                 if (option === 'Standard Re-zero') {
-                    title = 'Standard Re-zero Tool Change';
+                    title = tr('Standard Re-zero Tool Change');
                     instructions = manualToolChange;
                 } else if (option === 'Flexible Re-zero') {
-                    title = 'Flexible Re-zero Tool Change';
+                    title = tr('Flexible Re-zero Tool Change');
                     instructions = semiautoToolChange(count);
                 } else if (option === 'Fixed Tool Sensor') {
-                    title = 'Fixed Tool Sensor Tool Change';
+                    title = tr('Fixed Tool Sensor Tool Change');
                     instructions = await determineFixedSensorInstructions(
                         count,
                         comment,
@@ -784,13 +763,9 @@ export function* initialize(): Generator<any, void, any> {
         const content =
             comment.length > 0 ? (
                 <div>
+                    <p>{tr('A toolchange command (M6) was found - click confirm to verify the tool has been changed and run your post-toolchange code.')}</p>
                     <p>
-                        A toolchange command (M6) was found - click confirm to
-                        verify the tool has been changed and run your
-                        post-toolchange code.
-                    </p>
-                    <p>
-                        Comment: <b>{comment}</b>
+                        {tr('Comment:')} <b>{comment}</b>
                     </p>
                 </div>
             ) : (
@@ -798,9 +773,9 @@ export function* initialize(): Generator<any, void, any> {
             );
 
         Confirm({
-            title: 'Confirm Toolchange',
+            title: tr('Confirm Toolchange'),
             content,
-            confirmLabel: 'Confirm toolchange',
+            confirmLabel: tr('Confirm toolchange'),
             onConfirm: onConfirmhandler,
         });
     });
@@ -843,18 +818,18 @@ export function* initialize(): Generator<any, void, any> {
                     <div>
                         <p>{msg}</p>
                         <p>
-                            Comment: <b>{payload.comment}</b>
+                            {tr('Comment:')} <b>{payload.comment}</b>
                         </p>
                     </div>
                 ) : (
                     msg
                 );
             Confirm({
-                title: `${payload.data} pause detected`,
-                confirmLabel: 'Resume',
+                title: trf('{type} pause detected', { type: payload.data }),
+                confirmLabel: tr('Resume'),
                 content,
 
-                cancelLabel: 'Stop',
+                cancelLabel: tr('Stop'),
                 onConfirm: () => {
                     controller.command('feeder:start');
                 },
@@ -919,23 +894,13 @@ export function* initialize(): Generator<any, void, any> {
         },
     );
 
-    // the worker draws laser and spindle toolpaths differently (isLaser)
-    // so a loaded file has to be parsed again when the mode is toggled
-    pubsub.subscribe('spindle:mode', () => {
-        const fileState = _get(reduxStore.getState(), 'file');
-        const content: string | undefined = fileState.content;
-        const size: number = fileState.size || 0;
-        const name: string = fileState.name || '';
-        if (content) {
-            parseGCode(content, size, name, VISUALIZER_PRIMARY);
-        }
-    });
-
     controller.addListener('workflow:pause', (opts: { data: string }) => {
         const { data } = opts;
 
         toast.info(
-            `'${data}' pause command found in file - press "Resume Job" to continue running.`,
+            trf('{p0} pause command found in file - press "Resume Job" to continue running.', {
+                p0: data,
+            }),
             { position: 'bottom-right' },
         );
     });
@@ -945,14 +910,16 @@ export function* initialize(): Generator<any, void, any> {
         (opts: { comment: string; ignoreEvent: boolean }) => {
             const { comment = '', ignoreEvent = false } = opts;
             const msg =
-                'Hit ‘Close Window‘ if you want to do a tool change, jog, set a new zero, or perform any other operation then hit the standard ‘Resume Job’ button to keep cutting when you’re ready.';
+                tr(
+                    'Hit ‘Close Window‘ if you want to do a tool change, jog, set a new zero, or perform any other operation then hit the standard ‘Resume Job’ button to keep cutting when you’re ready.',
+                );
 
             const content =
                 comment.length > 0 ? (
                     <div>
                         <p>{msg}</p>
                         <p>
-                            Comment: <b>{comment}</b>
+                            {tr('Comment:')} <b>{comment}</b>
                         </p>
                     </div>
                 ) : (
@@ -960,10 +927,10 @@ export function* initialize(): Generator<any, void, any> {
                 );
 
             Confirm({
-                title: 'M0/M1 Pause',
+                title: tr('M0/M1 Pause'),
                 content,
-                confirmLabel: 'Resume Job',
-                cancelLabel: 'Close Window',
+                confirmLabel: tr('Resume Job'),
+                cancelLabel: tr('Close Window'),
                 onConfirm: () => {
                     controller.command('gcode:resume', ignoreEvent);
                 },
@@ -972,7 +939,7 @@ export function* initialize(): Generator<any, void, any> {
     );
 
     controller.addListener('outline:start', () => {
-        toast.success('Running file outline', { position: 'bottom-right' });
+        toast.success(tr('Running file outline'), { position: 'bottom-right' });
     });
 
     controller.addListener('homing:flag', (flag: boolean) => {
@@ -1010,14 +977,17 @@ export function* initialize(): Generator<any, void, any> {
             );
             if (showLineWarnings && error.type === ERROR) {
                 pubsub.publish('helper:info', {
-                    title: 'Invalid Line',
+                    title: tr('Invalid Line'),
                     description: (
                         <div className="flex flex-col gap-2">
                             <p>
-                                The following line caused an{' '}
-                                <b>error {error.code}</b>: <i>'{error.line}'</i>
+                                {tr('The following line caused an')}{' '}
+                                <b>
+                                    {tr('error')} {error.code}
+                                </b>
+                                : <i>'{error.line}'</i>
                             </p>
-                            <p>Press Start to resume the job.</p>
+                            <p>{tr('Press Start to resume the job.')}</p>
                         </div>
                     ),
                 });
@@ -1032,7 +1002,11 @@ export function* initialize(): Generator<any, void, any> {
             ) {
                 updateAlarmsErrors(error);
                 toast.error(
-                    `${error.type === ALARM ? 'Alarm' : 'Error'} ${error.code}: ${error.description}`,
+                    trf('{p0} {p1}: {p2}', {
+                        p0: tr(error.type === ALARM ? 'Alarm' : 'Error'),
+                        p1: error.code,
+                        p2: tr(error.description),
+                    }),
                     { position: 'bottom-right' },
                 );
 
@@ -1073,11 +1047,11 @@ export function* initialize(): Generator<any, void, any> {
 
             if (workspaceMode !== WORKSPACE_MODE.ROTARY) {
                 Confirm({
-                    title: 'Rotary File Loaded',
+                    title: tr('Rotary File Loaded'),
                     content:
                         'G-Code contains A-axis command, please enable Rotary mode if your machine is equipped with a rotary axis unit.',
-                    confirmLabel: 'Enable Rotary Mode',
-                    cancelLabel: 'Close',
+                    confirmLabel: tr('Enable Rotary Mode'),
+                    cancelLabel: tr('Close'),
                     onConfirm: () => {
                         updateWorkspaceMode(WORKSPACE_MODE.ROTARY);
                     },
@@ -1091,7 +1065,7 @@ export function* initialize(): Generator<any, void, any> {
                 content:
                     'G-Code contains 4 simultaneous axis commands which are not supported at this time and cannot be run.',
                 confirmLabel: 'OK',
-                cancelLabel: 'Close',
+                cancelLabel: tr('Close'),
             });
         }
     });
@@ -1164,8 +1138,8 @@ export function* initialize(): Generator<any, void, any> {
                 Confirm({
                     title: payload.message,
                     content: payload.description,
-                    confirmLabel: 'Resume',
-                    cancelLabel: 'Reset',
+                    confirmLabel: tr('Resume'),
+                    cancelLabel: tr('Reset'),
                     onConfirm: () => {
                         controller.command('cyclestart');
                     },
@@ -1178,7 +1152,7 @@ export function* initialize(): Generator<any, void, any> {
                     title: payload.message,
                     content: payload.description,
                     confirmLabel: 'OK',
-                    cancelLabel: 'Reset',
+                    cancelLabel: tr('Reset'),
                     onConfirm: () => {
                         controller.command('cyclestart');
                     },
@@ -1188,7 +1162,7 @@ export function* initialize(): Generator<any, void, any> {
                 Confirm({
                     title: payload.message,
                     content: payload.description,
-                    confirmLabel: 'Reset',
+                    confirmLabel: tr('Reset'),
                     onConfirm: () => {
                         controller.command('reset');
                     },
@@ -1196,10 +1170,10 @@ export function* initialize(): Generator<any, void, any> {
                 });
             } else if ((payload.subtype = '10')) {
                 pubsub.publish('helper:info', {
-                    title: 'Jogging Inside Keepout Area',
+                    title: tr('Jogging Inside Keepout Area'),
                     content: (
                         <div className="flex flex-row gap-4 items-centerx`">
-                            <span>Keepout:</span>
+                            <span>{tr('Keepout:')}</span>
                             <KeepoutToggle />
                         </div>
                     ),
@@ -1208,10 +1182,10 @@ export function* initialize(): Generator<any, void, any> {
                 });
             } else {
                 Confirm({
-                    title: 'ATC requested a dialog.',
-                    content: 'Continue to unhold, Reset to stop action.',
-                    confirmLabel: 'Continue',
-                    cancelLabel: 'Reset',
+                    title: tr('ATC requested a dialog.'),
+                    content: tr('Continue to unhold, Reset to stop action.'),
+                    confirmLabel: tr('Continue'),
+                    cancelLabel: tr('Reset'),
                 });
             }
         },

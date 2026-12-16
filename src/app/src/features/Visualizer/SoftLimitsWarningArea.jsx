@@ -26,6 +26,7 @@ import { connect } from 'react-redux';
 import classnames from 'classnames';
 import get from 'lodash/get';
 import pubsub from 'pubsub-js';
+import { tr } from 'app/i18n';
 
 /**
  * Control Area component displaying Soft Limits Warning
@@ -79,7 +80,7 @@ class ControlArea extends Component {
         return (
             <div>
                 {this.state.showWarning && softLimitsEnabled ? (
-                    <div>Warning: Cut will leave soft limits!</div>
+                    <div>{tr('Warning: Cut will leave soft limits!')}</div>
                 ) : (
                     <div />
                 )}

@@ -18,6 +18,7 @@ import { defaultOptions, gamepadMapping } from 'app/store/gamepad';
 import { AVAILABILITY_TYPES } from './utils';
 import { GamepadContext } from './utils/context';
 import { setCurrentModal, setGamepadProfileList } from './utils/actions';
+import { tr } from 'app/i18n';
 
 const { DEFAULT, AVAILABLE, UNAVAILABLE } = AVAILABILITY_TYPES;
 
@@ -117,7 +118,7 @@ const ProfileModal = () => {
 
         dispatch(setGamepadProfileList(updatedProfiles));
 
-        toast.info('Created New Gamepad Profile', { position: 'bottom-right' });
+        toast.info(tr('Created New Gamepad Profile'), { position: 'bottom-right' });
 
         closeModal();
     };
@@ -127,13 +128,13 @@ const ProfileModal = () => {
             [DEFAULT]: (
                 <div className="flex flex-col items-center gap-2 text-center p-4">
                     <i className="fas fa-info-circle text-blue-500 text-xl" />
-                    <p>Connect your device and press any button on it</p>
+                    <p>{tr('Connect your device and press any button on it')}</p>
                 </div>
             ),
             [AVAILABLE]: (
                 <div className="flex flex-col items-center gap-2 text-center p-4 text-green-600">
                     <i className="fas fa-check-circle text-xl" />
-                    <p className="m-0">Profile Is Available</p>
+                    <p className="m-0">{tr('Profile Is Available')}</p>
                     <small className="text-gray-500">
                         Device ID: {gamepadInfo?.id}
                     </small>
@@ -142,7 +143,7 @@ const ProfileModal = () => {
             [UNAVAILABLE]: (
                 <div className="flex flex-col items-center gap-2 text-center p-4 text-red-600">
                     <i className="fas fa-times-circle text-xl" />
-                    <p className="m-0">Profile Already Exists</p>
+                    <p className="m-0">{tr('Profile Already Exists')}</p>
                     <small className="text-gray-500">
                         Device ID: {gamepadInfo?.id}
                     </small>
@@ -157,14 +158,14 @@ const ProfileModal = () => {
         <Dialog open={true} onOpenChange={() => closeModal()}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Add Gamepad Profile</DialogTitle>
+                    <DialogTitle>{tr('Add Gamepad Profile')}</DialogTitle>
                 </DialogHeader>
                 <div className="flex flex-col gap-4 p-4">
                     <Availability type={availabilityType} info={gamepadInfo} />
 
                     <Input
                         ref={inputRef}
-                        placeholder="Enter a profile name here..."
+                        placeholder={tr('Enter a profile name here...')}
                     />
 
                     <Button
@@ -177,7 +178,7 @@ const ProfileModal = () => {
                         }}
                         className="w-full"
                     >
-                        Add New Profile
+                        {tr('Add New Profile')}
                     </Button>
                 </div>
             </DialogContent>

@@ -23,6 +23,7 @@
 
 import React from 'react';
 import cx from 'classnames';
+import { tr } from 'app/i18n';
 
 const Step = ({ step, index = 0, active }) => {
     return (
@@ -49,7 +50,7 @@ const Step = ({ step, index = 0, active }) => {
             </div>
             {step.firstRunOnly && (
                 <span className="mt-1 inline-block text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-[#2a1e00] text-amber-800 dark:text-amber-400">
-                    First run only
+                    {tr('First run only')}
                 </span>
             )}
         </div>

@@ -29,6 +29,8 @@ export type FirstToolBehavior =
 // Interfaces
 
 export interface Workspace {
+    /** 界面语言 code（en / zh-CN），由 Config -> Basics 的 Language 选项写入 */
+    language?: string;
     units: UNITS_EN;
     reverseWidgets: boolean;
     spindleFunctions: boolean;

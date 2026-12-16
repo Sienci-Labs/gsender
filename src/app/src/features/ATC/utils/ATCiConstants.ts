@@ -28,10 +28,11 @@ import { FaCheckCircle, FaExclamationCircle, FaBan } from 'react-icons/fa';
 import { PiEmpty, PiHandTap } from 'react-icons/pi';
 import { IoFlash } from 'react-icons/io5';
 
+import { tr } from 'app/i18n';
 export const toolStateThemes: ToolStateThemes = {
     // Primary States
     probed: {
-        label: 'Probed',
+        label: tr('Probed'),
         backgroundColor: 'bg-green-500/20 dark:bg-green-500/40',
         borderColor: 'border-green-700',
         textColor: 'text-green-700',
@@ -40,7 +41,7 @@ export const toolStateThemes: ToolStateThemes = {
     },
 
     unprobed: {
-        label: 'Unprobed',
+        label: tr('Unprobed'),
         backgroundColor: 'bg-yellow-500/20 dark:bg-yellow-500/40',
         borderColor: 'border-yellow-700',
         textColor: 'text-yellow-700 dark:text-yellow-400',
@@ -50,7 +51,7 @@ export const toolStateThemes: ToolStateThemes = {
 
     // Support Statuses
     empty: {
-        label: 'Empty',
+        label: tr('Empty'),
         backgroundColor: 'bg-gray-400/20 dark:bg-gray-400/40',
         borderColor: 'border-gray-600',
         textColor: 'text-gray-600 dark:text-gray-300',
@@ -59,7 +60,7 @@ export const toolStateThemes: ToolStateThemes = {
     },
 
     current: {
-        label: 'Current',
+        label: tr('Current'),
         backgroundColor: 'bg-robin-500/20 dark:bg-robin-500/40',
         borderColor: 'border-robin-700',
         textColor: 'text-robin-700 dark:text-robin-400',
@@ -68,7 +69,7 @@ export const toolStateThemes: ToolStateThemes = {
     },
 
     error: {
-        label: 'Error',
+        label: tr('Error'),
         backgroundColor: 'bg-red-600/20 dark:bg-red-500/40',
         borderColor: 'border-red-800',
         textColor: 'text-red-800 dark:text-red-500',
@@ -87,7 +88,7 @@ export interface ManualChipTheme {
 }
 
 export const manualChipTheme: ManualChipTheme = {
-    labelLong: 'Manual',
+    labelLong: tr('Manual'),
     labelShort: '',
     backgroundColor: 'bg-sky-100/70 dark:bg-sky-400/20',
     borderColor: 'border-sky-400',

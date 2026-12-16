@@ -20,6 +20,7 @@
  * of Sienci Labs Inc. in Waterloo, Ontario, Canada.
  *
  */
+import { tr, trf } from 'app/i18n';
 import { getProbeSettings, getToolString } from 'app/lib/toolChangeUtils';
 import { store as reduxStore } from 'app/store/redux';
 import get from 'lodash/get';
@@ -62,7 +63,9 @@ const probeInitialToolStep = [
             {
                 title: 'Check Offset',
                 description: () =>
-                    `Position the current cutting tool about ${getMoveAmount()} above the probe location, attach the magnet, and prepare to probe.`,
+                    trf('Position the current cutting tool about {p0} above the probe location, attach the magnet, and prepare to probe.', {
+                        p0: getMoveAmount(),
+                    }),
                 overlay: false,
                 actions: [
                     {
@@ -132,10 +135,11 @@ const createWizard = (count: number) => {
 
                             return (
                                 <div>
-                                    Ensure that your router/spindle is turned
-                                    off and has fully stopped spinning then jog
-                                    your machine to your {locationCopy} using
-                                    the jog controls.
+                                    {tr(
+                                        'Ensure that your router/spindle is turned off and has fully stopped spinning then jog your machine to your',
+                                    )}{' '}
+                                    {tr(locationCopy)}{' '}
+                                    {tr('using the jog controls.')}
                                 </div>
                             );
                         },
@@ -157,10 +161,14 @@ const createWizard = (count: number) => {
 
                             return (
                                 <div>
-                                    {preamble} ({getToolString()}). Once ready,
-                                    jog to {getMoveAmount()} above the probe
-                                    location, attach the magnet, and prepare to
-                                    probe
+                                    {tr(preamble)} ({getToolString()})
+                                    {tr(
+                                        '. Once ready, jog to',
+                                    )}{' '}
+                                    {getMoveAmount()}{' '}
+                                    {tr(
+                                        'above the probe location, attach the magnet, and prepare to probe',
+                                    )}
                                 </div>
                             );
                         },

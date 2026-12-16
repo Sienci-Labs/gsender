@@ -42,6 +42,7 @@ import {
     a11yDark,
 } from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import { Input } from 'app/components/shadcn/Input';
+import { tr, trf } from 'app/i18n';
 
 type LineStatus = 'processed' | 'current' | 'upcoming' | 'none';
 
@@ -146,8 +147,8 @@ const GcodeEditorLine = React.memo(
                     onClick={(e) => handleCheckboxClick(index, e)}
                     title={
                         isJobRunning
-                            ? 'Editing disabled while job is running'
-                            : 'Click to toggle selection'
+                            ? tr('Editing disabled while job is running')
+                            : tr('Click to toggle selection')
                     }
                     onMouseEnter={(e) => {
                         if (!isSelected)
@@ -633,14 +634,14 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
             await navigator.clipboard.writeText(textToCopy);
             toast.info(
                 selectedLines.size > 0
-                    ? `${selectedLines.size} line(s) copied to clipboard`
-                    : 'G-code has been copied to your clipboard',
+                    ? trf('{p0} line(s) copied to clipboard', { p0: selectedLines.size })
+                    : tr('G-code has been copied to your clipboard'),
                 {
                     position: 'bottom-right',
                 },
             );
         } catch (err) {
-            toast.error('Could not copy G-code to clipboard', {
+            toast.error(tr('Could not copy G-code to clipboard'), {
                 position: 'bottom-right',
             });
         }
@@ -648,7 +649,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
 
     const handleRevert = useCallback(() => {
         if (isJobRunning) {
-            toast.error('Cannot revert while job is running', {
+            toast.error(tr('Cannot revert while job is running'), {
                 position: 'bottom-right',
             });
             return;
@@ -658,7 +659,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
             setHasChanges(false);
             setSelectedLines(new Set());
             setLastSelectedIndex(null);
-            toast.info('Reverted to original content', {
+            toast.info(tr('Reverted to original content'), {
                 position: 'bottom-right',
             });
         }
@@ -666,7 +667,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
 
     const handleSave = async () => {
         if (isJobRunning) {
-            toast.error('Cannot save while job is running', {
+            toast.error(tr('Cannot save while job is running'), {
                 position: 'bottom-right',
             });
             return;
@@ -694,11 +695,11 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
             // Update original lines after successful save
             setOriginalLines([...gcodeLines]);
             setHasChanges(false);
-            toast.success('G-code saved successfully', {
+            toast.success(tr('G-code saved successfully'), {
                 position: 'bottom-right',
             });
         } catch (err) {
-            toast.error('Failed to save G-code', {
+            toast.error(tr('Failed to save G-code'), {
                 position: 'bottom-right',
             });
         }
@@ -715,7 +716,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
     if (!content) {
         return (
             <div className="w-full h-full flex items-center justify-center">
-                <p className="text-gray-500">No G-code file loaded</p>
+                <p className="text-gray-500">{tr('No G-code file loaded')}</p>
             </div>
         );
     }
@@ -725,7 +726,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
             <div className="flex justify-between items-center p-3 border-b border-gray-300 dark:border-dark-lighter gap-3">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                     <h3 className="text-lg font-semibold dark:text-white whitespace-nowrap">
-                        G-code Editor
+                        {tr('G-code Editor')}
                     </h3>
                     {isJobRunning && (
                         <span
@@ -741,18 +742,22 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                             )}
                         >
                             {workflowState === WORKFLOW_STATE_PAUSED
-                                ? 'Paused'
-                                : 'Running'}
+                                ? tr('Paused')
+                                : tr('Running')}
                         </span>
                     )}
                     {selectedLines.size > 0 && (
                         <span className="text-xs px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full font-medium whitespace-nowrap">
-                            {selectedLines.size} selected
+                            {trf('{p0} selected', {
+                                p0: selectedLines.size,
+                            })}
                         </span>
                     )}
                     {gcodeLines.length > 0 && (
                         <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                            {gcodeLines.length.toLocaleString()} lines
+                            {trf('{p0} lines', {
+                                p0: gcodeLines.length.toLocaleString(),
+                            })}
                         </span>
                     )}
                 </div>
@@ -763,7 +768,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                         onClick={onClose}
                         icon={<X className="h-4 w-4" />}
                         tooltip={{
-                            content: 'Close editor',
+                            content: tr('Close editor'),
                         }}
                     />
                 </div>
@@ -810,7 +815,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                         disabled={isJobRunning}
                         icon={<ArrowUp className="h-4 w-4" />}
                         tooltip={{
-                            content: 'Scroll to top',
+                            content: tr('Scroll to top'),
                         }}
                     />
                 </div>
@@ -821,7 +826,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                             name="search-gcode-lines"
                             sizing="sm"
                             value={searchQuery}
-                            placeholder="Search..."
+                            placeholder={tr('Search...')}
                             ref={searchInputRef}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyDown={(e) => {
@@ -846,7 +851,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                             className="h-6 w-6"
                             icon={<ChevronUp className="h-3 w-3" />}
                             tooltip={{
-                                content: 'Previous match (Shift+Enter)',
+                                content: tr('Previous match (Shift+Enter)'),
                             }}
                         />
                         <Button
@@ -856,7 +861,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                             className="h-6 w-6"
                             icon={<ChevronDown className="h-3 w-3" />}
                             tooltip={{
-                                content: 'Next match (Enter)',
+                                content: tr('Next match (Enter)'),
                             }}
                         />
                         <Button
@@ -868,7 +873,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                             className="h-6 w-6"
                             icon={<X className="h-3 w-3" />}
                             tooltip={{
-                                content: 'Close search',
+                                content: tr('Close search'),
                             }}
                         />
                     </div>
@@ -937,7 +942,7 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                     className="border border-gray-500"
                     icon={<Search className="h-4 w-4" />}
                     tooltip={{
-                        content: 'Search (Ctrl+F / Cmd+F)',
+                        content: tr('Search (Ctrl+F / Cmd+F)'),
                     }}
                 />
                 <Button
@@ -953,8 +958,8 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                     tooltip={{
                         content:
                             selectedLines.size === gcodeLines.length
-                                ? 'Deselect all lines'
-                                : 'Select all lines',
+                                ? tr('Deselect all lines')
+                                : tr('Select all lines'),
                     }}
                 />
                 <Button
@@ -966,10 +971,10 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                     icon={<Copy className="h-4 w-4" />}
                     tooltip={{
                         content: isJobRunning
-                            ? 'Copy disabled while job is running'
+                            ? tr('Copy disabled while job is running')
                             : selectedLines.size > 0
-                              ? `Copy ${selectedLines.size} selected line(s)`
-                              : 'Copy all lines',
+                              ? trf('Copy {p0} selected line(s)', { p0: selectedLines.size })
+                              : tr('Copy all lines'),
                     }}
                 />
                 <Button
@@ -981,8 +986,8 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                     icon={<Trash2 className="h-4 w-4" />}
                     tooltip={{
                         content: isJobRunning
-                            ? 'Delete disabled while job is running'
-                            : `Delete ${selectedLines.size} selected line(s)`,
+                            ? tr('Delete disabled while job is running')
+                            : trf('Delete {p0} selected line(s)', { p0: selectedLines.size }),
                     }}
                 />
                 <Button
@@ -994,8 +999,8 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                     icon={<RotateCcw className="h-4 w-4" />}
                     tooltip={{
                         content: isJobRunning
-                            ? 'Revert disabled while job is running'
-                            : 'Revert to original content',
+                            ? tr('Revert disabled while job is running')
+                            : tr('Revert to original content'),
                     }}
                 />
                 <Button
@@ -1006,8 +1011,8 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                     icon={<Save className="h-4 w-4" />}
                     tooltip={{
                         content: isJobRunning
-                            ? 'Save disabled while job is running'
-                            : 'Save changes',
+                            ? tr('Save disabled while job is running')
+                            : tr('Save changes'),
                     }}
                 />
             </div>

@@ -44,6 +44,7 @@ import {
 
 import { WORKFLOW_STATE_IDLE, WORKFLOW_STATE_PAUSED } from '../../constants';
 import DroppableColumn, { Actions } from './DroppableColumn';
+import { useTranslation } from 'app/i18n/useTranslation';
 
 type ContainerProps = {
     children: React.ReactNode;
@@ -95,6 +96,7 @@ type ColumnsState = {
 };
 
 const Macro = ({ state, actions, workflow }: MacroProps) => {
+    const { t } = useTranslation();
     const { macros = [] } = state;
     const [activeId, setActiveId] = useState<string | null>(null);
     const [columns, setColumns] = useState<ColumnsState>({
@@ -240,7 +242,7 @@ const Macro = ({ state, actions, workflow }: MacroProps) => {
     if (macros.length === 0) {
         return (
             <div className="flex flex-col gap-1 p-1 h-full justify-center items-center">
-                <p className="text-center dark:text-white">No Macros...</p>
+                <p className="text-center dark:text-white">{t('No Macros...')}</p>
             </div>
         );
     }

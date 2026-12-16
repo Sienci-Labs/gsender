@@ -7,6 +7,7 @@ import { useContext } from 'react';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { Doughnut } from 'react-chartjs-2';
 import { truncatePort } from 'app/features/Stats/utils/statUtils.ts';
+import { tr } from 'app/i18n';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -35,7 +36,7 @@ export function RunTimePerComPort() {
         labels: labels,
         datasets: [
             {
-                label: 'Hours per port',
+                label: tr('Hours per port'),
                 data: runtimes,
                 backgroundColor: [
                     '#7ca7d0',

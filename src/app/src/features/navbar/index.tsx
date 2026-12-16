@@ -7,12 +7,15 @@ import Carve from './assets/Carve.svg';
 import { NavbarLink } from './components/NavbarLink.tsx';
 import { useLocation, useNavigate } from 'react-router';
 import { useSettings } from '../Config/utils/SettingsContext.tsx';
+import { useTranslation } from 'app/i18n/useTranslation';
+import { tr } from 'app/i18n';
 import Blocker from './components/Blocker.tsx';
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib.ts';
 import pubsub from 'pubsub-js';
 
 export const NavBar = () => {
     const { settingsAreDirty, setSettingsAreDirty } = useSettings();
+    const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
     const blocker = new Blocker();
@@ -38,12 +41,12 @@ export const NavBar = () => {
                 navigate(href);
             });
             Confirm({
-                title: 'Unsaved Changes',
-                content: 'Are you sure you want to leave without saving?',
+                title: tr('Unsaved Changes'),
+                content: tr('Are you sure you want to leave without saving?'),
                 onClose: reset,
                 onConfirm: proceed,
-                confirmLabel: 'Yes',
-                cancelLabel: 'No',
+                confirmLabel: tr('Yes'),
+                cancelLabel: tr('No'),
             });
         } else {
             navigate(href);
@@ -60,26 +63,26 @@ export const NavBar = () => {
                 <NavbarLink
                     href="/"
                     svg={Carve}
-                    label="Carve"
+                    label={t('Carve')}
                     onClick={(e) => checkIfNeedsBlock(e, '/')}
                 />
                 <NavbarLink
                     href="stats"
                     icon={IoSpeedometerOutline}
-                    label="Stats"
+                    label={t('Nav Stats')}
                     onClick={(e) => checkIfNeedsBlock(e, 'stats')}
                 />
                 <NavbarLink
                     href="tools"
                     icon={RiToolsFill}
-                    label="Tools"
+                    label={t('Tools')}
                     onClick={(e) => checkIfNeedsBlock(e, 'tools')}
                 />
 
                 <NavbarLink
                     href="configuration"
                     icon={FaTasks}
-                    label="Config"
+                    label={t('Nav Config')}
                 />
             </div>
         </>

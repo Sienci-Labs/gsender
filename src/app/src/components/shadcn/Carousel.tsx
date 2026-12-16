@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 import cx from 'classnames';
 import { Button } from './Button';
+import { tr } from 'app/i18n';
 
 export type CarouselApi = UseEmblaCarouselType[1];
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>;
@@ -138,7 +139,7 @@ const Carousel = React.forwardRef<
                     onKeyDownCapture={handleKeyDown}
                     className={cx('relative', className)}
                     role="region"
-                    aria-roledescription="carousel"
+                    aria-roledescription={tr('carousel')}
                     {...props}
                 >
                     {children}
@@ -181,7 +182,7 @@ const CarouselItem = React.forwardRef<
         <div
             ref={ref}
             role="group"
-            aria-roledescription="slide"
+            aria-roledescription={tr('slide')}
             className={cx(
                 'min-w-0 shrink-0 grow-0 basis-full',
                 orientation === 'horizontal' ? 'pl-4' : 'pt-4',
@@ -216,7 +217,7 @@ const CarouselPrevious = React.forwardRef<
             {...props}
         >
             <ArrowLeft className="h-4 w-4" />
-            <span className="sr-only">Previous slide</span>
+            <span className="sr-only">{tr('Previous slide')}</span>
         </Button>
     );
 });
@@ -245,7 +246,7 @@ const CarouselNext = React.forwardRef<
             {...props}
         >
             <ArrowRight className="h-4 w-4" />
-            <span className="sr-only">Next slide</span>
+            <span className="sr-only">{tr('Next slide')}</span>
         </Button>
     );
 });

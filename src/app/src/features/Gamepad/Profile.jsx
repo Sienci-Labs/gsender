@@ -19,6 +19,7 @@ import { arrayComparator } from './utils';
 import JoystickOptions from './JoystickOptions';
 import { GAMEPAD_MODAL } from './utils/constants';
 import { ArrowLeft, DownloadIcon, UploadIcon } from 'lucide-react';
+import { tr } from 'app/i18n';
 
 const Profile = ({ data }) => {
     const { dispatch } = useContext(GamepadContext);
@@ -81,7 +82,7 @@ const Profile = ({ data }) => {
 
         dispatch(setGamepadProfileList(updatedProfiles));
 
-        toast.info('Updated Profile Name', { position: 'bottom-right' });
+        toast.info(tr('Updated Profile Name'), { position: 'bottom-right' });
     };
 
     const handleExportProfile = () => {
@@ -103,13 +104,13 @@ const Profile = ({ data }) => {
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
 
-            toast.success('Gamepad profile exported successfully!', {
+            toast.success(tr('Gamepad profile exported successfully!'), {
                 duration: 3000,
                 position: 'bottom-right',
             });
         } catch (error) {
             console.error('Export error:', error);
-            toast.error('Failed to export gamepad profile.', {
+            toast.error(tr('Failed to export gamepad profile.'), {
                 position: 'bottom-right',
             });
         }
@@ -162,7 +163,7 @@ const Profile = ({ data }) => {
 
                     dispatch(setGamepadProfileList(updatedProfiles));
 
-                    toast.success('Gamepad profile imported successfully!', {
+                    toast.success(tr('Gamepad profile imported successfully!'), {
                         duration: 3000,
                         position: 'bottom-right',
                     });
@@ -189,7 +190,7 @@ const Profile = ({ data }) => {
                 <Button
                     onClick={() => dispatch(setCurrentGamepadProfile(null))}
                     icon={<ArrowLeft className="w-6 h-6" />}
-                    text="Back to Profiles"
+                    text={tr('Back to Profiles')}
                 />
                 <div className="flex gap-2">
                     <input
@@ -202,24 +203,24 @@ const Profile = ({ data }) => {
                     <span
                         className={`p-2 px-4 rounded-full w-full text-white ${isConnected ? 'bg-green-500 text-green-800' : 'bg-gray-500'} text-center`}
                     >
-                        {isConnected ? 'Connected' : 'Disconnected'}
+                        {isConnected ? tr('Connected') : tr('Disconnected')}
                     </span>
                 </div>
                 <div className="flex gap-2">
                     <Button
                         onClick={handleImportProfile}
                         icon={<DownloadIcon size={16} />}
-                        text="Import"
+                        text={tr('Import')}
                         tooltip={{
-                            content: 'Import profile settings from a file',
+                            content: tr('Import profile settings from a file'),
                         }}
                     />
                     <Button
                         onClick={handleExportProfile}
                         icon={<UploadIcon size={16} />}
-                        text="Export"
+                        text={tr('Export')}
                         tooltip={{
-                            content: 'Export profile settings to a file',
+                            content: tr('Export profile settings to a file'),
                         }}
                     />
                     <Button
@@ -228,7 +229,7 @@ const Profile = ({ data }) => {
                         }
                         className="bg-orange-400 dark:bg-orange-700 border-orange-700 dark:border-orange-400 text-white hover:bg-orange-50"
                     >
-                        Help
+                        {tr('Help')}
                     </Button>
                 </div>
             </div>
@@ -236,12 +237,10 @@ const Profile = ({ data }) => {
             <div className="flex gap-4 mt-3">
                 <div className="w-3/5 flex flex-col gap-2">
                     <h3 className="text-xl font-bold dark:text-white">
-                        Button Actions
+                        {tr('Button Actions')}
                     </h3>
                     <p className="dark:text-white">
-                        Assign a &quot;Lockout&quot; button for gamepad safety,
-                        or a &quot;2nd Action&quot; button to use like a
-                        Function key and give your gamepad double the functions!
+                        {tr('Assign a "Lockout" button for gamepad safety, or a "2nd Action" button to use like a Function key and give your gamepad double the functions!')}
                     </p>
                     <div className="relative h-full bg-white rounded border border-gray-300 dark:bg-dark dark:border-gray-700">
                         <div className="overflow-y-auto absolute top-0 left-0 w-full h-full">
@@ -252,7 +251,7 @@ const Profile = ({ data }) => {
 
                 <div className="w-2/5">
                     <h3 className="text-xl font-bold dark:text-white">
-                        Joystick Options
+                        {tr('Joystick Options')}
                     </h3>
                     <JoystickOptions />
                 </div>

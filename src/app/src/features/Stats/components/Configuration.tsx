@@ -8,6 +8,7 @@ import { truncatePort } from 'app/features/Stats/utils/statUtils.ts';
 import store from 'app/store';
 import { MachineProfile } from 'app/definitions/firmware';
 import { isIPv4 } from 'app/lib/utils';
+import { tr } from 'app/i18n';
 
 export function ConfigRow({
     label,
@@ -57,9 +58,9 @@ export function Configuration() {
 
     const { $20, $13, $22, $23 } = settings;
 
-    const reportInchesString = $13 === '1' ? 'Enabled' : 'Disabled';
-    const softLimitsString = $20 === '1' ? 'Enabled' : 'Disabled';
-    const homingEnabledString = Number($22) > 0 ? 'Enabled' : 'Disabled';
+    const reportInchesString = $13 === '1' ? tr('Enabled') : tr('Disabled');
+    const softLimitsString = $20 === '1' ? tr('Enabled') : tr('Disabled');
+    const homingEnabledString = Number($22) > 0 ? tr('Enabled') : tr('Disabled');
 
     const looksLikeIP = isIPv4(connectionPort);
 
@@ -69,29 +70,28 @@ export function Configuration() {
                 {machineProfile.company + ' ' + machineProfile.name + ' '}
                 <span className="font-normal">{machineProfile.type}</span>
             </div>
-            <ConfigRow connected={connected} label={'Connection'}>
+            <ConfigRow connected={connected} label={tr('Connection')}>
                 {looksLikeIP ? (
                     <b>{connectionPort}</b>
                 ) : (
                     <span>
-                        <b>{truncatePort(connectionPort)}</b> at{' '}
-                        <b>{baudrate}</b> baud
-                    </span>
+                        <b>{truncatePort(connectionPort)}</b> {tr('at')}{' '}
+                        <b>{baudrate}</b>{tr('baud')}</span>
                 )}
             </ConfigRow>
-            <ConfigRow connected={connected} label={'Axes'}>
+            <ConfigRow connected={connected} label={tr('Axes')}>
                 <b>{axesList.join(', ')}</b>
             </ConfigRow>
-            <ConfigRow connected={connected} label={'Soft limits'}>
+            <ConfigRow connected={connected} label={tr('Soft limits')}>
                 <b>{softLimitsString}</b>
             </ConfigRow>
-            <ConfigRow connected={connected} label={'Homing'}>
+            <ConfigRow connected={connected} label={tr('Homing')}>
                 <b>{homingEnabledString}</b>
             </ConfigRow>
-            <ConfigRow connected={connected} label={'Home location'}>
+            <ConfigRow connected={connected} label={tr('Home location')}>
                 <b>{homingString($23)}</b>
             </ConfigRow>
-            <ConfigRow connected={connected} label={'Report inches'}>
+            <ConfigRow connected={connected} label={tr('Report inches')}>
                 <b>{reportInchesString}</b>
             </ConfigRow>
         </div>

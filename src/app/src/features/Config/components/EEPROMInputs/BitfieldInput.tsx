@@ -4,6 +4,7 @@ import ensureArray from 'ensure-array';
 import styles from './index.module.styl';
 import { convertBitfieldToValue, getBitfieldArr } from './utils.ts';
 import BitValueIndicator from './BitValueIndicator';
+import { tr } from 'app/i18n';
 
 const BitfieldInput = ({
     info,
@@ -52,7 +53,7 @@ const BitfieldInput = ({
                 return (
                     notNA && (
                         <div className={styles.row} key={key}>
-                            <div>{opt}: </div>
+                            <div>{tr(opt)}: </div>
                             <div>
                                 <Switch
                                     id={id}

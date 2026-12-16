@@ -6,6 +6,7 @@ import reduxStore from 'app/store/redux';
 import isElectron from 'is-electron';
 import { updateReleaseNotes } from 'app/store/redux/slices/gSenderInfo.slice.ts';
 import { Link } from 'react-router';
+import { tr } from 'app/i18n';
 
 export function UpdateBadge({ hidden }) {
     return (
@@ -44,7 +45,7 @@ export function IconUpdater() {
 
     return (
         <div className="w-[40px] h-[40px] max-sm:hidden relative z-[10000]">
-            <img alt="gSender Logo" src={gSenderIcon} />
+            <img alt={tr('gSender Logo')} src={gSenderIcon} />
             <UpdateBadge hidden={showUpdater} />
         </div>
     );

@@ -7,6 +7,7 @@ import { toast } from 'app/lib/toaster';
 import ToolCard from 'app/components/ToolCard';
 
 import { GamepadContext } from './utils/context';
+import { tr, trf } from 'app/i18n';
 import {
     removeGamepadProfileFromList,
     setCurrentGamepadProfile,
@@ -19,15 +20,15 @@ const ProfileItem = ({ title, icon, id }) => {
         e.stopPropagation(); //Prevents bubbling that will fire the parent div's onclick first
 
         Confirm({
-            content: 'Are you sure you want to delete this gamepad profile?',
-            title: 'Delete Gamepad Profile',
+            content: tr('Are you sure you want to delete this gamepad profile?'),
+            title: tr('Delete Gamepad Profile'),
             onConfirm: () => deleteProfile(id),
         });
     };
 
     const deleteProfile = (id) => {
         dispatch(removeGamepadProfileFromList(id));
-        toast.info('Removed Gamepad Profile', { position: 'bottom-right' });
+        toast.info(tr('Removed Gamepad Profile'), { position: 'bottom-right' });
     };
 
     const setCurrentProfile = (profileID) => {
@@ -51,7 +52,7 @@ const ProfileItem = ({ title, icon, id }) => {
                         handleDelete(e);
                     }
                 }}
-                aria-label={`Delete gamepad profile ${title}`}
+                aria-label={trf('Delete gamepad profile {name}', { name: title })}
                 className="text-red-500 cursor-pointer hover:text-red-700 absolute top-2 right-2 z-10"
             />
         </div>

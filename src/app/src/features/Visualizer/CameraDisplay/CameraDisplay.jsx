@@ -27,6 +27,7 @@ import i18n from 'app/lib/i18n';
 import posthog from 'posthog-js';
 
 import styles from './index.module.styl';
+import { tr } from 'app/i18n';
 
 /**
  * CameraDisplay component used to allow changing of camera angles
@@ -60,7 +61,7 @@ class CameraDisplay extends PureComponent {
                 <div className={styles.buttonContainer}>
                     <button
                         title={i18n._('Top')}
-                        aria-label="Top view"
+                        aria-label={tr('Top view')}
                         type="button"
                         tabIndex={0}
                         className={
@@ -74,7 +75,7 @@ class CameraDisplay extends PureComponent {
                     />
                     <button
                         title={i18n._('Left')}
-                        aria-label="Left view"
+                        aria-label={tr('Left view')}
                         type="button"
                         tabIndex={0}
                         className={
@@ -88,7 +89,7 @@ class CameraDisplay extends PureComponent {
                     />
                     <button
                         title={i18n._('Front')}
-                        aria-label="Front view"
+                        aria-label={tr('Front view')}
                         type="button"
                         tabIndex={0}
                         className={
@@ -102,7 +103,7 @@ class CameraDisplay extends PureComponent {
                     />
                     <button
                         title={i18n._('3D')}
-                        aria-label="3D view"
+                        aria-label={tr('3D view')}
                         type="button"
                         tabIndex={0}
                         className={
@@ -128,7 +129,7 @@ class CameraDisplay extends PureComponent {
                     />
                     <button
                         title={i18n._('Right')}
-                        aria-label="Right view"
+                        aria-label={tr('Right view')}
                         type="button"
                         tabIndex={0}
                         className={

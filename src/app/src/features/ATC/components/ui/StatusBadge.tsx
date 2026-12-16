@@ -1,4 +1,5 @@
 import { Badge } from 'app/features/ATC/components/ui/Badge';
+import { tr } from 'app/i18n';
 import { ToolStatus } from 'app/features/ATC/components/ToolTable.tsx';
 import cn from 'classnames';
 import {
@@ -17,7 +18,7 @@ export const StatusBadge = ({ status }: { status: ToolStatus }) => {
             )}
         >
             <IconComponent size={16} />
-            {config.label}
+            {tr(config.label)}
         </Badge>
     );
 };

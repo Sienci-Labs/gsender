@@ -1,4 +1,5 @@
 import controller from 'app/lib/controller';
+import { trf } from 'app/i18n';
 import { toast } from 'app/lib/toaster';
 import { getUnitModal } from 'app/lib/toolChangeUtils';
 
@@ -132,7 +133,7 @@ export const getYAxisAlignmentProbing = () => {
 };
 
 export const runProbing = (name = 'rotary', commands: string) => {
-    toast.info(`Running ${name} probing commands`, {
+    toast.info(trf('Running {p0} probing commands', { p0: name }), {
         position: 'bottom-right',
     });
     const unitModal = getUnitModal();

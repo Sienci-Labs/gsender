@@ -1,8 +1,10 @@
 import React, { useRef } from 'react';
 import { useSettings } from 'app/features/Config/utils/SettingsContext.tsx';
+import { useTranslation } from 'app/i18n/useTranslation';
 
 export function Search() {
     const { searchTerm, setSearchTerm } = useSettings();
+    const { t } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
 
     function onSearchChange() {
@@ -19,9 +21,9 @@ export function Search() {
     }
 
     return (
-        <form className="flex flex-row items-center " onSubmit={onSubmit}>
+        <form className="flex flex-row items-center gap-2" onSubmit={onSubmit}>
             <label htmlFor="simple-search" className="sr-only">
-                Search
+                {t('Search')}
             </label>
             <div className="relative w-full">
                 <div className="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
@@ -45,7 +47,7 @@ export function Search() {
                     type="text"
                     id="simple-search"
                     className="bg-gray-50 focus:outline-none border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full ps-10 p-2.5"
-                    placeholder="Search Config"
+                    placeholder={t('Search Config')}
                     value={searchTerm}
                     onChange={onSearchChange}
                     onSubmit={(e) => e.preventDefault()}
@@ -55,9 +57,9 @@ export function Search() {
             <button
                 onClick={onSearchClear}
                 type="button"
-                className="p-2.5 ms-2 text-sm font-medium text-white bg-robin-400 rounded-lg border border-blue-400 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 max-sm:p-2"
+                className="shrink-0 whitespace-nowrap px-3 py-2.5 leading-5 text-sm font-medium text-white bg-robin-400 rounded-lg border border-blue-400 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300"
             >
-                Clear
+                {t('Clear')}
             </button>
         </form>
     );

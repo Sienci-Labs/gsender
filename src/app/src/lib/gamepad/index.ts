@@ -1,4 +1,5 @@
 import debounce from 'lodash/debounce';
+import { tr } from 'app/i18n';
 import throttle from 'lodash/throttle';
 
 import store from 'app/store';
@@ -330,7 +331,7 @@ class GamepadManager {
         };
 
         this.disconnectedListener = () => {
-            toast.info('Gamepad disconnected', { position: 'bottom-right' });
+            toast.info(tr('Gamepad disconnected'), { position: 'bottom-right' });
         };
 
         this.buttonListener = (event: GamepadDetail) => {

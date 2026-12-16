@@ -8,6 +8,7 @@ import Button from 'app/components/Button';
 import controller from 'app/lib/controller.ts';
 import { FaPlay } from 'react-icons/fa';
 
+import { tr } from 'app/i18n';
 export function ATCStartValidations({
     show = true,
     setShow = () => {},
@@ -20,7 +21,7 @@ export function ATCStartValidations({
     return (
         <Dialog open={show} onOpenChange={setShow}>
             <DialogContent className="w-[500px] min-h-[200px] flex flex-col">
-                <DialogTitle>ATC - {payload.title}</DialogTitle>
+                <DialogTitle>ATC - {tr(payload.title)}</DialogTitle>
                 <DialogDescription className="flex flex-col gap-4 text-gray-400">
                     {payload.body}
                     {payload.type === 'alert' && (
@@ -31,8 +32,7 @@ export function ATCStartValidations({
                                 setShow(false);
                             }}
                         >
-                            <FaPlay /> Run job
-                        </Button>
+                            <FaPlay />{tr('Run job')}</Button>
                     )}
                 </DialogDescription>
             </DialogContent>

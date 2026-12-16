@@ -87,6 +87,7 @@ import { CommandKeys } from 'app/lib/definitions/shortcuts';
 import { Actions, State } from './definitions';
 import posthog from 'posthog-js';
 
+import { tr, trf } from 'app/i18n';
 interface Views {
     type: 'isometric' | 'top' | 'front' | 'right' | 'left' | 'default';
 }
@@ -559,22 +560,22 @@ class Visualizer extends Component {
                 }
             },
             toTopView: () => {
-                this.setState({ cameraPosition: 'Top' });
+                this.setState({ cameraPosition: tr('Top') });
             },
             to3DView: () => {
                 this.setState({ cameraPosition: '3D' });
             },
             toFrontView: () => {
-                this.setState({ cameraPosition: 'Front' });
+                this.setState({ cameraPosition: tr('Front') });
             },
             toLeftSideView: () => {
-                this.setState({ cameraPosition: 'Left' });
+                this.setState({ cameraPosition: tr('Left') });
             },
             toRightSideView: () => {
-                this.setState({ cameraPosition: 'Right' });
+                this.setState({ cameraPosition: tr('Right') });
             },
             toFreeView: () => {
-                this.setState({ cameraPosition: 'Free' });
+                this.setState({ cameraPosition: tr('Free') });
             },
         },
         handleLiteModeToggle: () => {
@@ -669,7 +670,7 @@ class Visualizer extends Component {
             }));
             if (this.state.invalidGcode.shouldShow) {
                 toast.info(
-                    `Found ${invalidGcode.size} line(s) of non-GRBL-supported G-Code in this file.  Your job may not run properly.`,
+                    trf('Found {p0} line(s) of non-GRBL-supported G-Code in this file.  Your job may not run properly.', { p0: invalidGcode.size }),
                     { position: 'bottom-right' },
                 );
             }
@@ -703,6 +704,8 @@ class Visualizer extends Component {
     workflowControl = null;
 
     componentDidMount() {
+        this.subscribe();
+
         /*store.on('change', () => {
             const { theme } = this.state;
             const { theme: storeTheme } = store.get('widgets.visualizer');
@@ -928,7 +931,7 @@ class Visualizer extends Component {
 
     showToast = _.throttle(
         () => {
-            toast.info('Unable to activate GrblHAL ONLY shortcut', {
+            toast.info(tr('Unable to activate grblHAL ONLY shortcut'), {
                 position: 'bottom-right',
             });
         },
@@ -1073,7 +1076,7 @@ class Visualizer extends Component {
 
     shuttleControlEvents = {
         FEEDRATE_OVERRIDE_P: {
-            title: 'Feed +',
+            title: tr('Feed +'),
             keys: '',
             gamepadKeys: '5',
             keysName: 'R1',
@@ -1085,10 +1088,10 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.FEEDRATE_OVERRIDE,
         },
         FEEDRATE_OVERRIDE_PP: {
-            title: 'Feed ++',
+            title: tr('Feed ++'),
             keys: '',
             gamepadKeys: '',
-            keysName: 'Feed ++',
+            keysName: tr('Feed ++'),
             cmd: 'FEEDRATE_OVERRIDE_PP',
             payload: { amount: 10 },
             preventDefault: true,
@@ -1097,7 +1100,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.FEEDRATE_OVERRIDE,
         },
         FEEDRATE_OVERRIDE_M: {
-            title: 'Feed -',
+            title: tr('Feed -'),
             keys: '',
             gamepadKeys: '7',
             keysName: 'R2',
@@ -1109,10 +1112,10 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.FEEDRATE_OVERRIDE,
         },
         FEEDRATE_OVERRIDE_MM: {
-            title: 'Feed --',
+            title: tr('Feed --'),
             keys: '',
             gamepadKeys: '',
-            keysName: 'Feed --',
+            keysName: tr('Feed --'),
             cmd: 'FEEDRATE_OVERRIDE_MM',
             payload: { amount: -10 },
             preventDefault: true,
@@ -1121,10 +1124,10 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.FEEDRATE_OVERRIDE,
         },
         FEEDRATE_OVERRIDE_RESET: {
-            title: 'Feed reset',
+            title: tr('Feed reset'),
             keys: '',
             gamepadKeys: '',
-            keysName: 'Feed Reset',
+            keysName: tr('Feed Reset'),
             cmd: 'FEEDRATE_OVERRIDE_RESET',
             payload: { amount: 0 },
             preventDefault: true,
@@ -1133,7 +1136,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.FEEDRATE_OVERRIDE,
         },
         SPINDLE_OVERRIDE_P: {
-            title: 'Spindle/Laser +',
+            title: tr('Spindle/Laser +'),
             keys: '',
             gamepadKeys: '4',
             keysName: 'L1',
@@ -1145,10 +1148,10 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.SPINDLE_OVERRIDE,
         },
         SPINDLE_OVERRIDE_PP: {
-            title: 'Spindle/Laser ++',
+            title: tr('Spindle/Laser ++'),
             keys: '',
             gamepadKeys: '',
-            keysName: 'Spindle/Laser ++',
+            keysName: tr('Spindle/Laser ++'),
             cmd: 'SPINDLE_OVERRIDE_PP',
             payload: { amount: 10 },
             preventDefault: true,
@@ -1157,7 +1160,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.SPINDLE_OVERRIDE,
         },
         SPINDLE_OVERRIDE_M: {
-            title: 'Spindle/Laser -',
+            title: tr('Spindle/Laser -'),
             keys: '',
             gamepadKeys: '6',
             keysName: 'L2',
@@ -1169,10 +1172,10 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.SPINDLE_OVERRIDE,
         },
         SPINDLE_OVERRIDE_MM: {
-            title: 'Spindle/Laser --',
+            title: tr('Spindle/Laser --'),
             keys: '',
             gamepadKeys: '',
-            keysName: 'Spindle/Laser --',
+            keysName: tr('Spindle/Laser --'),
             cmd: 'SPINDLE_OVERRIDE_MM',
             payload: { amount: -10 },
             preventDefault: true,
@@ -1181,10 +1184,10 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.SPINDLE_OVERRIDE,
         },
         SPINDLE_OVERRIDE_RESET: {
-            title: 'Spindle/Laser reset',
+            title: tr('Spindle/Laser reset'),
             keys: '',
             gamepadKeys: '',
-            keysName: 'Spindle/Laser Reset',
+            keysName: tr('Spindle/Laser Reset'),
             cmd: 'SPINDLE_OVERRIDE_RESET',
             payload: { amount: 0 },
             preventDefault: true,
@@ -1193,7 +1196,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.SPINDLE_OVERRIDE,
         },
         VISUALIZER_VIEW_3D: {
-            title: 'See 3D view',
+            title: tr('See 3D view'),
             keys: '',
             cmd: 'VISUALIZER_VIEW_3D',
             payload: { type: 'isometric' },
@@ -1203,7 +1206,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_VIEW,
         },
         VISUALIZER_VIEW_TOP: {
-            title: 'See Top view',
+            title: tr('See Top view'),
             keys: '',
             cmd: 'VISUALIZER_VIEW_TOP',
             payload: { type: 'top' },
@@ -1213,7 +1216,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_VIEW,
         },
         VISUALIZER_VIEW_FRONT: {
-            title: 'See Front view',
+            title: tr('See Front view'),
             keys: '',
             cmd: 'VISUALIZER_VIEW_FRONT',
             payload: { type: 'front' },
@@ -1223,7 +1226,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_VIEW,
         },
         VISUALIZER_VIEW_RIGHT: {
-            title: 'See Right view',
+            title: tr('See Right view'),
             keys: '',
             cmd: 'VISUALIZER_VIEW_RIGHT',
             payload: { type: 'right' },
@@ -1233,7 +1236,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_VIEW,
         },
         VISUALIZER_VIEW_LEFT: {
-            title: 'See Left view',
+            title: tr('See Left view'),
             keys: '',
             cmd: 'VISUALIZER_VIEW_LEFT',
             payload: { type: 'left' },
@@ -1243,7 +1246,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_VIEW,
         },
         VISUALIZER_VIEW_RESET: {
-            title: 'Reset view',
+            title: tr('Reset view'),
             keys: ['shift', 'n'].join('+'),
             cmd: 'VISUALIZER_VIEW_RESET',
             payload: { type: 'default' },
@@ -1253,7 +1256,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_VIEW,
         },
         LIGHTWEIGHT_MODE: {
-            title: 'Lightweight mode',
+            title: tr('Lightweight mode'),
             keys: ['shift', 'm'].join('+'),
             cmd: 'LIGHTWEIGHT_MODE',
             preventDefault: true,
@@ -1262,7 +1265,7 @@ class Visualizer extends Component {
             callback: () => this.actions.handleLiteModeToggle(),
         },
         TOGGLE_SHORTCUTS: {
-            title: 'Toggle on/off shortcuts',
+            title: tr('Toggle on/off shortcuts'),
             keys: '^',
             cmd: 'TOGGLE_SHORTCUTS',
             preventDefault: false,
@@ -1294,7 +1297,7 @@ class Visualizer extends Component {
             }
         },
         VISUALIZER_VIEW_CYCLE: {
-            title: 'Switch between views',
+            title: tr('Switch between views'),
             keys: ['shift', 'b'].join('+'),
             cmd: 'VISUALIZER_VIEW_CYCLE',
             payload: { type: 'default' },
@@ -1304,7 +1307,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_VIEW_CYCLE,
         },
         VISUALIZER_ZOOM_IN: {
-            title: 'Zoom in',
+            title: tr('Zoom in'),
             keys: ['shift', 'p'].join('+'),
             cmd: 'VISUALIZER_ZOOM_IN',
             payload: { type: 'default' },
@@ -1314,7 +1317,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_ZOOM_IN,
         },
         VISUALIZER_ZOOM_OUT: {
-            title: 'Zoom out',
+            title: tr('Zoom out'),
             keys: ['shift', 'o'].join('+'),
             cmd: 'VISUALIZER_ZOOM_OUT',
             payload: { type: 'default' },
@@ -1324,7 +1327,7 @@ class Visualizer extends Component {
             callback: this.shuttleControlFunctions.VISUALIZER_ZOOM_OUT,
         },
         VISUALIZER_ZOOM_FIT: {
-            title: 'Zoom fit',
+            title: tr('Zoom fit'),
             keys: ['shift', 'i'].join('+'),
             cmd: 'VISUALIZER_ZOOM_FIT',
             payload: { type: 'default' },

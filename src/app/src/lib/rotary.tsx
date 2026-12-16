@@ -21,6 +21,7 @@ import {
 } from '../constants';
 import { Confirm } from '../components/ConfirmationDialog/ConfirmationDialogLib';
 import { toast } from './toaster';
+import { tr } from 'app/i18n';
 
 export const updateWorkspaceMode = (mode: WORKSPACE_MODE_T): void => {
     const { DEFAULT, ROTARY } = WORKSPACE_MODE;
@@ -107,8 +108,8 @@ export const updateWorkspaceMode = (mode: WORKSPACE_MODE_T): void => {
                 ).map(([key, value]) => `${key}=${value}`);
 
                 Confirm({
-                    title: 'Enable Rotary Mode',
-                    cancelLabel: 'Cancel',
+                    title: tr('Enable Rotary Mode'),
+                    cancelLabel: tr('Cancel'),
                     confirmLabel: 'OK',
                     content: (
                         <div
@@ -119,36 +120,28 @@ export const updateWorkspaceMode = (mode: WORKSPACE_MODE_T): void => {
                                 fontSize: '1.25rem',
                             }}
                         >
-                            <p>
-                                Enabling rotary mode will perform the following
-                                actions:
-                            </p>
+                            <p>{tr('Enabling rotary mode will perform the following actions:')}</p>
 
                             <ol>
                                 <li style={{ marginBottom: '1rem' }}>
-                                    Zero the Y-Axis in it&apos;s current
-                                    position
+                                    {tr(
+                                        "Zero the Y-Axis in it's current position",
+                                    )}
                                 </li>
-                                <li style={{ marginBottom: '1rem' }}>
-                                    Turn soft and hard limits off, if they are
-                                    on
-                                </li>
+                                <li style={{ marginBottom: '1rem' }}>{tr('Turn soft and hard limits off, if they are on')}</li>
                                 <li>
                                     <span>
-                                        Update the following firmware values:
+                                        {tr('Update the following firmware values:')}
                                     </span>
 
                                     <ul style={{ marginTop: '0.5rem' }}>
-                                        <li>$101 (Y-Axis travel resolution)</li>
-                                        <li>$111 (Y-Axis maximum rate)</li>
+                                        <li>{tr('$101 (Y-Axis travel resolution)')}</li>
+                                        <li>{tr('$111 (Y-Axis maximum rate)')}</li>
                                     </ul>
                                 </li>
                             </ol>
 
-                            <p>
-                                Please make sure you have switched over your
-                                wiring for the new setup.
-                            </p>
+                            <p>{tr('Please make sure you have switched over your wiring for the new setup.')}</p>
                         </div>
                     ),
                     onConfirm: () => {
@@ -162,7 +155,7 @@ export const updateWorkspaceMode = (mode: WORKSPACE_MODE_T): void => {
 
                         pubsub.publish('visualizer:updateposition', { y: 0 });
 
-                        toast.info('Rotary Mode Enabled', {
+                        toast.info(tr('Rotary Mode Enabled'), {
                             position: 'bottom-right',
                         });
                     },
@@ -172,8 +165,8 @@ export const updateWorkspaceMode = (mode: WORKSPACE_MODE_T): void => {
                 });
             } else if (firmwareType === GRBLHAL) {
                 Confirm({
-                    title: 'Enable Rotary Mode',
-                    cancelLabel: 'Cancel',
+                    title: tr('Enable Rotary Mode'),
+                    cancelLabel: tr('Cancel'),
                     confirmLabel: 'OK',
                     content: (
                         <div
@@ -184,28 +177,24 @@ export const updateWorkspaceMode = (mode: WORKSPACE_MODE_T): void => {
                                 fontSize: '1.25rem',
                             }}
                         >
-                            <p>
-                                Enabling rotary mode will perform the following
-                                actions:
-                            </p>
+                            <p>{tr('Enabling rotary mode will perform the following actions:')}</p>
 
                             <ol>
                                 <li style={{ marginBottom: '1rem' }}>
-                                    Zero the Y-Axis in it&apos;s current
-                                    position
+                                    {tr(
+                                        "Zero the Y-Axis in it's current position",
+                                    )}
                                 </li>
                                 <li>
                                     <span>
-                                        Switch these A and Y axis settings:
+                                        {tr('Switch these A and Y axis settings:')}
                                     </span>
 
                                     <ul style={{ marginTop: '0.5rem' }}>
-                                        <li>
-                                            $101 and $103 (travel resolution)
-                                        </li>
-                                        <li>$111 and $113 (maximum rate)</li>
-                                        <li>$121 and $123 (acceleration)</li>
-                                        <li>$131 and $133 (travel amount)</li>
+                                        <li>{tr('$101 and $103 (travel resolution)')}</li>
+                                        <li>{tr('$111 and $113 (maximum rate)')}</li>
+                                        <li>{tr('$121 and $123 (acceleration)')}</li>
+                                        <li>{tr('$131 and $133 (travel amount)')}</li>
                                     </ul>
                                 </li>
                             </ol>
@@ -239,7 +228,7 @@ export const updateWorkspaceMode = (mode: WORKSPACE_MODE_T): void => {
 
                         controller.command('updateRotaryMode', true);
 
-                        toast.info('Rotary Mode Enabled', {
+                        toast.info(tr('Rotary Mode Enabled'), {
                             position: 'bottom-right',
                         });
                     },

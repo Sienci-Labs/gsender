@@ -4,6 +4,7 @@ import { FaMinus, FaPlus } from 'react-icons/fa';
 import Button from 'app/components/Button';
 import { toFixedIfNecessary } from 'app/lib/rounding';
 
+import { trf } from 'app/i18n';
 interface JogInputProps {
     label: string;
     screenReaderLabel?: string;
@@ -100,7 +101,7 @@ export const JogInput = ({
                     }}
                     size="mini"
                     icon={<FaMinus />}
-                    aria-label={`Decrease ${effectiveLabel}`}
+                    aria-label={trf('Decrease {label}', { label: effectiveLabel })}
                 />
                 <ControlledInput
                     sizing="xs"
@@ -121,7 +122,7 @@ export const JogInput = ({
                     }}
                     size="mini"
                     icon={<FaPlus />}
-                    aria-label={`Increase ${effectiveLabel}`}
+                    aria-label={trf('Increase {label}', { label: effectiveLabel })}
                 />
             </div>
         </div>

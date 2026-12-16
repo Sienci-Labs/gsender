@@ -7,6 +7,7 @@ import {
     refreshSDCardFiles,
 } from 'app/features/SDCard/utils/utils.ts';
 import Button from 'app/components/Button';
+import { tr } from 'app/i18n';
 
 export function ActionButtons() {
     const {
@@ -35,7 +36,7 @@ export function ActionButtons() {
                     <RefreshCw
                         className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`}
                     />
-                    <span>Refresh Files</span>
+                    <span>{tr('Refresh Files')}</span>
                 </Button>
 
                 <Button
@@ -44,7 +45,7 @@ export function ActionButtons() {
                     className="flex flex-row items-center gap-2"
                 >
                     <Upload className="w-4 h-4" />
-                    <span>Upload</span>
+                    <span>{tr('Upload')}</span>
                 </Button>
             </div>
 

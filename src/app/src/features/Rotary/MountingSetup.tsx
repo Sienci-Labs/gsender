@@ -28,26 +28,27 @@ import useShuttleEvents from 'app/hooks/useShuttleEvents';
 import useKeybinding from 'app/lib/useKeybinding';
 import store from 'app/store';
 import { usePostHog } from 'posthog-js/react';
+import { tr } from 'app/i18n';
 
 const MountingSetup = ({ isDisabled = false }: { isDisabled?: boolean }) => {
     const [open, setOpen] = useState(false);
     const [options, setOptions] = useState({
         'mounting-track-lines-up': {
-            label: 'Does the mounting track line up without interference?',
+            label: tr('Does the mounting track line up without interference?'),
             subOptions: [
                 {
-                    label: 'Lines up',
+                    label: tr('Lines up'),
                     value: 'lines-up',
                 },
                 {
-                    label: 'Does not line up',
+                    label: tr('Does not line up'),
                     value: 'does-not-line-up',
                 },
             ],
             value: 'does-not-line-up',
         },
         'end-mill-diameter': {
-            label: 'End Mill Diameter',
+            label: tr('End Mill Diameter'),
             subOptions: [
                 {
                     label: '¼"',
@@ -61,7 +62,7 @@ const MountingSetup = ({ isDisabled = false }: { isDisabled?: boolean }) => {
             value: 'quarter-inch',
         },
         'number-of-holes': {
-            label: 'Number of Holes',
+            label: tr('Number of Holes'),
             subOptions: [
                 {
                     label: '6',
@@ -75,7 +76,7 @@ const MountingSetup = ({ isDisabled = false }: { isDisabled?: boolean }) => {
             value: 'six',
         },
         'extension-track-length': {
-            label: 'Extension Track Length',
+            label: tr('Extension Track Length'),
             subOptions: [
                 {
                     label: '400mm',
@@ -183,7 +184,7 @@ const MountingSetup = ({ isDisabled = false }: { isDisabled?: boolean }) => {
             VISUALIZER_PRIMARY,
         );
 
-        toast.info('Loaded rotary mounting setup macro', {
+        toast.info(tr('Loaded rotary mounting setup macro'), {
             position: 'bottom-right',
         });
 
@@ -194,7 +195,7 @@ const MountingSetup = ({ isDisabled = false }: { isDisabled?: boolean }) => {
 
     const shuttleControlEvents = {
         TOGGLE_MOUNTING_SETUP: {
-            title: 'Rotary Mounting Setup',
+            title: tr('Rotary Mounting Setup'),
             keys: '',
             cmd: 'TOGGLE_MOUNTING_SETUP',
             preventDefault: false,
@@ -223,26 +224,22 @@ const MountingSetup = ({ isDisabled = false }: { isDisabled?: boolean }) => {
                     onClick={() => setOpen(true)}
                     disabled={isDisabled}
                     tooltip={{
-                        content: 'Open mounting setup tool',
+                        content: tr('Open mounting setup tool'),
                     }}
                 >
-                    Mounting Setup
+                    {tr('Mounting Setup')}
                 </Button>
             </DialogTrigger>
             <DialogContent className="bg-white w-11/12 max-w-6xl">
                 <DialogHeader>
-                    <DialogTitle>Rotary Mounting Setup</DialogTitle>
+                    <DialogTitle>{tr('Rotary Mounting Setup')}</DialogTitle>
 
-                    <DialogDescription>
-                        Make sure your router is mounted as far down as possible
-                        with the bit inserted not too far into the collet to
-                        prevent bottoming out.
-                    </DialogDescription>
+                    <DialogDescription>{tr('Make sure your router is mounted as far down as possible with the bit inserted not too far into the collet to prevent bottoming out.')}</DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col justify-between gap-8 mt-8">
                     {Object.entries(options).map(([key, option]) => (
                         <div key={key} className="grid grid-cols-2 gap-2">
-                            <p>{option.label}</p>
+                            <p>{tr(option.label)}</p>
                             <RadioGroup
                                 value={option.value}
                                 onValueChange={(value) =>
@@ -263,7 +260,7 @@ const MountingSetup = ({ isDisabled = false }: { isDisabled?: boolean }) => {
                                             value={subOption.value}
                                             size="sm"
                                         />
-                                        <p>{subOption.label}</p>
+                                        <p>{tr(subOption.label)}</p>
                                     </div>
                                 ))}
                             </RadioGroup>
@@ -273,13 +270,13 @@ const MountingSetup = ({ isDisabled = false }: { isDisabled?: boolean }) => {
                 <div className="flex flex-col gap-2 min-h-[400px] justify-center">
                     <img
                         src={getIllustrationImage()}
-                        alt="Mounting Setup"
+                        alt={tr('Mounting Setup')}
                         className="w-full self-center"
                     />
                 </div>
                 <DialogFooter>
                     <Button type="submit" onClick={handleSubmit}>
-                        Load G-Code to Visualizer
+                        {tr('Load G-Code to Visualizer')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

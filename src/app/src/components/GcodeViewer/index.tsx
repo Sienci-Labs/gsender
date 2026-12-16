@@ -7,6 +7,7 @@ import Button from 'app/components/Button';
 import Line from './Line';
 import { toast } from 'app/lib/toaster';
 
+import { tr } from 'app/i18n';
 interface GcodeViewerProps {
     gcode: string;
     className?: string;
@@ -17,7 +18,7 @@ const GcodeViewer: React.FC<GcodeViewerProps> = ({ gcode, className = '' }) => {
         async () => {
             await navigator.clipboard?.writeText(gcode);
 
-            toast.info('Copied G-code to Clipboard', {
+            toast.info(tr('Copied G-code to Clipboard'), {
                 position: 'bottom-right',
             });
         },
@@ -41,8 +42,7 @@ const GcodeViewer: React.FC<GcodeViewerProps> = ({ gcode, className = '' }) => {
                 ))}
             </div>
             <Button className="mt-4" onClick={handleCopy}>
-                <i className="fas fa-copy mr-2" /> Copy to Clipboard
-            </Button>
+                <i className="fas fa-copy mr-2" />{tr('Copy to Clipboard')}</Button>
         </div>
     );
 };

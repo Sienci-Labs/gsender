@@ -22,6 +22,7 @@
  */
 
 import ReactDOM from 'react-dom';
+import { tr } from 'app/i18n';
 import { useState, useEffect } from 'react';
 import Instructions from 'app/features/Helper/components/Instructions';
 import Stepper from 'app/features/Helper/components/Stepper';
@@ -78,7 +79,7 @@ const Wizard = () => {
                     className="text-gray-500 dark:text-gray-400 shrink-0"
                 />
                 <span className="font-medium text-gray-700 dark:text-[#e5e5ea] text-xs whitespace-nowrap">
-                    {title}
+                    {tr(title)}
                 </span>
                 <MinMaxButton />
                 <CancelButton />
@@ -113,7 +114,7 @@ const Wizard = () => {
                                 className="text-gray-500 dark:text-gray-400"
                             />
                             <span className="font-semibold text-base text-gray-900 dark:text-[#e5e5ea]">
-                                {title}
+                                {tr(title)}
                             </span>
                         </div>
                         <div className="flex gap-1">

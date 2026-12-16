@@ -17,6 +17,7 @@ import get from 'lodash/get';
 import classNames from 'classnames';
 import { Input } from 'app/components/shadcn/Input';
 
+import { trf, tr } from 'app/i18n';
 const ButtonActionsTable = () => {
     const {
         state: {
@@ -125,7 +126,7 @@ const ButtonActionsTable = () => {
                         onBlur={(e) =>
                             handleButtonLabelChange(row.value, e.target.value)
                         }
-                        aria-label={`Label for button ${row.value}`}
+                        aria-label={trf('Label for button {value}', { value: row.value })}
                     />
                 );
             }
@@ -137,7 +138,7 @@ const ButtonActionsTable = () => {
                     onBlur={(e) =>
                         handleButtonLabelChange(row.value, e.target.value)
                     }
-                    aria-label={`Label for button ${row.value}`}
+                    aria-label={trf('Label for button {value}', { value: row.value })}
                 />
             );
         },
@@ -149,7 +150,7 @@ const ButtonActionsTable = () => {
                             role="button"
                             tabIndex={0}
                             className="text-blue-500 cursor-pointer"
-                            aria-label={`Add action to button ${value}`}
+                            aria-label={trf('Add action to button {value}', { value })}
                             onClick={() =>
                                 handleOpenSetShortcutModal(value, type)
                             }
@@ -179,7 +180,7 @@ const ButtonActionsTable = () => {
                             role="button"
                             tabIndex={0}
                             className="text-blue-500 w-5 cursor-pointer"
-                            aria-label={`Edit action for button ${value}`}
+                            aria-label={trf('Edit action for button {value}', { value })}
                             onClick={() =>
                                 handleOpenSetShortcutModal(value, type)
                             }
@@ -194,7 +195,7 @@ const ButtonActionsTable = () => {
                             role="button"
                             tabIndex={0}
                             className="text-red-500 w-5 cursor-pointer"
-                            aria-label={`Remove action for button ${value}`}
+                            aria-label={trf('Remove action for button {value}', { value })}
                             onClick={() =>
                                 handleRemoveButtonAction(value, type)
                             }
@@ -222,12 +223,12 @@ const ButtonActionsTable = () => {
         lockout: (_, row) => {
             return (
                 <div className="flex justify-between items-center p-2">
-                    <div>Lockout</div>
+                    <div>{tr('Lockout')}</div>
                     <FaTrash
                         role="button"
                         tabIndex={0}
                         className="text-red-500 w-5 cursor-pointer"
-                        aria-label="Remove lockout button"
+                        aria-label={tr('Remove lockout button')}
                         onClick={() => handleRemoveLockoutButton()}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
@@ -242,12 +243,12 @@ const ButtonActionsTable = () => {
         modifier: (_, row) => {
             return (
                 <div className="flex justify-between items-center p-2">
-                    <div className="dark:text-white">Activate 2nd Actions</div>
+                    <div className="dark:text-white">{tr('Activate 2nd Actions')}</div>
                     <FaTrash
                         role="button"
                         tabIndex={0}
                         className="text-red-500 w-5 cursor-pointer"
-                        aria-label="Remove 2nd action button"
+                        aria-label={tr('Remove 2nd action button')}
                         onClick={() => handleRemoveModifierButton()}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
@@ -340,19 +341,19 @@ const ButtonActionsTable = () => {
                         className="text-left p-2 bg-gray-100 border-b border-gray-300 dark:bg-dark dark:text-white"
                         style={{ width: '20%', minWidth: '80px' }}
                     >
-                        Button
+                        {tr('Button')}
                     </th>
                     <th
                         className="text-left p-2 bg-gray-100 border-b border-gray-300 dark:bg-dark dark:text-white"
                         style={{ width: '40%' }}
                     >
-                        Action
+                        {tr('Action')}
                     </th>
                     <th
                         className="text-left p-2 bg-gray-100 border-b border-gray-300 dark:bg-dark dark:text-white"
                         style={{ width: '40%' }}
                     >
-                        2nd Action
+                        {tr('2nd Action')}
                     </th>
                 </tr>
             </thead>

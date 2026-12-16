@@ -3,6 +3,7 @@ import { StepProps } from 'app/features/AccessoryInstaller/types';
 import { useState } from 'react';
 import controller from 'app/lib/controller.ts';
 import store from 'app/store';
+import { tr } from 'app/i18n';
 
 export function ControllerConfiguration({
     onComplete,
@@ -29,21 +30,22 @@ export function ControllerConfiguration({
     return (
         <div className="flex flex-col gap-5 justify-start">
             <p className="dark:text-white">
-                The following controller settings are being updated to ensure
-                compatibility with the ATC.
+                
+                {tr("The following controller settings are being updated to ensure compatibility with the ATC.")}
             </p>
             <ul
                 className="list-disc list-inside text-gray-900 dark:text-white"
                 style={{ fontSize: '1.1rem' }}
             >
-                <li>Homing direction</li>
-                <li>Tool number persistence</li>
-                <li>Input and output pin settings</li>
-                <li>Startup g-code</li>
+                <li>{tr('Homing direction')}</li>
+                <li>{tr('Tool number persistence')}</li>
+                <li>{tr('Input and output pin settings')}</li>
+                <li>{tr('Startup g-code')}</li>
             </ul>
 
             <p className="dark:text-white">
-                Select <b>“Apply”</b> to apply these changes.
+                
+                {tr("Select")} <b>{tr("“Apply”")}</b> {tr('to apply these changes.')}
             </p>
             <StepActionButton
                 label={'Apply'}

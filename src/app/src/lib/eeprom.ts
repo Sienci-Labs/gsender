@@ -1,4 +1,5 @@
 import { HOMING_LOCATIONS_T } from 'definitions/firmware';
+import { tr } from 'app/i18n';
 import {
     getHomingLocation,
     FRONT_RIGHT,
@@ -18,5 +19,5 @@ export const homingString = (mask: string): string => {
     } else {
         location = 'Back Right';
     }
-    return `${mask} (${location})`;
+    return `${mask} (${tr(location)})`;
 };

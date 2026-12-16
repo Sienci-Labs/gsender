@@ -49,6 +49,7 @@ import {
 import controller from 'app/lib/controller.ts';
 import get from 'lodash/get';
 import store from 'app/store';
+import { LANGUAGES, setLanguage } from 'app/i18n';
 import reduxStore from 'app/store/redux';
 import pubsub from 'pubsub-js';
 import { EEPROM, FIRMWARE_TYPES_T } from 'app/definitions/firmware';
@@ -164,6 +165,14 @@ export interface gSenderEEPROMSettingSection {
     eeprom: gSenderEEPROMSetting[];
 }
 
+// 语言下拉显示名统一使用英文规范键，交给 tr() 随当前界面语言本地化
+export const LANGUAGE_NAME_KEYS: Record<string, string> = {
+    en: 'English',
+    'zh-CN': 'Chinese (Simplified)',
+    'en-CA': 'English (Canada)',
+    'fr-CA': 'French (Canada)',
+};
+
 export const SettingsMenu: SettingsMenuSection[] = [
     {
         label: 'Basics',
@@ -172,6 +181,23 @@ export const SettingsMenu: SettingsMenuSection[] = [
             {
                 label: '',
                 settings: [
+                    {
+                        label: 'Language',
+                        key: 'workspace.language',
+                        type: 'select',
+                        description:
+                            'Set the display language of the gSender interface. Choose a language, then click Apply Settings to apply the localized language.',
+                        options: LANGUAGES.map((language) => language.code),
+                        labels: LANGUAGES.map(
+                            (language) =>
+                                LANGUAGE_NAME_KEYS[language.code] ??
+                                language.label,
+                        ),
+                        defaultValue: 'en',
+                        onApply: () => {
+                            setLanguage(store.get('workspace.language'));
+                        },
+                    },
                     {
                         label: 'Carve screen units',
                         key: 'workspace.units',
@@ -192,7 +218,7 @@ export const SettingsMenu: SettingsMenuSection[] = [
                         type: 'select',
                         key: 'workspace.defaultFirmware',
                         description:
-                            'gSender detects Grbl and grblHAL automatically. This firmware is only used if the controller never identifies itself on connect.',
+                            'The firmware gSender will resort to using if automatic detection fails.',
                         options: [GRBL, GRBLHAL],
                     },
                     {
@@ -376,6 +402,7 @@ export const SettingsMenu: SettingsMenuSection[] = [
                             LIGHTWEIGHT_OPTIONS.LIGHT,
                             LIGHTWEIGHT_OPTIONS.EVERYTHING,
                         ],
+                        labels: ['Lightweight', 'Everything'],
                     },
                     {
                         label: 'DRO zeros',

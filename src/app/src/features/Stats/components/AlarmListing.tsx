@@ -8,6 +8,8 @@ import { IoIosWarning } from 'react-icons/io';
 import { MdCancel } from 'react-icons/md';
 import cx from 'classnames';
 import { EmptyAlarmList } from 'app/features/Stats/components/EmptyAlarmList.tsx';
+import { getDateLocaleTag, tr, trMachineMessage } from 'app/i18n';
+import { decodeMojibake } from 'app/lib/filename';
 
 // const colorCodes = {
 //     ALARM: '#d75f5f',
@@ -19,7 +21,9 @@ type AlarmItemProps = {
 };
 
 function AlarmItem({ alarm }: AlarmItemProps) {
-    const dateString = new Date(alarm.time).toLocaleString('en-US');
+    const dateString = new Date(alarm.time).toLocaleString(
+        getDateLocaleTag(),
+    );
 
     const isAlarm = alarm.type === 'ALARM';
     return (
@@ -46,16 +50,17 @@ function AlarmItem({ alarm }: AlarmItemProps) {
                     'text-orange-500': !isAlarm,
                 })}
             >
-                {alarm.type} {alarm.CODE} - {alarm.source}
+                {tr(alarm.type)} {alarm.CODE} - {tr(decodeMojibake(alarm.source))}
             </h3>
             <time className="block mb-2 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                {`at ${dateString}`}
+                {`${tr('at')} ${dateString}`}
             </time>
             <p className="text-base font-normal text-gray-500 dark:text-gray-300">
-                {alarm.MESSAGE || 'No associated message'}
+                {decodeMojibake(trMachineMessage(alarm.MESSAGE)) ||
+                    tr('No associated message')}
             </p>
             <p className="text-base font-normal text-gray-500">
-                Line: <b>{alarm.line}</b>
+                {tr('Line:')} <b>{decodeMojibake(alarm.line)}</b>
             </p>
         </li>
     );

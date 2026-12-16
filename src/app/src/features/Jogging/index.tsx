@@ -50,6 +50,8 @@ import { convertValue } from './utils/units';
 import reduxStore from 'app/store/redux';
 import { UNITS_EN } from 'app/definitions/general';
 import { usePostHog } from '@posthog/react';
+import { useTranslation } from 'app/i18n/useTranslation';
+import { tr, trf } from 'app/i18n';
 
 export interface JogValueObject {
     xyStep: number;
@@ -59,6 +61,7 @@ export interface JogValueObject {
 }
 
 export function Jogging({ hideRotary = false }) {
+    const { t } = useTranslation();
     const { mode } = useWorkspaceState();
     const rotaryWidgetState = useWidgetState('rotary');
     const [initialized, setInitialized] = useState(false);
@@ -756,7 +759,7 @@ export function Jogging({ hideRotary = false }) {
             store.replace('workspace.mode', nextWorkspaceMode);
 
             toast.info(
-                `Workspace Mode set to ${nextWorkspaceMode.charAt(0).toUpperCase() + nextWorkspaceMode.slice(1).toLowerCase()}`,
+                trf('Workspace Mode set to {p0}', { p0: nextWorkspaceMode.charAt(0).toUpperCase() + nextWorkspaceMode.slice(1).toLowerCase() }),
                 { position: 'bottom-right' },
             );
         },
@@ -766,7 +769,7 @@ export function Jogging({ hideRotary = false }) {
         JOG_A_PLUS: {
             // Jog A+
             id: 100,
-            title: 'Jog A+ (CCW)',
+            title: tr('Jog A+ (CCW)'),
             keys: ['ctrl', '6'].join('+'),
             cmd: 'JOG_A_PLUS',
             payload: {
@@ -780,7 +783,7 @@ export function Jogging({ hideRotary = false }) {
         JOG_A_MINUS: {
             // Jog A-
             id: 101,
-            title: 'Jog A- (CW)',
+            title: tr('Jog A- (CW)'),
             keys: ['ctrl', '4'].join('+'),
             cmd: 'JOG_A_MINUS',
             payload: {
@@ -793,7 +796,7 @@ export function Jogging({ hideRotary = false }) {
         },
         SWITCH_WORKSPACE_MODE: {
             id: 103,
-            title: 'Toggle Rotary Mode',
+            title: tr('Toggle Rotary Mode'),
             keys: ['ctrl', '5'].join('+'),
             cmd: 'SWITCH_WORKSPACE_MODE',
             preventDefault: false,
@@ -802,10 +805,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.UPDATE_WORKSPACE_MODE,
         },
         JOG_X_P: {
-            title: 'Jog X+ (right)',
+            title: tr('Jog X+ (right)'),
             keys: 'shift+right',
             gamepadKeys: '15',
-            keysName: 'Arrow Right',
+            keysName: tr('Arrow Right'),
             cmd: 'JOG_X_P',
             payload: {
                 axis: { x: 1 },
@@ -816,10 +819,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_X_M: {
-            title: 'Jog X- (left)',
+            title: tr('Jog X- (left)'),
             keys: 'shift+left',
             gamepadKeys: '14',
-            keysName: 'Arrow Left',
+            keysName: tr('Arrow Left'),
             cmd: 'JOG_X_M',
             payload: {
                 axis: { x: -1 },
@@ -830,10 +833,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_Y_P: {
-            title: 'Jog Y+ (back)',
+            title: tr('Jog Y+ (back)'),
             keys: 'shift+up',
             gamepadKeys: '12',
-            keysName: 'Arrow Up',
+            keysName: tr('Arrow Up'),
             cmd: 'JOG_Y_P',
             payload: {
                 axis: { y: 1 },
@@ -844,10 +847,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_Y_M: {
-            title: 'Jog Y- (fwd)',
+            title: tr('Jog Y- (fwd)'),
             keys: 'shift+down',
             gamepadKeys: '13',
-            keysName: 'Arrow Down',
+            keysName: tr('Arrow Down'),
             cmd: 'JOG_Y_M',
             payload: {
                 axis: { y: -1 },
@@ -858,10 +861,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_Z_P: {
-            title: 'Jog Z+ (up)',
+            title: tr('Jog Z+ (up)'),
             keys: 'shift+pageup',
             gamepadKeys: '5',
-            keysName: 'Left Button',
+            keysName: tr('Left Button'),
             cmd: 'JOG_Z_P',
             payload: {
                 axis: { z: 1 },
@@ -872,10 +875,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_Z_M: {
-            title: 'Jog Z- (down)',
+            title: tr('Jog Z- (down)'),
             keys: 'shift+pagedown',
             gamepadKeys: '4',
-            keysName: 'Right Button',
+            keysName: tr('Right Button'),
             cmd: 'JOG_Z_M',
             payload: {
                 axis: { z: -1 },
@@ -886,10 +889,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_X_P_Y_M: {
-            title: 'Jog X+ Y-',
+            title: tr('Jog X+ Y-'),
             keys: '',
             gamepadKeys: '13+15',
-            keysName: 'Arrow Right and Arrow Down',
+            keysName: tr('Arrow Right and Arrow Down'),
             cmd: 'JOG_X_P_Y_M',
             payload: {
                 axis: { x: 1, y: -1 },
@@ -900,10 +903,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_X_M_Y_P: {
-            title: 'Jog X- Y+',
+            title: tr('Jog X- Y+'),
             keys: '',
             gamepadKeys: '13+14',
-            keysName: 'Arrow Left and Arrow Down',
+            keysName: tr('Arrow Left and Arrow Down'),
             cmd: 'JOG_X_M_Y_P',
             payload: {
                 axis: { x: -1, y: 1 },
@@ -914,10 +917,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_X_Y_P: {
-            title: 'Jog X+ Y+',
+            title: tr('Jog X+ Y+'),
             keys: '',
             gamepadKeys: '12+15',
-            keysName: 'Arrow Right and Arrow Up',
+            keysName: tr('Arrow Right and Arrow Up'),
             cmd: 'JOG_X_Y_P',
             payload: {
                 axis: { x: 1, y: 1 },
@@ -928,10 +931,10 @@ export function Jogging({ hideRotary = false }) {
             callback: shuttleControlFunctions.JOG,
         },
         JOG_X_Y_M: {
-            title: 'Jog X- Y-',
+            title: tr('Jog X- Y-'),
             keys: '',
             gamepadKeys: '13+14',
-            keysName: 'Arrow Left and Arrow Down',
+            keysName: tr('Arrow Left and Arrow Down'),
             cmd: 'JOG_X_Y_M',
             payload: {
                 axis: { x: -1, y: -1 },
@@ -943,7 +946,7 @@ export function Jogging({ hideRotary = false }) {
         },
         STOP_CONT_JOG: {
             // this one is for other functions to call when continuous jogging
-            title: 'Stop Continuous Jog',
+            title: tr('Stop Continuous Jog'),
             keys: '',
             cmd: 'STOP_CONT_JOG',
             payload: { force: true },
@@ -1017,7 +1020,7 @@ export function Jogging({ hideRotary = false }) {
                     <img
                         className="absolute top-0 left-0 pointer-events-none w-[180px] portrait:w-[210px] h-[180px] portrait:h-[210px]"
                         src={jogWheeelLabels}
-                        alt="Jog wheel arrows"
+                        alt={tr('Jog wheel arrows')}
                     />
                     <StopButton
                         disabled={!isConnected}
@@ -1059,28 +1062,28 @@ export function Jogging({ hideRotary = false }) {
                         )}
                     >
                         <JogInput
-                            label="XY"
-                            screenReaderLabel="XY jog distance"
+                            label={tr('XY')}
+                            screenReaderLabel={tr('XY jog distance')}
                             currentValue={jogSpeed.xyStep}
                             onChange={updateXYStep}
                         />
                         <JogInput
                             label="Z"
-                            screenReaderLabel="Z jog distance"
+                            screenReaderLabel={tr('Z jog distance')}
                             currentValue={jogSpeed.zStep}
                             onChange={updateZStep}
                         />
                         {showA && (
                             <JogInput
-                                label="A°"
-                                screenReaderLabel="A jog distance"
+                                label={tr('A°')}
+                                screenReaderLabel={tr('A jog distance')}
                                 currentValue={jogSpeed.aStep}
                                 onChange={updateAStep}
                             />
                         )}
                         <JogInput
-                            label="at"
-                            screenReaderLabel="Jog feedrate"
+                            label={t('at')}
+                            screenReaderLabel={tr('Jog feedrate')}
                             currentValue={jogSpeed.feedrate}
                             onChange={updateFeedrate}
                         />

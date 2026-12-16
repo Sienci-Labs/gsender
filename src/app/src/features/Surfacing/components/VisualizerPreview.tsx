@@ -1,3 +1,4 @@
+import { tr } from 'app/i18n';
 import {
     SURFACING_VISUALIZER_CONTAINER_ID,
     VISUALIZER_PRIMARY,
@@ -26,8 +27,8 @@ const VisualizerPreview = ({ gcode }: VisualizerPreviewProps) => {
         return (
             <div className="flex flex-col h-full items-center justify-center">
                 <p className="text-gray-500 text-center text-sm">
-                    No g-code generated yet. <br /> Please generate g-code
-                    first.
+                    {tr('No g-code generated yet.')} <br />{' '}
+                    {tr('Please generate g-code first.')}
                 </p>
             </div>
         );

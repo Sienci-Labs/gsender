@@ -24,6 +24,7 @@ import get from 'lodash/get';
 import includes from 'lodash/includes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePostHog } from '@posthog/react';
+import pubsub from 'pubsub-js';
 // import Space from 'app/components/Space';
 import controller from 'app/lib/controller';
 import {
@@ -64,6 +65,7 @@ import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { WidgetConfigProvider } from '../WidgetConfig/WidgetContextProvider';
 import { Workspace } from 'app/workspace/definitions';
 
+import { tr } from 'app/i18n';
 const ProbeWidget = () => {
     const posthog = usePostHog();
     const {
@@ -316,7 +318,7 @@ const ProbeWidget = () => {
             //Z
             if (functions.z) {
                 command = {
-                    id: 'Z Touch',
+                    id: tr('Z Touch'),
                     safe: false,
                     tool: false,
                     axes: {
@@ -331,7 +333,7 @@ const ProbeWidget = () => {
             if (functions.x && functions.y) {
                 if (functions.z) {
                     command = {
-                        id: 'XYZ Touch',
+                        id: tr('XYZ Touch'),
                         safe: true,
                         tool: is3D ? false : true,
                         axes: {
@@ -344,7 +346,7 @@ const ProbeWidget = () => {
                 }
 
                 command = {
-                    id: 'XY Touch',
+                    id: tr('XY Touch'),
                     safe: true,
                     tool: is3D ? false : true,
                     axes: {
@@ -356,7 +358,7 @@ const ProbeWidget = () => {
                 commands.push(command);
 
                 command = {
-                    id: 'X Touch',
+                    id: tr('X Touch'),
                     safe: true,
                     tool: is3D ? false : true,
                     axes: {
@@ -368,7 +370,7 @@ const ProbeWidget = () => {
                 commands.push(command);
 
                 command = {
-                    id: 'Y Touch',
+                    id: tr('Y Touch'),
                     safe: true,
                     tool: is3D ? false : true,
                     axes: {
@@ -392,7 +394,7 @@ const ProbeWidget = () => {
                 'Top Right',
                 'Bottom Right',
             ];
-            const directionLabel = directionLabels[direction] || 'Unknown';
+            const directionLabel = directionLabels[direction] || tr('Unknown');
 
             posthog?.capture('probe_run', {
                 probe_command_id:
@@ -446,17 +448,27 @@ const ProbeWidget = () => {
     }, [touchplateType, units, toolDiameter, probeType]);
 
     useEffect(() => {
+        const token = pubsub.subscribe(
+            'config:saved',
+            (_, settingsToUpdate) => {
+                if ('widgets.probe.direction' in settingsToUpdate) {
+                    setDirection(Number(config.get('direction', 0)));
+                }
+            },
+        );
+
+        return () => {
+            pubsub.unsubscribe(token);
+        };
+    }, []);
+
+    useEffect(() => {
         config.set('probeCommand', probeCommand);
         config.set('useTLO', useTLO);
         config.set('probeDepth', probeDepth);
         config.set('touchPlateHeight', touchPlateHeight);
-    });
-
-    // Only persist direction when it actually changes; writing it on every render
-    // clobbered values set from Config before onStoreChange could pick them up.
-    useEffect(() => {
         config.set('direction', direction);
-    }, [direction]);
+    });
 
     useEffect(() => {
         connectionMadeRef.current = connectionMade;
@@ -621,7 +633,6 @@ const ProbeWidget = () => {
             setXYRetract3D(config.get('xyRetract3D', 10));
             setProbeMovementSpeed(config.get('probeMovementSpeed') || 0);
             setConnectivityTest(config.get('connectivityTest'));
-            setDirection(Number(config.get('direction', 0)));
             setZRetractDistance(config.get('zRetractNormal'));
             setZRetractDistanceAuto(config.get('zRetractAuto'));
 

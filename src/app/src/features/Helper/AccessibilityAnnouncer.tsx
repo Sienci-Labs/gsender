@@ -3,6 +3,7 @@ import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { RootState } from 'app/store/redux';
 import { GRBL_ACTIVE_STATE_ALARM } from 'app/constants';
 import pubsub from 'pubsub-js';
+import { tr } from 'app/i18n';
 
 export const AccessibilityAnnouncer: React.FC = () => {
     const {
@@ -318,7 +319,7 @@ export const AccessibilityAnnouncer: React.FC = () => {
                 gcodeSummary.showVisually &&
                 summaryMessage && (
                     <div className="bg-blue-50 dark:bg-blue-900/30 border-l-4 border-blue-500 p-4 mb-4 mx-4 rounded-r-md text-sm text-blue-700 dark:text-blue-200">
-                        <p className="font-bold">Job Summary</p>
+                        <p className="font-bold">{tr('Job Summary')}</p>
                         <p>{summaryMessage}</p>
                     </div>
                 )}

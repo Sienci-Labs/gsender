@@ -36,6 +36,7 @@ import {
     resolveGrblCoreDefaults,
     translateGrblCoreKey,
 } from 'app/features/Config/utils/grblCoreMigration.ts';
+import { tr } from 'app/i18n';
 
 interface iSettingsContext {
     settings: SettingsMenuSection[];
@@ -208,8 +209,8 @@ function applyEEPROMDescriptions(
                     return {
                         ...o,
                         ...(remapped ? { remapped: true } : {}),
-                        description: get(oEEPROM, 'details', ''),
-                        label: get(oEEPROM, 'description', ''),
+                        description: get(oEEPROM, 'details', '').trim(),
+                        label: get(oEEPROM, 'description', '').trim(),
                     };
                 }),
             })),
@@ -496,6 +497,15 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
                 );
             }
             searchChecker = eepromMap.get(idToUse as EEPROM);
+        }
+
+        // 搜索框同时支持中文检索：先把设置项名称与描述翻译为当前界面语言
+        if (searchChecker && typeof searchChecker === 'object') {
+            searchChecker = {
+                ...searchChecker,
+                label: tr(searchChecker.label),
+                description: tr(searchChecker.description),
+            };
         }
 
         return JSON.stringify(searchChecker)

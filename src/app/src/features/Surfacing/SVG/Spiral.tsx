@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
 
+import { tr } from 'app/i18n';
 type SpiralIconProps = {
     checked?: boolean;
     className?: string;

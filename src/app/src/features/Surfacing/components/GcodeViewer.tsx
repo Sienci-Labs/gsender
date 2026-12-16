@@ -3,6 +3,7 @@ import { Copy } from 'lucide-react';
 
 import { Button } from 'app/components/Button';
 import { toast } from 'app/lib/toaster';
+import { tr } from 'app/i18n';
 
 interface GcodeViewerProps {
     gcode: string;
@@ -14,11 +15,11 @@ export const GcodeViewer = ({ gcode }: GcodeViewerProps) => {
     const handleCopy = async () => {
         try {
             await navigator.clipboard.writeText(gcode);
-            toast.info('G-code has been copied to your clipboard', {
+            toast.info(tr('G-code has been copied to your clipboard'), {
                 position: 'bottom-right',
             });
         } catch (err) {
-            toast.error('Could not copy G-code to clipboard', {
+            toast.error(tr('Could not copy G-code to clipboard'), {
                 position: 'bottom-right',
             });
         }
@@ -27,14 +28,14 @@ export const GcodeViewer = ({ gcode }: GcodeViewerProps) => {
     return (
         <div className="w-full h-full flex flex-col">
             <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">G-code Output</h3>
+                <h3 className="text-lg font-semibold">{tr('G-code Output')}</h3>
                 <Button
                     variant="outline"
                     size="sm"
                     onClick={handleCopy}
                     className="flex items-center gap-2 border border-gray-500"
                     icon={<Copy className="h-4 w-4" />}
-                    text="Copy G-code"
+                    text={tr('Copy G-code')}
                 />
             </div>
 

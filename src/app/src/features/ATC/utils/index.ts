@@ -1,5 +1,6 @@
 import { ATCUnavailablePayload } from '../definitions';
 
+import { tr } from 'app/i18n';
 export const getATCUnavailablePayload = ({
     isConnected,
     isATCAvailable,
@@ -12,25 +13,25 @@ export const getATCUnavailablePayload = ({
     if (!isConnected) {
         return {
             reason: 'machine_not_connected',
-            title: 'Machine Not Connected',
+            title: tr('Machine Not Connected'),
             message:
-                'You must be connected to a device with ATC support to use this feature.',
+                tr('You must be connected to a device with ATC support to use this feature.'),
         };
     }
     if (!isATCAvailable) {
         return {
             reason: 'firmware_not_compiled',
-            title: 'No ATC Flag',
-            message: 'Firmware did not report ATC=1 on startup.',
+            title: tr('No ATC Flag'),
+            message: tr('Firmware did not report ATC=1 on startup.'),
             additionalInfo:
-                'Ensure the SD card is installed and mounted correctly, a TC.macro file exists, and the firmware has ATC support compiled in.',
+                tr('Ensure the SD card is installed and mounted correctly, a TC.macro file exists, and the firmware has ATC support compiled in.'),
         };
     }
     /*if (!isHomed) {
         return {
             reason: 'machine_not_homed',
-            title: 'Machine Not Homed',
-            message: 'You must home the machine before using ATC.',
+            title: tr('Machine Not Homed'),
+            message: tr('You must home the machine before using ATC.'),
         };
     }*/
 

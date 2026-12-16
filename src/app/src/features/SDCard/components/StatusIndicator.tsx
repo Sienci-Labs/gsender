@@ -6,6 +6,7 @@ import cn from 'classnames';
 import { useEffect, useState } from 'react';
 import controller from 'app/lib/controller.ts';
 import { toast } from 'app/lib/toaster';
+import { tr } from 'app/i18n';
 
 export function StatusIndicator({ isMounted }) {
     const { isConnected } = useSDCard();
@@ -30,7 +31,7 @@ export function StatusIndicator({ isMounted }) {
         };
         const handleYmodemError = (err) => {
             setUploadState('idle');
-            toast.error('Error uploading file - ' + err + '.');
+            toast.error(tr('Error uploading file - ') + err + '.');
         };
 
         controller.addListener('ymodem:start', handleYmodemStart);
@@ -65,7 +66,7 @@ export function StatusIndicator({ isMounted }) {
                     <div className="flex items-center space-x-4">
                         <HardDrive className="w-6 h-6 text-gray-600 dark:text-gray-300" />
                         <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                            SD Card Status:
+                            {tr('SD Card Status:')}
                         </span>
                     </div>
                     <div
@@ -79,7 +80,7 @@ export function StatusIndicator({ isMounted }) {
                         ) : (
                             <XCircle className="w-4 h-4" />
                         )}
-                        <span>{status}</span>
+                        <span>{tr(status)}</span>
                     </div>
                 </div>
             </div>

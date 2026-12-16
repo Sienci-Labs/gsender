@@ -24,6 +24,7 @@
 import React, { Fragment } from 'react';
 
 import { cn } from 'app/lib/utils';
+import { tr } from 'app/i18n';
 
 export const formatShortcut = (shortcut = [], isActive = true) => {
     const baseClass = 'px-2 py-1 rounded';
@@ -34,14 +35,14 @@ export const formatShortcut = (shortcut = [], isActive = true) => {
         if (i === shortcut.length - 1) {
             output.push(
                 <kbd className={cn(baseClass, opacityClass)} key={i}>
-                    {shortcut[i]}
+                    {tr(shortcut[i])}
                 </kbd>,
             );
         } else {
             output.push(
                 <Fragment key={i}>
                     <kbd className={cn(baseClass, opacityClass)}>
-                        {shortcut[i]}
+                        {tr(shortcut[i])}
                     </kbd>{' '}
                     <span className={opacityClass}>+</span>{' '}
                 </Fragment>,

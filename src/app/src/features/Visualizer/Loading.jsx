@@ -25,6 +25,7 @@ import React, { useState, useEffect } from 'react';
 import pubsub from 'pubsub-js';
 import { useSelector } from 'react-redux';
 import cn from 'classnames';
+import { tr } from 'app/i18n';
 
 const Loading = () => {
     const [progress, setProgress] = useState(0);
@@ -51,7 +52,7 @@ const Loading = () => {
             <div className="flex mb-2 items-center justify-between">
                 <div>
                     <span className="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-white bg-robin-500 invisible">
-                        Loading...
+                        {tr('Loading...')}
                     </span>
                 </div>
                 <div className="text-right bg-gray-500 bg-opacity-30 border border-gray-500 rounded-xl px-2 w-20 flex items-center justify-center">

@@ -1,5 +1,6 @@
 import { FaExternalLinkAlt } from 'react-icons/fa';
 
+import { tr } from 'app/i18n';
 interface ExternalLinkProps {
     title: string;
     children?: React.ReactNode;

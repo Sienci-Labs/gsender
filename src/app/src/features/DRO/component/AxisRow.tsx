@@ -20,6 +20,7 @@ import {
 } from 'app/components/shadcn/AlertDialog';
 import { usePostHog } from '@posthog/react';
 
+import { trf, tr } from 'app/i18n';
 interface AxisRowProps {
     label: string;
     axis: Axis;
@@ -64,13 +65,17 @@ export function AxisRow({
                     disabled={disabled}
                     variant={homingMode ? 'alt' : 'secondary'}
                     tooltip={{
-                        content: `${homingMode ? 'Home' : 'Zero'} your ${label}-axis`,
+                        content: homingMode
+                            ? trf('Home your {axis}-axis', { axis: label })
+                            : trf('Zero your {axis}-axis', { axis: label }),
                         side: 'left',
                     }}
                     aria-label={
                         homingMode
-                            ? `Home ${label} axis: Move to physical machine limit`
-                            : `Zero ${label} axis: Set current position as work zero`
+                            ? trf('Home {p0} axis: Move to physical machine limit', { p0: label })
+                            : trf('Zero {axis} axis: Set current position as work zero', {
+                        axis: label,
+                    })
                     }
                 >
                     <span className="font-bold font-mono text-xl transition-all transition-duration-300">
@@ -84,7 +89,7 @@ export function AxisRow({
                             disabled={disabled}
                             variant="secondary"
                             size="sm"
-                            aria-label={`Zero ${label} axis`}
+                            aria-label={trf('Zero {axis} axis', { axis: label })}
                         >
                             <span className="font-bold font-mono text-xl transition-all transition-duration-300">
                                 {`${label}0`}
@@ -94,14 +99,14 @@ export function AxisRow({
                     <AlertDialogContent className="bg-white">
                         <AlertDialogHeader>
                             <AlertDialogTitle>
-                                Zero {label} Axis
+                                {trf('Zero {p0} Axis', { p0: label })}
                             </AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to zero the {label} axis?
+                                {trf('Are you sure you want to zero the {p0} axis?', { p0: label })}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>{tr('Cancel')}</AlertDialogCancel>
                             <AlertDialogAction
                                 onClick={() => {
                                     zeroWCS(label, 0);
@@ -111,7 +116,7 @@ export function AxisRow({
                                     });
                                 }}
                             >
-                                Continue
+                                {tr('Continue')}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
@@ -141,9 +146,9 @@ export function AxisRow({
                 variant="alt"
                 size="responsive"
                 tooltip={{
-                    content: `Go to ${label}-axis zero`,
+                    content: trf('Go to {p0}-axis zero', { p0: label }),
                 }}
-                aria-label={`Go to ${label} axis zero: Move axis to its current work zero position`}
+                aria-label={trf('Go to {axis} axis zero: Move axis to its current work zero position', { axis: label })}
             >
                 <span className="text-lg font-mono">{label}</span>
             </Button>

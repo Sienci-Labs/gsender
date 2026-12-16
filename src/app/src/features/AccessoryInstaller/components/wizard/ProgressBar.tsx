@@ -1,3 +1,4 @@
+import { tr, trf } from 'app/i18n';
 interface ProgressBarProps {
     currentStep: number;
     totalSteps: number;
@@ -22,11 +23,14 @@ export function ProgressBar({
                 <div className="flex items-center justify-between mb-2">
                     <span className="text-sm text-gray-600 dark:text-gray-300">
                         {isCompleted
-                            ? 'All Steps Complete'
-                            : `Step ${displayStep} of ${totalSteps}`}
+                            ? tr('All Steps Complete')
+                            : trf('Step {p0} of {p1}', {
+                                  p0: displayStep,
+                                  p1: totalSteps,
+                              })}
                     </span>
                     <span className="text-sm text-gray-600 dark:text-gray-300">
-                        {progressPercentage}% Complete
+                        {progressPercentage}{tr("% Complete")}
                     </span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
@@ -52,7 +56,7 @@ export function ProgressBar({
                 >
                     <path d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                Exit
+                {tr('Exit')}
             </button>
         </div>
     );

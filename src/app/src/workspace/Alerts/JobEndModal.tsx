@@ -13,6 +13,7 @@ import { Job } from 'app/features/Stats/utils/StatContext';
 import { convertMillisecondsToTimeStamp } from 'app/lib/datetime';
 import cx from 'classnames';
 import uniqueId from 'lodash/uniqueId';
+import { tr } from 'app/i18n';
 
 interface Props {
     job: Job;
@@ -33,12 +34,12 @@ const JobEndModal: React.FC<Props> = ({
         <AlertDialog open={showModal} onOpenChange={setShowModal}>
             <AlertDialogContent className="bg-slate-200">
                 <AlertDialogHeader className="flex items-center">
-                    <AlertDialogTitle>Job End</AlertDialogTitle>
+                    <AlertDialogTitle>{tr('Job End')}</AlertDialogTitle>
                     <AlertDialogDescription>
                         <div className="min-h-[100px] max-h-[500px] flex flex-col">
                             <div className="flex flex-col m-2 mt-0 overflow-y-auto float-left">
                                 <div>
-                                    <strong>Status:</strong>
+                                    <strong>{tr('Status:')}</strong>
                                     <span
                                         className={cx({
                                             'text-green-500':
@@ -48,17 +49,17 @@ const JobEndModal: React.FC<Props> = ({
                                                 job.jobStatus ===
                                                 JOB_STATUS.STOPPED,
                                         })}
-                                    >{` ${job.jobStatus}\n`}</span>
+                                    >{` ${tr(job.jobStatus)}\n`}</span>
                                 </div>
                                 <div>
-                                    <strong>Time:</strong>
+                                    <strong>{tr('Time:')}</strong>
                                     <span>{` ${convertMillisecondsToTimeStamp(job.duration)}\n`}</span>
                                 </div>
-                                <strong>{'Errors:\n'}</strong>
+                                <strong>{`${tr('Errors:')}\n`}</strong>
 
                                 {errors.length === 0 ? (
                                     <span className="flex flex-col m-2 mt-0">
-                                        None
+                                        {tr('None')}
                                     </span>
                                 ) : (
                                     <span className="flex flex-col m-2 mt-0 text-red-500">
@@ -77,7 +78,7 @@ const JobEndModal: React.FC<Props> = ({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel onClick={onClose}>
-                        Close
+                        {tr('Close')}
                     </AlertDialogCancel>
                 </AlertDialogFooter>
             </AlertDialogContent>

@@ -10,6 +10,7 @@ import controller from 'app/lib/controller';
 import posthog from 'posthog-js';
 import { GRBL_ACTIVE_STATES_T } from 'app/definitions/general';
 import Tooltip from 'app/components/Tooltip';
+import { tr, trf } from 'app/i18n';
 
 export function unlockFirmware(
     state: GRBL_ACTIVE_STATES_T,
@@ -57,12 +58,14 @@ export function UnlockButton() {
     const activateUnlockButton = isHold || isAlarm;
 
     const ariaLabel = activateUnlockButton
-        ? `Machine is ${isAlarm ? 'locked in alarm' : 'held'}. Click to unlock machine.`
-        : 'Machine is unlocked.';
+        ? isAlarm
+            ? tr('Machine is locked in alarm. Click to unlock machine.')
+            : tr('Machine is held. Click to unlock machine.')
+        : tr('Machine is unlocked.');
 
     return (
         <div className="text-4xl absolute top-3 max-xl:top-2 left-72 max-sm:left-56">
-            <Tooltip content="Unlock Machine">
+            <Tooltip content={tr('Unlock Machine')}>
                 <button
                     className={cx('group text-gray-400', {
                         'text-yellow-600 bg-orange-200 bg-opacity-10 rounded':

@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { StatContext } from 'app/features/Stats/utils/StatContext.tsx';
 import { ConfigRow } from 'app/features/Stats/components/Configuration.tsx';
+import { tr } from 'app/i18n';
 
 export function StatRow({
     connected,
@@ -35,22 +36,22 @@ export function StatTable() {
         <div className="flex flex-col px-10">
             <StatRow
                 connected={isConnected}
-                label="Total jobs run"
+                label={tr('Total jobs run')}
                 value={jobStats.completeJobs + jobStats.incompleteJobs}
             />
             <StatRow
                 connected={isConnected}
-                label="Total cutting time"
+                label={tr('Total cutting time')}
                 value={getTimeString(jobStats.totalCutTime)}
             />
             <StatRow
                 connected={isConnected}
-                label="Average job time"
+                label={tr('Average job time')}
                 value={getTimeString(jobStats.averageCutTime)}
             />
             <StatRow
                 connected={isConnected}
-                label="Longest job"
+                label={tr('Longest job')}
                 value={getTimeString(jobStats.longestCutTime)}
             />
         </div>

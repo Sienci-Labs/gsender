@@ -1,5 +1,6 @@
 import controller from 'app/lib/controller.ts';
 import Button from 'app/components/Button';
+import { tr } from 'app/i18n';
 
 interface JogWizardProps {
     axis: string;
@@ -19,10 +20,10 @@ export function JogWizard({
     return (
         <div className="flex flex-row gap-4 items-center">
             <Button variant="primary" disabled={disabled} onClick={jogMinus}>
-                Jog {axis}-
+                {tr('Jog')} {axis}-
             </Button>
             <Button variant="primary" disabled={disabled} onClick={jogPlus}>
-                Jog {axis}+
+                {tr('Jog')} {axis}+
             </Button>
         </div>
     );

@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useEffect, useState } from 'react';
 import api from 'app/api';
+import { decodeFileName, decodePath } from 'app/lib/filename';
 import { FIRMWARE_TYPES_T } from 'app/definitions/firmware';
 import { JOB_STATUS, JOB_TYPES } from 'app/constants';
 import { AxiosResponse } from 'axios';
@@ -115,7 +116,16 @@ export function StatsProvider({ children }: { children: ReactNode }) {
         const fetchJobStats = async () => {
             const jobStatRes = await api.jobStats.fetch();
             const { jobs = [], ...rest } = jobStatRes.data;
-            setJobs(jobs.reverse());
+            // 历史数据可能已经存了 mojibake 文件名，展示前统一解码
+            setJobs(
+                jobs
+                    .map((job: Job) => ({
+                        ...job,
+                        file: decodeFileName(job.file),
+                        path: decodePath(job.path),
+                    }))
+                    .reverse(),
+            );
             setJobAggregate(rest);
         };
 

@@ -43,6 +43,7 @@ import SDCard from 'app/features/SDCard';
 import { FaSdCard } from 'react-icons/fa';
 import { LuDrill } from 'react-icons/lu';
 import { AccessoryInstaller } from 'app/features/AccessoryInstaller';
+import { tr } from 'app/i18n';
 
 export const ReactRoutes = () => {
     return (
@@ -70,65 +71,65 @@ export const ReactRoutes = () => {
                         element={
                             <div className="py-4 px-16 max-xl:px-8 fixed-content-area no-scrollbar">
                                 <p className="text-lg font-semibold mb-4 dark:text-white">
-                                    Choose a tool to get started...
+                                    {tr('Choose a tool to get started...')}
                                 </p>
 
                                 <div className="grid lg:grid-cols-3 grid-cols-2 gap-4 fixed-select-tool-area overflow-y-auto overflow-x-hidden">
                                     <ToolCard
-                                        title="Surfacing"
-                                        description="Flatten your wasteboard or other non-flat stock"
+                                        title={tr('Surfacing')}
+                                        description={tr('Flatten your wasteboard or other non-flat stock')}
                                         icon={GiFlatPlatform}
                                         link="/tools/surfacing"
                                     />
 
                                     <ToolCard
-                                        title="Rotary Surfacing"
-                                        description="Turn square material into round stock for rotary cutting"
+                                        title={tr('Rotary Surfacing')}
+                                        description={tr('Turn square material into round stock for rotary cutting')}
                                         icon={BiSolidCylinder}
                                         link="/tools/rotary-surfacing"
                                     />
 
                                     <ToolCard
-                                        title="Movement Tuning"
-                                        description="Ensure that each axis of your machine is moving accurately"
+                                        title={tr('Movement Tuning')}
+                                        description={tr('Ensure that each axis of your machine is moving accurately')}
                                         icon={TbRulerMeasure}
                                         link="/tools/movement-tuning"
                                     />
 
                                     <ToolCard
-                                        title="XY Squaring"
-                                        description="Get your CNC accurately aligned to make square cuts"
+                                        title={tr('XY Squaring')}
+                                        description={tr('Get your CNC accurately aligned to make square cuts')}
                                         icon={MdSquareFoot}
                                         link="/tools/squaring"
                                     />
 
                                     <ToolCard
-                                        title="Keyboard Shortcuts"
-                                        description="Set up keyboard shortcuts for easy navigation and control"
+                                        title={tr('Keyboard Shortcuts')}
+                                        description={tr('Set up keyboard shortcuts for easy navigation and control')}
                                         icon={FaKeyboard}
                                         link="/tools/keyboard-shortcuts"
                                     />
 
                                     <ToolCard
-                                        title="Gamepad"
-                                        description="Easy hand-held CNC control using pre-made or custom profiles"
+                                        title={tr('Gamepad')}
+                                        description={tr('Easy hand-held CNC control using pre-made or custom profiles')}
                                         icon={FaGamepad}
                                         link="/tools/gamepad"
                                     />
 
                                     <ToolCard
-                                        title={'SD Card Manager'}
-                                        description={
-                                            'Manage and view files on your SD card'
-                                        }
+                                        title={tr('SD Card Manager')}
+                                        description={tr(
+                                            'Manage and view files on your SD card',
+                                        )}
                                         icon={FaSdCard}
                                         link={'/tools/sd'}
                                     />
                                     <ToolCard
-                                        title={'Accessory Installation'}
-                                        description={
-                                            'Install various CNC Accessories'
-                                        }
+                                        title={tr('Accessory Installation')}
+                                        description={tr(
+                                            'Install various CNC Accessories',
+                                        )}
                                         icon={LuDrill}
                                         link={'/tools/accessoryInstall'}
                                     />
@@ -140,8 +141,8 @@ export const ReactRoutes = () => {
                         path="keyboard-shortcuts"
                         element={
                             <Page
-                                title="Keyboard Shortcuts"
-                                description="Configure your keyboard shortcuts for various actions"
+                                title={tr('Keyboard Shortcuts')}
+                                description={tr('Configure your keyboard shortcuts for various actions')}
                                 withGoBackButton
                                 withFullPadding
                             >
@@ -153,7 +154,7 @@ export const ReactRoutes = () => {
                         path="movement-tuning"
                         element={
                             <Page
-                                title="Movement Tuning"
+                                title={tr('Movement Tuning')}
                                 withGoBackButton
                                 withFixedArea
                             >
@@ -165,7 +166,7 @@ export const ReactRoutes = () => {
                         path="squaring"
                         element={
                             <Page
-                                title="XY Squaring"
+                                title={tr('XY Squaring')}
                                 withGoBackButton
                                 withFixedArea
                             >
@@ -177,7 +178,7 @@ export const ReactRoutes = () => {
                         path="surfacing"
                         element={
                             <Page
-                                title="Wasteboard Surfacing"
+                                title={tr('Wasteboard Surfacing')}
                                 withGoBackButton
                                 withFixedArea
                             >
@@ -189,7 +190,7 @@ export const ReactRoutes = () => {
                         path="rotary-surfacing"
                         element={
                             <Page
-                                title="Rotary Surfacing"
+                                title={tr('Rotary Surfacing')}
                                 withGoBackButton
                                 withFixedArea
                             >
@@ -201,8 +202,8 @@ export const ReactRoutes = () => {
                         path="gamepad"
                         element={
                             <Page
-                                title="Gamepad"
-                                description="Manage your gamepad profiles here"
+                                title={tr('Gamepad')}
+                                description={tr('Manage your gamepad profiles here')}
                                 withGoBackButton
                                 withFixedArea
                             >
@@ -214,7 +215,7 @@ export const ReactRoutes = () => {
                         path={'sd'}
                         element={
                             <Page
-                                title="SD Card Manager"
+                                title={tr('SD Card Manager')}
                                 withGoBackButton
                                 withFixedArea
                             >
@@ -291,19 +292,19 @@ export const ReactRoutes = () => {
                     path="tools"
                     element={
                         <>
-                            <RemoteWidget label="Probe">
+                            <RemoteWidget label={tr('Probe')}>
                                 <Probe />
                             </RemoteWidget>
-                            <RemoteWidget label="Macros">
+                            <RemoteWidget label={tr('Macros')}>
                                 <Macros isRemote />
                             </RemoteWidget>
-                            <RemoteWidget label="Spindle">
+                            <RemoteWidget label={tr('Spindle')}>
                                 <Spindle />
                             </RemoteWidget>
-                            <RemoteWidget label="Coolant">
+                            <RemoteWidget label={tr('Coolant')}>
                                 <Coolant />
                             </RemoteWidget>
-                            <RemoteWidget label="Rotary">
+                            <RemoteWidget label={tr('Rotary')}>
                                 <Rotary />
                             </RemoteWidget>
                         </>

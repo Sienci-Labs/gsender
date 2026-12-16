@@ -2,6 +2,7 @@ import { ControlledInput } from 'app/components/ControlledInput';
 import { IMPERIAL_UNITS } from 'app/constants';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { convertToImperial, convertToMetric } from 'app/lib/units';
+import { tr } from 'app/i18n';
 
 export interface JogInputProps {
     unit?: string;
@@ -37,7 +38,7 @@ export function JogInput({ unit, value, index, onChange }: JogInputProps) {
     return (
         <div className="flex flex-col gap-1">
             <div className="flex flex-row gap-2 justify-between items-center">
-                <span className="min-w-[7ch]">XY:</span>
+                <span className="min-w-[7ch]">{tr('XY:')}</span>
                 <ControlledInput
                     type="number"
                     onChange={(e) => customJogUpdater(e, 'xyStep')}
@@ -67,7 +68,7 @@ export function JogInput({ unit, value, index, onChange }: JogInputProps) {
                 />
             </div>
             <div className="flex flex-row gap-2 justify-between items-center">
-                <span className="min-w-[7ch]">Speed:</span>
+                <span className="min-w-[7ch]">{tr('Speed:')}</span>
                 <ControlledInput
                     type="number"
                     onChange={(e) => customJogUpdater(e, 'feedrate')}

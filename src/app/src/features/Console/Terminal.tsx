@@ -8,6 +8,7 @@ import {
 import debounce from 'lodash/debounce';
 import throttle from 'lodash/throttle';
 import color from 'cli-color';
+import { tr, trf } from 'app/i18n';
 import reduxStore from 'app/store/redux';
 import { useDispatch } from 'react-redux';
 import uuidv4 from 'uuid/v4';
@@ -103,6 +104,15 @@ const Terminal = (
 
             newTerminal.open(terminalRef.current);
 
+            // xterm injects a hardcoded English aria-label on its hidden
+            // helper textarea; override it with the localized string.
+            const helperTextarea = terminalRef.current?.querySelector(
+                '.xterm-helper-textarea',
+            );
+            if (helperTextarea) {
+                helperTextarea.setAttribute('aria-label', tr('Terminal input'));
+            }
+
             newFitAddon.fit();
 
             terminalInstance.current = newTerminal;
@@ -189,7 +199,7 @@ const Terminal = (
 
             terminalInstance.current?.writeln(
                 color.white(
-                    `Connected to ${port} with a baud rate of ${baudrate}`,
+                    trf('Connected to {p0} with a baud rate of {p1}', { p0: port, p1: baudrate }),
                 ),
             );
             const { DEFAULT, ROTARY } = WORKSPACE_MODE;
