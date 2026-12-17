@@ -39,10 +39,12 @@ export function resolveCarveMode({
     startingFromLine = false,
 }: CarveModeInputs): CarveMode {
     if (!isConnected) return 'disconnected';
+    // an alarm should beat the wizard
+    // it's possible for alarms to occur during the process (like probe fail)
+    if (activeState === GRBL_ACTIVE_STATE_ALARM) return 'alarm';
     if (wizardVisible || activeState === GRBL_ACTIVE_STATE_TOOL) {
         return 'toolchange';
     }
-    if (activeState === GRBL_ACTIVE_STATE_ALARM) return 'alarm';
     if (
         workflowState === WORKFLOW_STATE_PAUSED ||
         (workflowState === WORKFLOW_STATE_RUNNING && isHoldState(activeState))
