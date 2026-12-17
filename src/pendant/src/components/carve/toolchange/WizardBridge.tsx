@@ -9,7 +9,21 @@ import { useEffect } from 'react';
  * HelperInfo popup; the carve screen renders the wizard inline instead.
  */
 export default function WizardBridge(): null {
-    const { load, updateSubstepOverlay } = useWizardAPI();
+    const { load, updateSubstepOverlay, setIsLoading, setResumingJob } =
+        useWizardAPI();
+
+    useEffect(() => {
+        // when there's an alarm during one of the toolchange wizard processes,
+        // we need to clear the "Running..." message.
+        // also set ResumingJob back to false so the run button can come back after
+        const token = pubsub.subscribe('error', () => {
+            setIsLoading(false);
+            setResumingJob(false);
+        });
+        return () => {
+            pubsub.unsubscribe(token);
+        };
+    }, []);
 
     useEffect(() => {
         const token = pubsub.subscribe('wizard:load', (_, payload) => {
