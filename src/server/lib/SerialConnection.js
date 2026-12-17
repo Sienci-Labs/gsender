@@ -26,7 +26,13 @@ import { EventEmitter } from "events";
 import net from "net";
 import { SerialPort } from "serialport";
 import { getUsbBridgeClient } from "./ports/UsbBridgeClient";
-import { markPortOpen, trace, traceEvent } from "./serialTrace";
+import {
+	escapeBytes,
+	isTraceEnabled,
+	markPortOpen,
+	trace,
+	traceEvent,
+} from "./serialTrace";
 
 const IP_PATTERN = (() => {
 	const octet = "(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)";
@@ -235,6 +241,7 @@ class SerialConnection extends EventEmitter {
 			this.connected = false;
 			this.port = new net.Socket();
 			this.port.setTimeout(2000, () => {
+				traceEvent(path, "tcp connect timeout");
 				this.port.destroy();
 				this.port = null;
 				if (this.callback) {
@@ -250,6 +257,8 @@ class SerialConnection extends EventEmitter {
 
 			this.port.once("connect", () => {
 				this.connected = true;
+				markPortOpen(path, true);
+				traceEvent(path, "tcp connect ok");
 				this.port.setTimeout(0);
 				if (this.callback) {
 					this.callback();
@@ -257,6 +266,7 @@ class SerialConnection extends EventEmitter {
 				}
 			});
 
+			traceEvent(path, `connecting tcp ${path}:${ethernetPort}`);
 			this.port.connect(ethernetPort, path);
 		} else if (isUsbBridgePath(path)) {
 			this.connected = false;
@@ -318,6 +328,16 @@ class SerialConnection extends EventEmitter {
 		this.port.on("open", this.eventListener.open);
 		this.port.on("close", this.eventListener.close);
 		this.port.on("error", this.eventListener.error);
+
+		// Sockets only: log raw chunks as they arrive. The readline parser
+		// hides unterminated bytes and telnet negotiation, which are exactly
+		// what to look for when the board rejects the first line we send.
+		if (this.usesSocket && isTraceEnabled()) {
+			const { path } = this.settings;
+			this.port.on("data", (chunk) =>
+				traceEvent(path, `raw< ${escapeBytes(chunk)}`),
+			);
+		}
 
 		this.parser = this.port.pipe(new ReadlineParser({ delimiter: "\n" }));
 		this.parser.on("data", this.eventListener.data);

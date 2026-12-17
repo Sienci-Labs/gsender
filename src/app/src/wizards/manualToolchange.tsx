@@ -152,7 +152,7 @@ const buildWizard = (toolString?: string): WizardInstructions => ({
     ],
 });
 
-const createWizard = ({
+const createWizard = ({Jira,
     toolString,
     referenceOnly = false,
 }: ToolchangeWizardOptions = {}): WizardInstructions => {

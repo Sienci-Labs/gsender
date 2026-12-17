@@ -74,7 +74,7 @@
     "watch-dev": "node esbuild.config.js --watch",
     "start-dev": "cross-env NODE_ENV=development ./bin/gsender -vv -p 8000",
     "start-dev:nodemon": "nodemon --exec \"node ./bin/gsender -vv -p 8000\"",
-    "dev": "npm run prebuild-dev && npm run build-dev-server && npm run prepare-dev-plugins && concurrently --kill-others-on-fail --names \"esbuild,server,tailwind\" \"npm run watch-dev\" \"npm run start-dev:nodemon\" \"npm run tailwind-dev\"",
+    "dev": "npm run prebuild-dev && npm run build-dev-server && npm run prepare-dev-plugins && concurrently --kill-others-on-fail --names \"esbuild,server,tailwind\" \"npm run watch-dev\" \"GSENDER_SERIAL_TRACE=1 npm run start-dev:nodemon\" \"npm run tailwind-dev\"",
     "dev:electron": "npm run build-dev && npm run prepare-dev-plugins && node scripts/electron-hot.js",
     "vite:dev": "cd src/app && vite --port 5173 --host --force",
     "prod": "npm run build-prod && NODE_ENV=production ./bin/gsender",

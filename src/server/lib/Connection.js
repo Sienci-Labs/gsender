@@ -9,6 +9,7 @@ import {
 import FirmwareDetector, { METHOD_FALLBACK } from "./FirmwareDetector";
 import logger from "./logger";
 import SerialConnection from "./SerialConnection";
+import { traceEvent } from "./serialTrace";
 
 const log = logger("connection");
 
@@ -194,7 +195,6 @@ class Connection extends EventEmitter {
 		const detector = new FirmwareDetector({
 			write: (data) => this.connection && this.connection.writeImmediate(data),
 			isOpen: () => !!this.connection && this.isOpen(),
-			network: this.options.network,
 			defaultFirmware: this.options.defaultFirmware,
 			log,
 		});
@@ -202,6 +202,10 @@ class Connection extends EventEmitter {
 			this.detector = null;
 			this.detection = result;
 			this.controllerType = result.type;
+			traceEvent(
+				this.options.port,
+				`firmware detected: ${result.type} via ${result.method} in ${result.elapsed}ms (verified=${result.verified})`,
+			);
 			if (!result.verified) {
 				log.warn(
 					`No firmware identified on "${this.options.port}"; assuming ${result.type}`,
