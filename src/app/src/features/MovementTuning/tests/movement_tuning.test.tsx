@@ -69,13 +69,13 @@ describe('calculateNewStepsPerMM', () => {
             expect(result).toBe(0);
         });
 
-        test.skip('handles very large distances', () => {
+        test('rounds to 2 decimals for very large distances (99.9999 -> 100)', () => {
             const result = calculateNewStepsPerMM({
                 originalStepsPerMM: 100,
                 givenDistanceMoved: 1000000,
                 actualDistanceMoved: 1000001,
             });
-            expect(result).toBeCloseTo(99.9999, 4);
+            expect(result).toBe(100);
         });
 
         test('handles very small distances', () => {
