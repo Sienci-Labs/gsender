@@ -264,15 +264,6 @@ describe('FirmwareDetector', () => {
         expect(board.writes.length).toBeLessThanOrEqual(written);
     });
 
-    it('starts probing immediately on a network connection', () => {
-        const { board, results } = run({ kind: 'grblhal' }, { network: true });
-        jest.advanceTimersByTime(0);
-        expect(board.writes.filter(is87)).toHaveLength(1);
-        jest.advanceTimersByTime(100);
-
-        expect(results[0]).toMatchObject({ type: GRBLHAL, method: '0x87' });
-    });
-
     it('emits once and stops writing after destroy', () => {
         const { board, detector, results } = run({ kind: 'silent' });
         jest.advanceTimersByTime(400);

@@ -13,7 +13,7 @@ import { GRBLHAL } from '../controllers/Grblhal/constants';
 // processed in every machine state, so this works mid-job, in Hold, Door, or
 // Alarm too.
 //
-//   listen     serial: 300ms (let a banner/auto-report arrive); network: 0
+//   listen     300ms (let a banner/auto-report arrive), serial and network alike
 //   probe      0x87 x3, then '?' - one every PROBE_INTERVAL, until SILENT_AFTER
 //   verify     on any status report or Grbl banner: send 0x87 once more and
 //              wait VERIFY_WINDOW. |FW:grblHAL -> grblHAL, otherwise Grbl.
@@ -60,11 +60,10 @@ export const METHOD_FALLBACK = 'fallback';
 
 class FirmwareDetector extends EventEmitter {
     // write(data): send bytes to the port; isOpen(): is the port still usable.
-    constructor({ write, isOpen, network = false, defaultFirmware = GRBL, log = null }) {
+    constructor({ write, isOpen, defaultFirmware = GRBL, log = null }) {
         super();
         this.write = write;
         this.isOpen = isOpen;
-        this.network = !!network;
         this.defaultFirmware = defaultFirmware || GRBL;
         this.log = log;
 
@@ -88,7 +87,10 @@ class FirmwareDetector extends EventEmitter {
         }
         this.started = true;
         this.startTime = Date.now();
-        this.schedule(this.network ? 0 : LISTEN_SERIAL, () => this.probe());
+        // Same listen window for serial and network: a board that greets us
+        // (banner or auto-report) is identified without probing, and nothing
+        // is written before it has had the chance.
+        this.schedule(LISTEN_SERIAL, () => this.probe());
     }
 
     destroy() {
