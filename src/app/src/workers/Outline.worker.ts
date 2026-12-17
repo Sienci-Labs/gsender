@@ -114,6 +114,12 @@ self.onmessage = ({ data }) => {
             }
         }
 
+        // Not enough toolpath to hull (e.g. no rendered geometry) - fall back
+        // to a bounding-box square rather than emitting a broken outline.
+        if (deduped.length < 3) {
+            return getSimpleOutline();
+        }
+
         // 3. Compute concave hull; remove duplicate closing point
         const hull = concaveman(deduped, concavity).slice(0, -1);
 
@@ -145,8 +151,22 @@ self.onmessage = ({ data }) => {
         return convertPointsToGCode(orderedHull);
     };
 
+    const hasBBox =
+        !!bbox?.min &&
+        !!bbox?.max &&
+        [bbox.min.x, bbox.min.y, bbox.max.x, bbox.max.y].every((v) =>
+            Number.isFinite(Number(v)),
+        );
+
+    // parsedData can hold chunks with no vertices; treat that as empty.
+    const hasToolpath = parsedData.some(
+        (positions: ArrayLike<number>) => positions && positions.length > 0,
+    );
+
     const getSimpleOutline = () => {
-        if (parsedData && parsedData.length <= 0) {
+        // With no toolpath to go by, use the parsed file's bbox; otherwise
+        // (or with no bbox) the sender fills [xmin]..[ymax] from context.
+        if (!hasToolpath && hasBBox) {
             return buildOutlineFromPoints([
                 [`[${bbox.min.x}]`, `[${bbox.min.y}]`],
                 [`[${bbox.min.x}]`, `[${bbox.max.y}]`],

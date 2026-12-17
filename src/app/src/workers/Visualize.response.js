@@ -9,6 +9,7 @@ import {
 } from 'app/features/ATC/utils/ATCFunctions.ts';
 import { setLastWorkerGeometry } from 'app/features/Visualizer/lastWorkerGeometry';
 import { i18n } from 'app/i18n';
+import controller from 'app/lib/controller';
 import { toast } from 'app/lib/toaster';
 import store from 'app/store';
 import { store as reduxStore } from 'app/store/redux';
@@ -116,6 +117,25 @@ const logProfile = (profile) => {
     console.groupEnd();
 };
 
+// Seed the [xmin]..[zmax] macro/outline variables from the parsed file's
+// bbox. The viewer overwrites these with its own once it renders, but when it
+// doesn't (lightweight mode, or the geometry arrives while a secondary preview
+// is active) they'd otherwise stay at 0.
+const setContextBBox = (bbox) => {
+    if (!bbox?.min || !bbox?.max) {
+        return;
+    }
+    controller.context = {
+        ...controller.context,
+        xmin: bbox.min.x ?? 0,
+        xmax: bbox.max.x ?? 0,
+        ymin: bbox.min.y ?? 0,
+        ymax: bbox.max.y ?? 0,
+        zmin: bbox.min.z ?? 0,
+        zmax: bbox.max.z ?? 0,
+    };
+};
+
 const handleGeometryReady = (data) => {
     const info = data.info || {};
     const parsedDataPreview = data.parsedData || {
@@ -157,6 +177,7 @@ const handleGeometryReady = (data) => {
 
     if (data.visualizer !== VISUALIZER_SECONDARY) {
         reduxStore.dispatch(updateFileInfo(estimatePayload));
+        setContextBBox(info.bbox);
     }
 
     reduxStore.dispatch(updateFileProcessing({ fileProcessing: false }));
