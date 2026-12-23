@@ -72,7 +72,9 @@ describe('ConnectionStateIndicator', () => {
                 type={ConnectionType.USB}
             />,
         );
-        expect(container.querySelector('.absolute.top-\\[-2px\\]')).toBeInTheDocument();
+        expect(
+            container.querySelector('.absolute.top-\\[-2px\\]'),
+        ).toBeInTheDocument();
     });
 
     it('does not show the check badge wrapper when not connected', () => {
@@ -82,7 +84,9 @@ describe('ConnectionStateIndicator', () => {
                 type={ConnectionType.USB}
             />,
         );
-        expect(container.querySelector('.absolute.top-\\[-2px\\]')).not.toBeInTheDocument();
+        expect(
+            container.querySelector('.absolute.top-\\[-2px\\]'),
+        ).not.toBeInTheDocument();
     });
 
     it('applies yellow colour when connecting', () => {
@@ -112,6 +116,8 @@ describe('ConnectionStateIndicator', () => {
                 type={ConnectionType.USB}
             />,
         );
-        expect(container.querySelector('.animate-pulse')).not.toBeInTheDocument();
+        expect(
+            container.querySelector('.animate-pulse'),
+        ).not.toBeInTheDocument();
     });
 });

@@ -49,13 +49,33 @@ jest.mock('app/components/RangeSlider', () => ({
             <span data-testid={`${id}-value`}>{value}</span>
             <span data-testid={`${id}-pct`}>{percentage?.[0]}</span>
             <span data-testid={`${id}-disabled`}>{String(disabled)}</span>
-            <button data-testid={`${id}-change`} onClick={() => onChange?.([75])}>change</button>
-            <button data-testid={`${id}-press`} onClick={() => onButtonPress?.([80])}>press</button>
+            <button
+                data-testid={`${id}-change`}
+                onClick={() => onChange?.([75])}
+            >
+                change
+            </button>
+            <button
+                data-testid={`${id}-press`}
+                onClick={() => onButtonPress?.([80])}
+            >
+                press
+            </button>
             {onLostPointerCapture && (
-                <button data-testid={`${id}-lost-pointer`} onClick={() => onLostPointerCapture?.({})}>lost pointer</button>
+                <button
+                    data-testid={`${id}-lost-pointer`}
+                    onClick={() => onLostPointerCapture?.({})}
+                >
+                    lost pointer
+                </button>
             )}
             {onPointerUp && (
-                <button data-testid={`${id}-pointer-up`} onClick={() => onPointerUp?.({})}>pointer up</button>
+                <button
+                    data-testid={`${id}-pointer-up`}
+                    onClick={() => onPointerUp?.({})}
+                >
+                    pointer up
+                </button>
             )}
         </div>
     ),
@@ -78,7 +98,6 @@ const renderOverrides = (props = {}) =>
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('Overrides', () => {
-
     beforeEach(() => {
         jest.clearAllMocks();
         mockStoreData['workspace.spindleFunctions'] = true;
@@ -105,24 +124,32 @@ describe('Overrides', () => {
         it('does NOT render spindle override when spindleFunctions is false', () => {
             mockStoreData['workspace.spindleFunctions'] = false;
             renderOverrides();
-            expect(screen.queryByTestId('spindle-override')).not.toBeInTheDocument();
+            expect(
+                screen.queryByTestId('spindle-override'),
+            ).not.toBeInTheDocument();
         });
 
         it('renders Feed title on feed slider', () => {
             renderOverrides();
-            expect(screen.getByTestId('feed-override-title')).toHaveTextContent('Feed');
+            expect(screen.getByTestId('feed-override-title')).toHaveTextContent(
+                'Feed',
+            );
         });
 
         it('renders Spindle title when mode is spindle', () => {
             mockStoreData['widgets.spindle.mode'] = 'spindle';
             renderOverrides();
-            expect(screen.getByTestId('spindle-override-title')).toHaveTextContent('Spindle');
+            expect(
+                screen.getByTestId('spindle-override-title'),
+            ).toHaveTextContent('Spindle');
         });
 
         it('renders Laser title when mode is laser', () => {
             mockStoreData['widgets.spindle.mode'] = 'laser';
             renderOverrides();
-            expect(screen.getByTestId('spindle-override-title')).toHaveTextContent('Laser');
+            expect(
+                screen.getByTestId('spindle-override-title'),
+            ).toHaveTextContent('Laser');
         });
     });
 
@@ -131,22 +158,30 @@ describe('Overrides', () => {
     describe('connected state', () => {
         it('feed slider is enabled when connected', () => {
             renderOverrides({ isConnected: true });
-            expect(screen.getByTestId('feed-override-disabled')).toHaveTextContent('false');
+            expect(
+                screen.getByTestId('feed-override-disabled'),
+            ).toHaveTextContent('false');
         });
 
         it('feed slider is disabled when not connected', () => {
             renderOverrides({ isConnected: false });
-            expect(screen.getByTestId('feed-override-disabled')).toHaveTextContent('true');
+            expect(
+                screen.getByTestId('feed-override-disabled'),
+            ).toHaveTextContent('true');
         });
 
         it('spindle slider is enabled when connected', () => {
             renderOverrides({ isConnected: true });
-            expect(screen.getByTestId('spindle-override-disabled')).toHaveTextContent('false');
+            expect(
+                screen.getByTestId('spindle-override-disabled'),
+            ).toHaveTextContent('false');
         });
 
         it('spindle slider is disabled when not connected', () => {
             renderOverrides({ isConnected: false });
-            expect(screen.getByTestId('spindle-override-disabled')).toHaveTextContent('true');
+            expect(
+                screen.getByTestId('spindle-override-disabled'),
+            ).toHaveTextContent('true');
         });
     });
 
@@ -156,7 +191,9 @@ describe('Overrides', () => {
         it('updates localOvF when feed onChange fires', () => {
             renderOverrides();
             fireEvent.click(screen.getByTestId('feed-override-change'));
-            expect(screen.getByTestId('feed-override-pct')).toHaveTextContent('75');
+            expect(screen.getByTestId('feed-override-pct')).toHaveTextContent(
+                '75',
+            );
         });
 
         it('calls feedOverride command on feed onButtonPress', () => {
@@ -164,7 +201,9 @@ describe('Overrides', () => {
             const controller = require('app/lib/controller').default;
             renderOverrides();
             fireEvent.click(screen.getByTestId('feed-override-press'));
-            act(() => { jest.advanceTimersByTime(1000); });
+            act(() => {
+                jest.advanceTimersByTime(1000);
+            });
             expect(controller.command).toHaveBeenCalledWith('feedOverride', 80);
             jest.useRealTimers();
         });
@@ -174,19 +213,28 @@ describe('Overrides', () => {
             const controller = require('app/lib/controller').default;
             renderOverrides();
             fireEvent.click(screen.getByTestId('feed-override-lost-pointer'));
-            act(() => { jest.advanceTimersByTime(1000); });
-            expect(controller.command).toHaveBeenCalledWith('feedOverride', expect.any(Number));
+            act(() => {
+                jest.advanceTimersByTime(1000);
+            });
+            expect(controller.command).toHaveBeenCalledWith(
+                'feedOverride',
+                expect.any(Number),
+            );
             jest.useRealTimers();
         });
 
         it('passes feedrate value to feed slider', () => {
             renderOverrides({ feedrate: '2000' });
-            expect(screen.getByTestId('feed-override-value')).toHaveTextContent('2000');
+            expect(screen.getByTestId('feed-override-value')).toHaveTextContent(
+                '2000',
+            );
         });
 
         it('passes ovF percentage to feed slider', () => {
             renderOverrides({ ovF: 110 });
-            expect(screen.getByTestId('feed-override-pct')).toHaveTextContent('110');
+            expect(screen.getByTestId('feed-override-pct')).toHaveTextContent(
+                '110',
+            );
         });
     });
 
@@ -196,7 +244,9 @@ describe('Overrides', () => {
         it('updates localOvS when spindle onChange fires', () => {
             renderOverrides();
             fireEvent.click(screen.getByTestId('spindle-override-change'));
-            expect(screen.getByTestId('spindle-override-pct')).toHaveTextContent('75');
+            expect(
+                screen.getByTestId('spindle-override-pct'),
+            ).toHaveTextContent('75');
         });
 
         it('calls spindleOverride command on spindle onButtonPress', () => {
@@ -204,8 +254,13 @@ describe('Overrides', () => {
             const controller = require('app/lib/controller').default;
             renderOverrides();
             fireEvent.click(screen.getByTestId('spindle-override-press'));
-            act(() => { jest.advanceTimersByTime(1500); });
-            expect(controller.command).toHaveBeenCalledWith('spindleOverride', 80);
+            act(() => {
+                jest.advanceTimersByTime(1500);
+            });
+            expect(controller.command).toHaveBeenCalledWith(
+                'spindleOverride',
+                80,
+            );
             jest.useRealTimers();
         });
 
@@ -214,19 +269,28 @@ describe('Overrides', () => {
             const controller = require('app/lib/controller').default;
             renderOverrides();
             fireEvent.click(screen.getByTestId('spindle-override-pointer-up'));
-            act(() => { jest.advanceTimersByTime(1500); });
-            expect(controller.command).toHaveBeenCalledWith('spindleOverride', expect.any(Number));
+            act(() => {
+                jest.advanceTimersByTime(1500);
+            });
+            expect(controller.command).toHaveBeenCalledWith(
+                'spindleOverride',
+                expect.any(Number),
+            );
             jest.useRealTimers();
         });
 
         it('passes spindle value to spindle slider', () => {
             renderOverrides({ spindle: '8000' });
-            expect(screen.getByTestId('spindle-override-value')).toHaveTextContent('8000');
+            expect(
+                screen.getByTestId('spindle-override-value'),
+            ).toHaveTextContent('8000');
         });
 
         it('passes ovS percentage to spindle slider', () => {
             renderOverrides({ ovS: 90 });
-            expect(screen.getByTestId('spindle-override-pct')).toHaveTextContent('90');
+            expect(
+                screen.getByTestId('spindle-override-pct'),
+            ).toHaveTextContent('90');
         });
     });
 
@@ -234,7 +298,9 @@ describe('Overrides', () => {
 
     describe('units conversion', () => {
         it('calls mapPositionToUnits when units are imperial', () => {
-            const { useWorkspaceState } = require('app/hooks/useWorkspaceState.ts');
+            const {
+                useWorkspaceState,
+            } = require('app/hooks/useWorkspaceState.ts');
             useWorkspaceState.mockReturnValue({ units: 'in' });
             const { mapPositionToUnits } = require('app/lib/units');
             renderOverrides({ feedrate: '100' });
@@ -242,7 +308,9 @@ describe('Overrides', () => {
         });
 
         it('does NOT call mapPositionToUnits when units are metric', () => {
-            const { useWorkspaceState } = require('app/hooks/useWorkspaceState.ts');
+            const {
+                useWorkspaceState,
+            } = require('app/hooks/useWorkspaceState.ts');
             useWorkspaceState.mockReturnValue({ units: 'mm' });
             const { mapPositionToUnits } = require('app/lib/units');
             renderOverrides({ feedrate: '1000' });
@@ -256,30 +324,42 @@ describe('Overrides', () => {
         it('registers store change listener on mount', () => {
             const store = require('app/store').default;
             renderOverrides();
-            expect(store.on).toHaveBeenCalledWith('change', expect.any(Function));
+            expect(store.on).toHaveBeenCalledWith(
+                'change',
+                expect.any(Function),
+            );
         });
 
         it('removes store change listener on unmount', () => {
             const store = require('app/store').default;
             const { unmount } = renderOverrides();
             unmount();
-            expect(store.removeListener).toHaveBeenCalledWith('change', expect.any(Function));
+            expect(store.removeListener).toHaveBeenCalledWith(
+                'change',
+                expect.any(Function),
+            );
         });
 
         it('updates spindle label to Laser when store changes to laser mode', () => {
             const store = require('app/store').default;
             let changeHandler: () => void;
-            store.on.mockImplementation((event: string, handler: () => void) => {
-                if (event === 'change') changeHandler = handler;
-            });
+            store.on.mockImplementation(
+                (event: string, handler: () => void) => {
+                    if (event === 'change') changeHandler = handler;
+                },
+            );
             store.get.mockImplementation((key: string) => {
                 if (key === 'workspace.spindleFunctions') return true;
                 if (key === 'widgets.spindle.mode') return 'laser';
                 return mockStoreData[key];
             });
             renderOverrides();
-            act(() => { changeHandler?.(); });
-            expect(screen.getByTestId('spindle-override-title')).toHaveTextContent('Laser');
+            act(() => {
+                changeHandler?.();
+            });
+            expect(
+                screen.getByTestId('spindle-override-title'),
+            ).toHaveTextContent('Laser');
         });
     });
 
@@ -292,17 +372,16 @@ describe('Overrides', () => {
             expect(wrapper.className).toContain('grid');
         });
 
- it('uses flex layout when spindle override is hidden', () => {
-    const store = require('app/store').default;
-    store.get.mockImplementation((key: string) => {
-        if (key === 'workspace.spindleFunctions') return false;
-        if (key === 'widgets.spindle.mode') return 'spindle';
-        return undefined;
+        it('uses flex layout when spindle override is hidden', () => {
+            const store = require('app/store').default;
+            store.get.mockImplementation((key: string) => {
+                if (key === 'workspace.spindleFunctions') return false;
+                if (key === 'widgets.spindle.mode') return 'spindle';
+                return undefined;
+            });
+            const { container } = renderOverrides();
+            const wrapper = container.firstChild as HTMLElement;
+            expect(wrapper.className).toContain('flex');
+        });
     });
-    const { container } = renderOverrides();
-    const wrapper = container.firstChild as HTMLElement;
-    expect(wrapper.className).toContain('flex');
-});
-    });
-
 });

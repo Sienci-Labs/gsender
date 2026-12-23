@@ -12,8 +12,17 @@ jest.mock('app/components/Button', () => ({
 }));
 
 jest.mock('app/components/shadcn/Button', () => ({
-    Button: ({ onClick, children, 'aria-label': ariaLabel, 'aria-pressed': ariaPressed }: any) => (
-        <button onClick={onClick} aria-label={ariaLabel} aria-pressed={ariaPressed}>
+    Button: ({
+        onClick,
+        children,
+        'aria-label': ariaLabel,
+        'aria-pressed': ariaPressed,
+    }: any) => (
+        <button
+            onClick={onClick}
+            aria-label={ariaLabel}
+            aria-pressed={ariaPressed}
+        >
             {children}
         </button>
     ),
@@ -35,7 +44,11 @@ jest.mock('app/constants', () => ({
 }));
 
 jest.mock('../ProbeImage', () => ({ touchplateType, probeCommand }: any) => (
-    <div data-testid="probe-image" data-touchplate-type={touchplateType} data-command={probeCommand?.id} />
+    <div
+        data-testid="probe-image"
+        data-touchplate-type={touchplateType}
+        data-command={probeCommand?.id}
+    />
 ));
 
 jest.mock('../ProbeDiameter', () => ({ probeCommand }: any) => (
@@ -43,12 +56,20 @@ jest.mock('../ProbeDiameter', () => ({ probeCommand }: any) => (
 ));
 
 const mockUseKeybinding = jest.fn();
-jest.mock('app/lib/useKeybinding', () => (events: unknown) => mockUseKeybinding(events));
+jest.mock(
+    'app/lib/useKeybinding',
+    () => (events: unknown) => mockUseKeybinding(events),
+);
 
 const mockUseShuttleEvents = jest.fn();
-jest.mock('app/hooks/useShuttleEvents', () => (events: unknown) => mockUseShuttleEvents(events));
+jest.mock(
+    'app/hooks/useShuttleEvents',
+    () => (events: unknown) => mockUseShuttleEvents(events),
+);
 
-jest.mock('app/components/Tooltip', () => ({ children }: any) => <>{children}</>);
+jest.mock('app/components/Tooltip', () => ({ children }: any) => (
+    <>{children}</>
+));
 
 jest.mock('app/lib/constants', () => ({
     TOUCHPLATE_TYPES: {
@@ -63,8 +84,18 @@ import Probe from '../Probe';
 const makeState = (overrides = {}) => ({
     canClick: true,
     availableProbeCommands: [
-        { id: 'Z Touch', safe: false, tool: false, axes: { x: false, y: false, z: true } },
-        { id: 'XYZ Touch', safe: true, tool: true, axes: { x: true, y: true, z: true } },
+        {
+            id: 'Z Touch',
+            safe: false,
+            tool: false,
+            axes: { x: false, y: false, z: true },
+        },
+        {
+            id: 'XYZ Touch',
+            safe: true,
+            tool: true,
+            axes: { x: true, y: true, z: true },
+        },
     ],
     selectedProbeCommand: 0,
     touchplate: { touchplateType: 'Zero Touchplate' },
@@ -88,22 +119,24 @@ describe('Probe', () => {
             const state = makeState();
             render(<Probe state={state} actions={makeActions()} />);
 
-            expect(screen.getByLabelText('Select probing routine Z Touch')).toBeInTheDocument();
-            expect(screen.getByLabelText('Select probing routine XYZ Touch')).toBeInTheDocument();
+            expect(
+                screen.getByLabelText('Select probing routine Z Touch'),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByLabelText('Select probing routine XYZ Touch'),
+            ).toBeInTheDocument();
         });
 
         it('marks the selected command button as aria-pressed', () => {
             const state = makeState({ selectedProbeCommand: 1 });
             render(<Probe state={state} actions={makeActions()} />);
 
-            expect(screen.getByLabelText('Select probing routine XYZ Touch')).toHaveAttribute(
-                'aria-pressed',
-                'true',
-            );
-            expect(screen.getByLabelText('Select probing routine Z Touch')).toHaveAttribute(
-                'aria-pressed',
-                'false',
-            );
+            expect(
+                screen.getByLabelText('Select probing routine XYZ Touch'),
+            ).toHaveAttribute('aria-pressed', 'true');
+            expect(
+                screen.getByLabelText('Select probing routine Z Touch'),
+            ).toHaveAttribute('aria-pressed', 'false');
         });
 
         it('disables the Probe button when canClick is false', () => {
@@ -124,14 +157,18 @@ describe('Probe', () => {
             const state = makeState({ touchplateTypeSwitcher: false });
             render(<Probe state={state} actions={makeActions()} />);
 
-            expect(screen.queryByLabelText('Change Probe Type')).not.toBeInTheDocument();
+            expect(
+                screen.queryByLabelText('Change Probe Type'),
+            ).not.toBeInTheDocument();
         });
 
         it('renders the touchplate type dropdown when touchplateTypeSwitcher is true', () => {
             const state = makeState({ touchplateTypeSwitcher: true });
             render(<Probe state={state} actions={makeActions()} />);
 
-            expect(screen.getByLabelText('Change Probe Type')).toBeInTheDocument();
+            expect(
+                screen.getByLabelText('Change Probe Type'),
+            ).toBeInTheDocument();
         });
 
         it('shows the current touchplate type as the dropdown trigger label', () => {
@@ -141,16 +178,24 @@ describe('Probe', () => {
             });
             render(<Probe state={state} actions={makeActions()} />);
 
-            expect(screen.getByLabelText('Change Probe Type')).toHaveTextContent('3D Touchplate');
+            expect(
+                screen.getByLabelText('Change Probe Type'),
+            ).toHaveTextContent('3D Touchplate');
         });
 
         it('lists all TOUCHPLATE_TYPES as dropdown menu items', () => {
             const state = makeState({ touchplateTypeSwitcher: true });
             render(<Probe state={state} actions={makeActions()} />);
 
-            expect(screen.getAllByText('Zero Touchplate').length).toBeGreaterThan(0);
-            expect(screen.getAllByText('AutoZero Touchplate').length).toBeGreaterThan(0);
-            expect(screen.getAllByText('3D Touchplate').length).toBeGreaterThan(0);
+            expect(
+                screen.getAllByText('Zero Touchplate').length,
+            ).toBeGreaterThan(0);
+            expect(
+                screen.getAllByText('AutoZero Touchplate').length,
+            ).toBeGreaterThan(0);
+            expect(screen.getAllByText('3D Touchplate').length).toBeGreaterThan(
+                0,
+            );
         });
 
         it('passes touchplateType and the selected probeCommand down to ProbeImage', () => {
@@ -158,13 +203,18 @@ describe('Probe', () => {
             render(<Probe state={state} actions={makeActions()} />);
 
             const probeImage = screen.getByTestId('probe-image');
-            expect(probeImage).toHaveAttribute('data-touchplate-type', 'Zero Touchplate');
+            expect(probeImage).toHaveAttribute(
+                'data-touchplate-type',
+                'Zero Touchplate',
+            );
             expect(probeImage).toHaveAttribute('data-command', 'XYZ Touch');
         });
 
         it('hides the ProbeDiameter section when the selected command does not require a tool', () => {
             const state = makeState({ selectedProbeCommand: 0 }); // Z Touch: tool: false
-            const { container } = render(<Probe state={state} actions={makeActions()} />);
+            const { container } = render(
+                <Probe state={state} actions={makeActions()} />,
+            );
 
             const hiddenWrapper = container.querySelector('.hidden');
             expect(hiddenWrapper).not.toBeNull();
@@ -172,7 +222,9 @@ describe('Probe', () => {
 
         it('shows the ProbeDiameter section when the selected command requires a tool', () => {
             const state = makeState({ selectedProbeCommand: 1 }); // XYZ Touch: tool: true
-            const { container } = render(<Probe state={state} actions={makeActions()} />);
+            const { container } = render(
+                <Probe state={state} actions={makeActions()} />,
+            );
 
             const hiddenWrapper = container.querySelector('.hidden');
             expect(hiddenWrapper).toBeNull();
@@ -185,7 +237,9 @@ describe('Probe', () => {
             const actions = makeActions();
             render(<Probe state={state} actions={actions} />);
 
-            fireEvent.click(screen.getByLabelText('Select probing routine XYZ Touch'));
+            fireEvent.click(
+                screen.getByLabelText('Select probing routine XYZ Touch'),
+            );
 
             expect(actions.handleProbeCommandChange).toHaveBeenCalledWith(1);
         });
@@ -207,7 +261,9 @@ describe('Probe', () => {
 
             fireEvent.click(screen.getByText('AutoZero Touchplate'));
 
-            expect(actions.changeTouchPlateType).toHaveBeenCalledWith('AutoZero Touchplate');
+            expect(actions.changeTouchPlateType).toHaveBeenCalledWith(
+                'AutoZero Touchplate',
+            );
         });
     });
 
@@ -233,7 +289,12 @@ describe('Probe', () => {
         it('OPEN_PROBE callback toggles the probe dialog via onOpenChange using the latest state', () => {
             const state = makeState({ canClick: true });
             const actions = makeActions();
-            render(<Probe state={{ ...state, show: false } as any} actions={actions} />);
+            render(
+                <Probe
+                    state={{ ...state, show: false } as any}
+                    actions={actions}
+                />,
+            );
 
             const events = mockUseShuttleEvents.mock.calls[0][0];
             events.OPEN_PROBE.callback();

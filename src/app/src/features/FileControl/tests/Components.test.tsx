@@ -35,25 +35,33 @@ import { ReloadFileAlert } from '../components/ReloadFileAlert.tsx';
 
 describe('ReloadFileAlert', () => {
     it('renders the trigger button with the "Reload File" aria-label', () => {
-        render(<ReloadFileAlert fileLoaded={true} handleFileReload={jest.fn()} />);
+        render(
+            <ReloadFileAlert fileLoaded={true} handleFileReload={jest.fn()} />,
+        );
 
         expect(screen.getByLabelText('Reload File')).toBeInTheDocument();
     });
 
     it('disables the trigger button when fileLoaded is false', () => {
-        render(<ReloadFileAlert fileLoaded={false} handleFileReload={jest.fn()} />);
+        render(
+            <ReloadFileAlert fileLoaded={false} handleFileReload={jest.fn()} />,
+        );
 
         expect(screen.getByLabelText('Reload File')).toBeDisabled();
     });
 
     it('enables the trigger button when fileLoaded is true', () => {
-        render(<ReloadFileAlert fileLoaded={true} handleFileReload={jest.fn()} />);
+        render(
+            <ReloadFileAlert fileLoaded={true} handleFileReload={jest.fn()} />,
+        );
 
         expect(screen.getByLabelText('Reload File')).not.toBeDisabled();
     });
 
     it('renders the confirmation dialog content', () => {
-        render(<ReloadFileAlert fileLoaded={true} handleFileReload={jest.fn()} />);
+        render(
+            <ReloadFileAlert fileLoaded={true} handleFileReload={jest.fn()} />,
+        );
 
         expect(screen.getByText('Are you sure?')).toBeInTheDocument();
         expect(
@@ -63,19 +71,31 @@ describe('ReloadFileAlert', () => {
 
     it('calls handleFileReload when the "Reload File" confirm action is clicked', () => {
         const handleFileReload = jest.fn();
-        render(<ReloadFileAlert fileLoaded={true} handleFileReload={handleFileReload} />);
+        render(
+            <ReloadFileAlert
+                fileLoaded={true}
+                handleFileReload={handleFileReload}
+            />,
+        );
 
         // Two elements share the accessible name "Reload File": the icon-only
         // trigger button (aria-label) and the text confirm action button.
         // Target the confirm action specifically by its visible text.
-        fireEvent.click(screen.getByText('Reload File', { selector: 'button' }));
+        fireEvent.click(
+            screen.getByText('Reload File', { selector: 'button' }),
+        );
 
         expect(handleFileReload).toHaveBeenCalledTimes(1);
     });
 
     it('does not call handleFileReload when Cancel is clicked', () => {
         const handleFileReload = jest.fn();
-        render(<ReloadFileAlert fileLoaded={true} handleFileReload={handleFileReload} />);
+        render(
+            <ReloadFileAlert
+                fileLoaded={true}
+                handleFileReload={handleFileReload}
+            />,
+        );
 
         fireEvent.click(screen.getByText('Cancel'));
 
@@ -84,7 +104,12 @@ describe('ReloadFileAlert', () => {
 
     it('does not call handleFileReload merely from clicking the disabled trigger', () => {
         const handleFileReload = jest.fn();
-        render(<ReloadFileAlert fileLoaded={false} handleFileReload={handleFileReload} />);
+        render(
+            <ReloadFileAlert
+                fileLoaded={false}
+                handleFileReload={handleFileReload}
+            />,
+        );
 
         fireEvent.click(screen.getByLabelText('Reload File'));
 

@@ -103,7 +103,7 @@ const advanceToReview = async (plan: PluginInstallPlan) => {
 
     await userEvent.click(screen.getByRole('button', { name: /from folder/i }));
     await act(async () => {
-         sourceHandler?.(null, { path: '/tmp/demo' });
+        sourceHandler?.(null, { path: '/tmp/demo' });
     });
 
     // The permissions heading is unique to the review step; the plugin name
@@ -124,8 +124,8 @@ describe('InstallPluginDialog', () => {
         );
 
         await act(async () => {
-    sourceHandler?.(null, { canceled: true });
-       });
+            sourceHandler?.(null, { canceled: true });
+        });
 
         await userEvent.click(
             screen.getByRole('button', { name: /from \.zip/i }),
@@ -143,8 +143,8 @@ describe('InstallPluginDialog', () => {
             screen.getByRole('button', { name: /from folder/i }),
         );
         await act(async () => {
-    sourceHandler?.(null, { canceled: true });
-});
+            sourceHandler?.(null, { canceled: true });
+        });
 
         await waitFor(() => {
             expect(
@@ -265,8 +265,8 @@ describe('InstallPluginDialog', () => {
             screen.getByRole('button', { name: /from folder/i }),
         );
         await act(async () => {
-    sourceHandler?.(null, { path: '/tmp/demo' });
-});
+            sourceHandler?.(null, { path: '/tmp/demo' });
+        });
 
         expect(
             await screen.findByText(/manifest is not valid/i),
@@ -289,9 +289,9 @@ describe('InstallPluginDialog', () => {
             screen.getByRole('button', { name: /^install$/i }),
         );
 
-    expect(
-    (await screen.findAllByText(/was installed/i))[0],   // from many matches takes first one
-       ).toBeInTheDocument();
+        expect(
+            (await screen.findAllByText(/was installed/i))[0], // from many matches takes first one
+        ).toBeInTheDocument();
 
         await userEvent.click(
             screen.getByRole('button', { name: /restart now/i }),

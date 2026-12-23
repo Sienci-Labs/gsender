@@ -34,8 +34,7 @@ jest.mock('app/store', () => ({
     get: jest.fn(),
 }));
 
-
-// ─── convertValue 
+// ─── convertValue
 
 describe('convertValue', () => {
     it('returns same value when fromUnit and toUnit are both mm', () => {
@@ -77,7 +76,6 @@ describe('convertValue', () => {
     });
 });
 
-
 // ─── JogHelper ──────────────────
 
 describe('JogHelper', () => {
@@ -91,11 +89,17 @@ describe('JogHelper', () => {
         jogCB = jest.fn();
         startContinuousJogCB = jest.fn();
         stopContinuousJogCB = jest.fn();
-        (store.get as jest.Mock).mockImplementation((key: string, defaultVal: any) => {
-            if (key === 'widgets.axes.jog.threshold') return 200;
-            return defaultVal;
+        (store.get as jest.Mock).mockImplementation(
+            (key: string, defaultVal: any) => {
+                if (key === 'widgets.axes.jog.threshold') return 200;
+                return defaultVal;
+            },
+        );
+        jogHelper = new JogHelper({
+            jogCB,
+            startContinuousJogCB,
+            stopContinuousJogCB,
         });
-        jogHelper = new JogHelper({ jogCB, startContinuousJogCB, stopContinuousJogCB });
     });
 
     afterEach(() => {
@@ -123,11 +127,12 @@ describe('JogHelper', () => {
         expect(startContinuousJogCB).toHaveBeenCalledTimes(1);
     });
     it('starts continuous jog after timeout threshold', () => {
-    jogHelper.onKeyDown({ X: 1 }, 3000);
-    jest.advanceTimersByTime(250); // > 200ms timeout
-    expect(startContinuousJogCB).toHaveBeenCalledWith({ X: 1 }, 3000);
-});
-    it('does not start continuous jog before timeout threshold', () => {  // this is the failign tets case
+        jogHelper.onKeyDown({ X: 1 }, 3000);
+        jest.advanceTimersByTime(250); // > 200ms timeout
+        expect(startContinuousJogCB).toHaveBeenCalledWith({ X: 1 }, 3000);
+    });
+    it('does not start continuous jog before timeout threshold', () => {
+        // this is the failign tets case
         jogHelper.onKeyDown({ X: 1 }, 3000);
         jest.advanceTimersByTime(100);
         expect(startContinuousJogCB).not.toHaveBeenCalled();
@@ -159,18 +164,24 @@ describe('JogHelper', () => {
     // lines 108-111 — short press triggers jogCB
 
     it('passes correct coordinates and feedrate to jog on short press', () => {
-    // mock store so timeout = 200ms (default)
-    (store.get as jest.Mock).mockImplementation((key: string, defaultVal: any) => defaultVal);
-    // recreate jogHelper with correct timeout
-    jogHelper = new JogHelper({ jogCB, startContinuousJogCB, stopContinuousJogCB });
+        // mock store so timeout = 200ms (default)
+        (store.get as jest.Mock).mockImplementation(
+            (key: string, defaultVal: any) => defaultVal,
+        );
+        // recreate jogHelper with correct timeout
+        jogHelper = new JogHelper({
+            jogCB,
+            startContinuousJogCB,
+            stopContinuousJogCB,
+        });
 
-    const now = 1000000;
-    jest.setSystemTime(now);
-    jogHelper.onKeyDown({ Y: -1 }, 5000);
-    jest.setSystemTime(now + 100);
-    jogHelper.onKeyUp();
-    expect(jogCB).toHaveBeenCalledWith({ Y: -1 }, 5000);
-});
+        const now = 1000000;
+        jest.setSystemTime(now);
+        jogHelper.onKeyDown({ Y: -1 }, 5000);
+        jest.setSystemTime(now + 100);
+        jogHelper.onKeyUp();
+        expect(jogCB).toHaveBeenCalledWith({ Y: -1 }, 5000);
+    });
 
     it('passes correct coordinates and feedrate to continuous jog', () => {
         jogHelper.onKeyDown({ Z: 1 }, 1500);
@@ -179,92 +190,180 @@ describe('JogHelper', () => {
     });
 });
 
-
 // ─── Jogging direction functions ─────────────────────────────────────────────
 
 describe('Jogging direction functions', () => {
     beforeEach(() => {
         (controller.command as jest.Mock).mockClear();
         (controller as any).state = {};
-        (store.get as jest.Mock).mockImplementation((key: string, defaultVal: any) => {
-            if (key === 'workspace.units') return 'mm';
-            if (key === 'workspace.preventJoggingPastLimits') return false;
-            return defaultVal;
-        });
+        (store.get as jest.Mock).mockImplementation(
+            (key: string, defaultVal: any) => {
+                if (key === 'workspace.units') return 'mm';
+                if (key === 'workspace.preventJoggingPastLimits') return false;
+                return defaultVal;
+            },
+        );
     });
 
     it('xPlusJog sends positive X command', () => {
         xPlusJog(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { X: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { X: 10 },
+            3000,
+            'mm',
+        );
     });
     it('xMinusJog sends negative X command', () => {
         xMinusJog(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { X: -10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { X: -10 },
+            3000,
+            'mm',
+        );
     });
     it('yPlusJog sends positive Y command', () => {
         yPlusJog(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { Y: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { Y: 10 },
+            3000,
+            'mm',
+        );
     });
     it('yMinusJog sends negative Y command', () => {
         yMinusJog(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { Y: -10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { Y: -10 },
+            3000,
+            'mm',
+        );
     });
     it('zPlusJog sends positive Z command', () => {
         zPlusJog(5, 1000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { Z: 5 }, 1000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { Z: 5 },
+            1000,
+            'mm',
+        );
     });
     it('zMinusJog sends negative Z command', () => {
         zMinusJog(5, 1000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { Z: -5 }, 1000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { Z: -5 },
+            1000,
+            'mm',
+        );
     });
     it('aPlusJog sends positive A command in normal mode', () => {
         aPlusJog(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { A: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { A: 10 },
+            3000,
+            'mm',
+        );
     });
     it('aMinusJog sends negative A command in normal mode', () => {
         aMinusJog(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { A: -10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { A: -10 },
+            3000,
+            'mm',
+        );
     });
     it('aPlusJog sends Y command in rotary mode', () => {
         aPlusJog(10, 3000, false, true);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { Y: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { Y: 10 },
+            3000,
+            'mm',
+        );
     });
     it('aMinusJog sends negative Y command in rotary mode', () => {
         aMinusJog(10, 3000, false, true);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { Y: -10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { Y: -10 },
+            3000,
+            'mm',
+        );
     });
     it('xPlusYPlus sends positive X and Y command', () => {
         xPlusYPlus(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { X: 10, Y: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { X: 10, Y: 10 },
+            3000,
+            'mm',
+        );
     });
     it('xPlusYMinus sends positive X negative Y command', () => {
         xPlusYMinus(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { X: 10, Y: -10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { X: 10, Y: -10 },
+            3000,
+            'mm',
+        );
     });
     it('xMinusYPlus sends negative X positive Y command', () => {
         xMinusYPlus(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { X: -10, Y: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { X: -10, Y: 10 },
+            3000,
+            'mm',
+        );
     });
     it('xMinusYMinus sends negative X and Y command', () => {
         xMinusYMinus(10, 3000);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { X: -10, Y: -10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { X: -10, Y: -10 },
+            3000,
+            'mm',
+        );
     });
     it('passes "in" units when workspace units are inches', () => {
-        (store.get as jest.Mock).mockImplementation((key: string, defaultVal: any) => {
-            if (key === 'workspace.units') return 'in';
-            if (key === 'workspace.preventJoggingPastLimits') return false;
-            return defaultVal;
-        });
+        (store.get as jest.Mock).mockImplementation(
+            (key: string, defaultVal: any) => {
+                if (key === 'workspace.units') return 'in';
+                if (key === 'workspace.preventJoggingPastLimits') return false;
+                return defaultVal;
+            },
+        );
         xPlusJog(1, 100);
-        expect(controller.command).toHaveBeenCalledWith('jog:feed', { X: 1 }, 100, 'in');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:feed',
+            { X: 1 },
+            100,
+            'in',
+        );
     });
     it('xPlusJog in continuous mode calls jog:start', () => {
         xPlusJog(10, 3000, true);
-        expect(controller.command).toHaveBeenCalledWith('jog:start', { X: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:start',
+            { X: 10 },
+            3000,
+            'mm',
+        );
     });
     it('xMinusJog in continuous mode calls jog:start with negative X', () => {
         xMinusJog(10, 3000, true);
-        expect(controller.command).toHaveBeenCalledWith('jog:start', { X: -10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:start',
+            { X: -10 },
+            3000,
+            'mm',
+        );
     });
     it('stopContinuousJog sends jog:stop command', () => {
         stopContinuousJog();
@@ -288,17 +387,18 @@ describe('Jogging direction functions', () => {
     });
 });
 
-
 // ─── preventJoggingPastLimits — single axis (lines 28-45) ───────────────────
 
 describe('Jogging with preventJoggingPastLimits enabled', () => {
     beforeEach(() => {
         (controller.command as jest.Mock).mockClear();
-        (store.get as jest.Mock).mockImplementation((key: string, defaultVal: any) => {
-            if (key === 'workspace.units') return 'mm';
-            if (key === 'workspace.preventJoggingPastLimits') return true;
-            return defaultVal;
-        });
+        (store.get as jest.Mock).mockImplementation(
+            (key: string, defaultVal: any) => {
+                if (key === 'workspace.units') return 'mm';
+                if (key === 'workspace.preventJoggingPastLimits') return true;
+                return defaultVal;
+            },
+        );
     });
 
     it('blocks xMinusJog when X limit switch is triggered', () => {
@@ -333,32 +433,45 @@ describe('Jogging with preventJoggingPastLimits enabled', () => {
     });
 });
 
-
 // ─── preventJoggingPastLimits — diagonal/continuous (lines 65-76) ───────────
 
 describe('Jogging diagonal with preventJoggingPastLimits enabled', () => {
     beforeEach(() => {
         (controller.command as jest.Mock).mockClear();
-        (store.get as jest.Mock).mockImplementation((key: string, defaultVal: any) => {
-            if (key === 'workspace.units') return 'mm';
-            if (key === 'workspace.preventJoggingPastLimits') return true;
-            return defaultVal;
-        });
+        (store.get as jest.Mock).mockImplementation(
+            (key: string, defaultVal: any) => {
+                if (key === 'workspace.units') return 'mm';
+                if (key === 'workspace.preventJoggingPastLimits') return true;
+                return defaultVal;
+            },
+        );
     });
 
     it('blocks xPlusYMinus continuous diagonal when Y limit is triggered', () => {
         (controller as any).state = { status: { pinState: { Y: true } } };
         xPlusYMinus(10, 3000, true);
-        expect(controller.command).toHaveBeenCalledWith('jog:start', { X: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:start',
+            { X: 10 },
+            3000,
+            'mm',
+        );
     });
     it('blocks full continuous diagonal when both X and Y limits triggered', () => {
-        (controller as any).state = { status: { pinState: { X: true, Y: true } } };
+        (controller as any).state = {
+            status: { pinState: { X: true, Y: true } },
+        };
         xMinusYMinus(10, 3000, true);
         expect(controller.command).not.toHaveBeenCalled();
     });
     it('allows continuous diagonal when no limits triggered', () => {
         (controller as any).state = { status: { pinState: {} } };
         xPlusYPlus(10, 3000, true);
-        expect(controller.command).toHaveBeenCalledWith('jog:start', { X: 10, Y: 10 }, 3000, 'mm');
+        expect(controller.command).toHaveBeenCalledWith(
+            'jog:start',
+            { X: 10, Y: 10 },
+            3000,
+            'mm',
+        );
     });
 });

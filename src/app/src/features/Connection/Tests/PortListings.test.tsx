@@ -24,7 +24,10 @@ jest.mock('../index', () => ({
 const { ConnectionType } = require('../index');
 
 const mockUsbPort = { port: '/dev/tty.usbmodem14201', manufacturer: 'Sienci' };
-const mockUnrecognizedPort = { port: '/dev/tty.wchusbserial123', manufacturer: 'Unknown' };
+const mockUnrecognizedPort = {
+    port: '/dev/tty.wchusbserial123',
+    manufacturer: 'Unknown',
+};
 
 afterEach(() => {
     jest.clearAllMocks();
@@ -39,7 +42,9 @@ describe('PortListingButton', () => {
                 baud={115200}
             />,
         );
-        expect(screen.getByText('usbmodem14201'.slice(-10))).toBeInTheDocument();
+        expect(
+            screen.getByText('usbmodem14201'.slice(-10)),
+        ).toBeInTheDocument();
     });
 
     it('renders the baud rate', () => {
@@ -90,7 +95,9 @@ describe('PortListings — rendering', () => {
                 connectHandler={jest.fn()}
             />,
         );
-        expect(screen.queryByText('No USB devices found')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('No USB devices found'),
+        ).not.toBeInTheDocument();
     });
 
     it('renders a PortListingButton for each recognized port', () => {
@@ -124,7 +131,9 @@ describe('PortListings — rendering', () => {
                 connectHandler={jest.fn()}
             />,
         );
-        expect(screen.queryByText('Unrecognized Ports')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('Unrecognized Ports'),
+        ).not.toBeInTheDocument();
     });
 
     it('renders "Unrecognized Ports" toggle when unrecognized ports exist', () => {
@@ -149,8 +158,13 @@ describe('PortListings — interactions', () => {
                 connectHandler={connectHandler}
             />,
         );
-        fireEvent.click(screen.getByText('Ethernet (port 23)').closest('button')!);
-        expect(connectHandler).toHaveBeenCalledWith('192.168.1.100', ConnectionType.ETHERNET);
+        fireEvent.click(
+            screen.getByText('Ethernet (port 23)').closest('button')!,
+        );
+        expect(connectHandler).toHaveBeenCalledWith(
+            '192.168.1.100',
+            ConnectionType.ETHERNET,
+        );
     });
 
     it('toggles unrecognized ports section open when header is clicked', () => {
@@ -205,16 +219,20 @@ describe('PortListings — store change events', () => {
         const store = require('app/store');
         let changeCallback: () => void;
 
-        (store.on as jest.Mock).mockImplementation((event: string, cb: () => void) => {
-            if (event === 'change') changeCallback = cb;
-        });
+        (store.on as jest.Mock).mockImplementation(
+            (event: string, cb: () => void) => {
+                if (event === 'change') changeCallback = cb;
+            },
+        );
 
-        (store.get as jest.Mock).mockImplementation((key: string, fallback: any) => {
-            if (key === 'widgets.connection.ip') return [10, 0, 0, 5];
-            if (key === 'widgets.connection.ethernetPort') return 8023;
-            if (key === 'widgets.connection.baudrate') return 250000;
-            return fallback;
-        });
+        (store.get as jest.Mock).mockImplementation(
+            (key: string, fallback: any) => {
+                if (key === 'widgets.connection.ip') return [10, 0, 0, 5];
+                if (key === 'widgets.connection.ethernetPort') return 8023;
+                if (key === 'widgets.connection.baudrate') return 250000;
+                return fallback;
+            },
+        );
 
         render(
             <PortListings

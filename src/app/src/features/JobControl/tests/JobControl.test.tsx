@@ -62,7 +62,6 @@ const defaultReduxState = {
     },
 };
 
-
 // ─── isDisabled logic ────────────────────────────────────────────────────────
 
 describe('ControlButton — disabled state', () => {
@@ -75,7 +74,7 @@ describe('ControlButton — disabled state', () => {
                 fileLoaded={true}
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByRole('button')).toBeDisabled();
     });
@@ -89,7 +88,7 @@ describe('ControlButton — disabled state', () => {
                 fileLoaded={false}
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByRole('button')).toBeDisabled();
     });
@@ -101,7 +100,7 @@ describe('ControlButton — disabled state', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByRole('button')).not.toBeDisabled();
     });
@@ -113,7 +112,7 @@ describe('ControlButton — disabled state', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Hold"
-            />
+            />,
         );
         expect(screen.getByRole('button')).not.toBeDisabled();
     });
@@ -125,7 +124,7 @@ describe('ControlButton — disabled state', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Check"
-            />
+            />,
         );
         expect(screen.getByRole('button')).not.toBeDisabled();
     });
@@ -137,7 +136,7 @@ describe('ControlButton — disabled state', () => {
                 type="START"
                 workflow={runningWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByRole('button')).toBeDisabled();
     });
@@ -149,7 +148,7 @@ describe('ControlButton — disabled state', () => {
                 type="PAUSE"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         expect(screen.getByRole('button')).not.toBeDisabled();
     });
@@ -161,7 +160,7 @@ describe('ControlButton — disabled state', () => {
                 type="PAUSE"
                 workflow={pausedWorkflow}
                 activeState="Hold"
-            />
+            />,
         );
         expect(screen.getByRole('button')).toBeDisabled();
     });
@@ -173,7 +172,7 @@ describe('ControlButton — disabled state', () => {
                 type="PAUSE"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByRole('button')).toBeDisabled();
     });
@@ -185,7 +184,7 @@ describe('ControlButton — disabled state', () => {
                 type="STOP"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         expect(screen.getByRole('button')).not.toBeDisabled();
     });
@@ -197,7 +196,7 @@ describe('ControlButton — disabled state', () => {
                 type="STOP"
                 workflow={pausedWorkflow}
                 activeState="Hold"
-            />
+            />,
         );
         expect(screen.getByRole('button')).not.toBeDisabled();
     });
@@ -209,12 +208,11 @@ describe('ControlButton — disabled state', () => {
                 type="STOP"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByRole('button')).toBeDisabled();
     });
 });
-
 
 // ─── Rendering ───────────────────────────────────────────────────────────────
 
@@ -226,7 +224,7 @@ describe('ControlButton — rendering', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByText('Start')).toBeInTheDocument();
     });
@@ -238,7 +236,7 @@ describe('ControlButton — rendering', () => {
                 type="PAUSE"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         expect(screen.getByText('Pause')).toBeInTheDocument();
     });
@@ -250,12 +248,11 @@ describe('ControlButton — rendering', () => {
                 type="STOP"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         expect(screen.getByText('Stop')).toBeInTheDocument();
     });
 });
-
 
 // ─── handleRun ───────────────────────────────────────────────────────────────
 
@@ -271,7 +268,7 @@ describe('ControlButton — handleRun (START)', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(controller.command).toHaveBeenCalledWith('gcode:start');
@@ -284,7 +281,7 @@ describe('ControlButton — handleRun (START)', () => {
                 type="START"
                 workflow={pausedWorkflow}
                 activeState="Hold"
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(controller.command).toHaveBeenCalledWith('gcode:resume');
@@ -297,7 +294,7 @@ describe('ControlButton — handleRun (START)', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Hold"
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(controller.command).toHaveBeenCalledWith('gcode:resume');
@@ -310,7 +307,7 @@ describe('ControlButton — handleRun (START)', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Check"
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(controller.command).toHaveBeenCalledWith(
@@ -328,14 +325,13 @@ describe('ControlButton — handleRun (START)', () => {
                 workflow={idleWorkflow}
                 activeState="Idle"
                 validateATC={() => [true, payload]}
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(pubsub.publish).toHaveBeenCalledWith('atc_validator', payload);
         expect(controller.command).not.toHaveBeenCalledWith('gcode:start');
     });
 });
-
 
 // ─── handlePause ─────────────────────────────────────────────────────────────
 
@@ -351,13 +347,12 @@ describe('ControlButton — handlePause (PAUSE)', () => {
                 type="PAUSE"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(controller.command).toHaveBeenCalledWith('gcode:pause');
     });
 });
-
 
 // ─── handleStop ──────────────────────────────────────────────────────────────
 
@@ -374,11 +369,13 @@ describe('ControlButton — handleStop (STOP)', () => {
                 type="STOP"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(defaultProps.onStop).toHaveBeenCalled();
-        expect(controller.command).toHaveBeenCalledWith('gcode:stop', { force: true });
+        expect(controller.command).toHaveBeenCalledWith('gcode:stop', {
+            force: true,
+        });
     });
 
     it('sends $C gcode when stopped in Check mode', () => {
@@ -388,7 +385,7 @@ describe('ControlButton — handleStop (STOP)', () => {
                 type="STOP"
                 workflow={runningWorkflow}
                 activeState="Check"
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(controller.command).toHaveBeenCalledWith('gcode', '$C');
@@ -401,13 +398,12 @@ describe('ControlButton — handleStop (STOP)', () => {
                 type="STOP"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         fireEvent.click(screen.getByRole('button'));
         expect(controller.command).not.toHaveBeenCalledWith('gcode', '$C');
     });
 });
-
 
 // SD File Running
 
@@ -421,7 +417,7 @@ describe('ControlButton — SD file detection', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByRole('button')).toBeDisabled();
     });
@@ -435,12 +431,11 @@ describe('ControlButton — SD file detection', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         expect(screen.getByRole('button')).not.toBeDisabled();
     });
 });
-
 
 describe('ControlButton — shuttle callbacks', () => {
     let shuttleEvents: Record<string, any>;
@@ -478,7 +473,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         shuttleEvents?.START_JOB?.callback();
         expect(controller.command).toHaveBeenCalledWith('gcode:start');
@@ -500,7 +495,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         shuttleEvents?.START_JOB?.callback();
         expect(controller.command).not.toHaveBeenCalled();
@@ -522,7 +517,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         shuttleEvents?.RUN_OUTLINE?.callback();
         expect(pubsub.publish).toHaveBeenCalledWith('outline:start');
@@ -544,7 +539,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="START"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         shuttleEvents?.RUN_OUTLINE?.callback();
         expect(pubsub.publish).not.toHaveBeenCalled();
@@ -566,7 +561,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="PAUSE"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         shuttleEvents?.PAUSE_JOB?.callback();
         expect(controller.command).toHaveBeenCalledWith('gcode:pause');
@@ -588,7 +583,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="PAUSE"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         shuttleEvents?.PAUSE_JOB?.callback();
         expect(controller.command).not.toHaveBeenCalled();
@@ -610,7 +605,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="STOP"
                 workflow={idleWorkflow}
                 activeState="Jog"
-            />
+            />,
         );
         shuttleEvents?.STOP_JOB?.callback();
         expect(controller.command).toHaveBeenCalledWith('jog:cancel');
@@ -632,7 +627,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="STOP"
                 workflow={idleWorkflow}
                 activeState="Idle"
-            />
+            />,
         );
         shuttleEvents?.STOP_JOB?.callback();
         expect(controller.command).not.toHaveBeenCalled();
@@ -654,7 +649,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="STOP"
                 workflow={idleWorkflow}
                 activeState="Alarm"
-            />
+            />,
         );
         shuttleEvents?.STOP_JOB?.callback();
         expect(controller.command).toHaveBeenCalledWith('reset:soft');
@@ -676,7 +671,7 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="STOP"
                 workflow={idleWorkflow}
                 activeState="Alarm"
-            />
+            />,
         );
         shuttleEvents?.STOP_JOB?.callback();
         expect(controller.command).toHaveBeenCalledWith('reset');
@@ -698,10 +693,12 @@ describe('ControlButton — shuttle callbacks', () => {
                 type="STOP"
                 workflow={runningWorkflow}
                 activeState="Run"
-            />
+            />,
         );
         shuttleEvents?.STOP_JOB?.callback();
         expect(defaultProps.onStop).toHaveBeenCalled();
-        expect(controller.command).toHaveBeenCalledWith('gcode:stop', { force: true });
+        expect(controller.command).toHaveBeenCalledWith('gcode:stop', {
+            force: true,
+        });
     });
 });

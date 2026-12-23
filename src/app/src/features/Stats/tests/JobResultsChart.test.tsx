@@ -93,7 +93,9 @@ describe('JobResultsChart - placeholder vs chart', () => {
         // happy path
         renderChart();
         expect(screen.getByTestId('pie-chart')).toBeInTheDocument();
-        expect(screen.queryByText('No data to display')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('No data to display'),
+        ).not.toBeInTheDocument();
     });
 
     it('shows the placeholder when not connected', () => {
@@ -156,7 +158,9 @@ describe('JobResultsChart - placeholder vs chart', () => {
             </StatContext.Provider>,
         );
         expect(screen.getByTestId('pie-chart')).toBeInTheDocument();
-        expect(screen.queryByText('No data to display')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('No data to display'),
+        ).not.toBeInTheDocument();
     });
 });
 

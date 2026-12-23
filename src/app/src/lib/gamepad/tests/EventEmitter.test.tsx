@@ -128,7 +128,10 @@ describe('EventEmitter', () => {
             emitter.emit('move', { x: 1, y: 2 });
 
             expect(callback).toHaveBeenCalledTimes(1);
-            expect(callback).toHaveBeenCalledWith({ type: 'move', detail: { x: 1, y: 2 } });
+            expect(callback).toHaveBeenCalledWith({
+                type: 'move',
+                detail: { x: 1, y: 2 },
+            });
         });
 
         it('calls all registered callbacks for the same event, in registration order', () => {
@@ -171,7 +174,10 @@ describe('EventEmitter', () => {
             emitter.emit('move', { x: 5 });
 
             expect(handleSpy).toHaveBeenCalledTimes(1);
-            expect(handleSpy).toHaveBeenCalledWith(callback, { type: 'move', detail: { x: 5 } });
+            expect(handleSpy).toHaveBeenCalledWith(callback, {
+                type: 'move',
+                detail: { x: 5 },
+            });
         });
 
         it('passes undefined detail through when emit is called without data', () => {
@@ -179,7 +185,10 @@ describe('EventEmitter', () => {
             emitter.addEventListener('move', callback);
             emitter.emit('move');
 
-            expect(callback).toHaveBeenCalledWith({ type: 'move', detail: undefined });
+            expect(callback).toHaveBeenCalledWith({
+                type: 'move',
+                detail: undefined,
+            });
         });
 
         it('throws when a callback removes itself mid-emit (documents unfixed bug — see bug report to Kieran/Walid)', () => {
@@ -211,7 +220,9 @@ describe('EventEmitter', () => {
 
         it('does not swallow the callback return value or throw on its own', () => {
             const callback = jest.fn(() => 'result');
-            expect(() => emitter.handle(callback, { type: 'x', detail: {} })).not.toThrow();
+            expect(() =>
+                emitter.handle(callback, { type: 'x', detail: {} }),
+            ).not.toThrow();
         });
     });
 });

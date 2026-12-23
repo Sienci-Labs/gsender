@@ -71,7 +71,10 @@ describe('GamepadListener', () => {
             const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
             const listener = new GamepadListener();
 
-            expect(addEventListenerSpy).toHaveBeenCalledWith('error', listener.stop);
+            expect(addEventListenerSpy).toHaveBeenCalledWith(
+                'error',
+                listener.stop,
+            );
         });
 
         it('stores the passed-in options', () => {
@@ -125,7 +128,11 @@ describe('GamepadListener', () => {
 
             listener.discover(gamepad, 0);
 
-            expect(GamepadHandler).toHaveBeenCalledWith(0, gamepad, listener.options);
+            expect(GamepadHandler).toHaveBeenCalledWith(
+                0,
+                gamepad,
+                listener.options,
+            );
             expect(listener.handlers[0]).not.toBeNull();
             expect(listener.handlers[0].update).toHaveBeenCalledWith(gamepad);
         });
@@ -174,8 +181,14 @@ describe('GamepadListener', () => {
             listener.registerHandler(0, gamepad);
 
             const handler = listener.handlers[0];
-            expect(handler.addEventListener).toHaveBeenCalledWith('axis', listener.onAxis);
-            expect(handler.addEventListener).toHaveBeenCalledWith('button', listener.onButton);
+            expect(handler.addEventListener).toHaveBeenCalledWith(
+                'axis',
+                listener.onAxis,
+            );
+            expect(handler.addEventListener).toHaveBeenCalledWith(
+                'button',
+                listener.onButton,
+            );
         });
 
         it('emits gamepad:connected and gamepad:{index}:connected', () => {
@@ -189,10 +202,16 @@ describe('GamepadListener', () => {
             listener.registerHandler(0, gamepad);
 
             expect(generalCb).toHaveBeenCalledWith(
-                expect.objectContaining({ type: 'gamepad:connected', detail: { index: 0, gamepad } }),
+                expect.objectContaining({
+                    type: 'gamepad:connected',
+                    detail: { index: 0, gamepad },
+                }),
             );
             expect(specificCb).toHaveBeenCalledWith(
-                expect.objectContaining({ type: 'gamepad:0:connected', detail: { index: 0, gamepad } }),
+                expect.objectContaining({
+                    type: 'gamepad:0:connected',
+                    detail: { index: 0, gamepad },
+                }),
             );
         });
     });
@@ -206,8 +225,14 @@ describe('GamepadListener', () => {
 
             listener.removeGamepad(0);
 
-            expect(handler.removeEventListener).toHaveBeenCalledWith('axis', listener.onAxis);
-            expect(handler.removeEventListener).toHaveBeenCalledWith('button', listener.onButton);
+            expect(handler.removeEventListener).toHaveBeenCalledWith(
+                'axis',
+                listener.onAxis,
+            );
+            expect(handler.removeEventListener).toHaveBeenCalledWith(
+                'button',
+                listener.onButton,
+            );
             expect(listener.handlers[0]).toBeNull();
         });
 
@@ -223,10 +248,16 @@ describe('GamepadListener', () => {
             listener.removeGamepad(0);
 
             expect(generalCb).toHaveBeenCalledWith(
-                expect.objectContaining({ type: 'gamepad:disconnected', detail: { index: 0 } }),
+                expect.objectContaining({
+                    type: 'gamepad:disconnected',
+                    detail: { index: 0 },
+                }),
             );
             expect(specificCb).toHaveBeenCalledWith(
-                expect.objectContaining({ type: 'gamepad:0:disconnected', detail: { index: 0 } }),
+                expect.objectContaining({
+                    type: 'gamepad:0:disconnected',
+                    detail: { index: 0 },
+                }),
             );
         });
     });
@@ -244,9 +275,15 @@ describe('GamepadListener', () => {
 
             listener.onAxis({ detail });
 
-            expect(generalCb).toHaveBeenCalledWith(expect.objectContaining({ detail }));
-            expect(perGamepadCb).toHaveBeenCalledWith(expect.objectContaining({ detail }));
-            expect(perAxisCb).toHaveBeenCalledWith(expect.objectContaining({ detail }));
+            expect(generalCb).toHaveBeenCalledWith(
+                expect.objectContaining({ detail }),
+            );
+            expect(perGamepadCb).toHaveBeenCalledWith(
+                expect.objectContaining({ detail }),
+            );
+            expect(perAxisCb).toHaveBeenCalledWith(
+                expect.objectContaining({ detail }),
+            );
         });
     });
 
@@ -263,9 +300,15 @@ describe('GamepadListener', () => {
 
             listener.onButton({ detail });
 
-            expect(generalCb).toHaveBeenCalledWith(expect.objectContaining({ detail }));
-            expect(perGamepadCb).toHaveBeenCalledWith(expect.objectContaining({ detail }));
-            expect(perButtonCb).toHaveBeenCalledWith(expect.objectContaining({ detail }));
+            expect(generalCb).toHaveBeenCalledWith(
+                expect.objectContaining({ detail }),
+            );
+            expect(perGamepadCb).toHaveBeenCalledWith(
+                expect.objectContaining({ detail }),
+            );
+            expect(perButtonCb).toHaveBeenCalledWith(
+                expect.objectContaining({ detail }),
+            );
         });
     });
 });

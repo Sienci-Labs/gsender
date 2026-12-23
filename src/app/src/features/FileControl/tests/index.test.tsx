@@ -7,8 +7,12 @@ jest.mock('@posthog/react', () => ({
 }));
 
 jest.mock('app/components/Widget', () => {
-    const Widget = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
-    Widget.Content = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
+    const Widget = ({ children }: { children: React.ReactNode }) => (
+        <div>{children}</div>
+    );
+    Widget.Content = ({ children }: { children: React.ReactNode }) => (
+        <div>{children}</div>
+    );
     return { Widget };
 });
 
@@ -22,7 +26,8 @@ jest.mock('app/lib/controller', () => ({
 
 const mockUploadGcodeFileToServer = jest.fn().mockResolvedValue(undefined);
 jest.mock('app/lib/fileupload', () => ({
-    uploadGcodeFileToServer: (...args: unknown[]) => mockUploadGcodeFileToServer(...args),
+    uploadGcodeFileToServer: (...args: unknown[]) =>
+        mockUploadGcodeFileToServer(...args),
 }));
 
 jest.mock('app/lib/toaster', () => ({
@@ -62,19 +67,28 @@ jest.mock('app/lib/gcamMachineInfo', () => ({
 let mockIsElectron = false;
 jest.mock('is-electron', () => () => mockIsElectron);
 
-jest.mock('../ButtonControlGroup', () => () => <div data-testid="button-control-group" />);
+jest.mock('../ButtonControlGroup', () => () => (
+    <div data-testid="button-control-group" />
+));
 
 jest.mock('../FileInformation', () => ({ handleRecentFileUpload }: any) => (
-    <div data-testid="file-information" onClick={() => handleRecentFileUpload({ filePath: 'mock/path' })} />
+    <div
+        data-testid="file-information"
+        onClick={() => handleRecentFileUpload({ filePath: 'mock/path' })}
+    />
 ));
 
 const mockAddRecentFile = jest.fn();
-const mockCreateRecentFileFromRawPath = jest.fn((file) => ({ ...file, isRecent: true }));
+const mockCreateRecentFileFromRawPath = jest.fn((file) => ({
+    ...file,
+    isRecent: true,
+}));
 const mockDeleteRecentFile = jest.fn();
 const mockLoadRecentFile = jest.fn();
 jest.mock('../utils/recentfiles', () => ({
     addRecentFile: (...args: unknown[]) => mockAddRecentFile(...args),
-    createRecentFileFromRawPath: (...args: unknown[]) => mockCreateRecentFileFromRawPath(...args),
+    createRecentFileFromRawPath: (...args: unknown[]) =>
+        mockCreateRecentFileFromRawPath(...args),
     deleteRecentFile: (...args: unknown[]) => mockDeleteRecentFile(...args),
     loadRecentFile: (...args: unknown[]) => mockLoadRecentFile(...args),
 }));
@@ -112,9 +126,11 @@ describe('FileControl', () => {
             mockIsElectron = true;
             onHandlers = {};
             (window as any).ipcRenderer = {
-                on: jest.fn((channel: string, handler: (...args: any[]) => void) => {
-                    onHandlers[channel] = handler;
-                }),
+                on: jest.fn(
+                    (channel: string, handler: (...args: any[]) => void) => {
+                        onHandlers[channel] = handler;
+                    },
+                ),
                 send: jest.fn(),
             };
         });
@@ -151,7 +167,13 @@ describe('FileControl', () => {
         it('handles "returned-upload-dialog-data": uploads file, adds recent file, dispatches, captures analytics', async () => {
             render(<FileControl />);
 
-            const file = { data: 'gcode-data', name: 'test.gcode', path: '/mock/test.gcode', dir: '/mock', size: 123 };
+            const file = {
+                data: 'gcode-data',
+                name: 'test.gcode',
+                path: '/mock/test.gcode',
+                dir: '/mock',
+                size: 123,
+            };
             onHandlers['returned-upload-dialog-data'](null, file);
 
             await waitFor(() => {
@@ -161,7 +183,10 @@ describe('FileControl', () => {
             expect(mockCreateRecentFileFromRawPath).toHaveBeenCalledWith(file);
             expect(mockAddRecentFile).toHaveBeenCalled();
             expect(mockDispatch).toHaveBeenCalledWith(
-                expect.objectContaining({ type: 'updateFileInfo', payload: { path: file.path } }),
+                expect.objectContaining({
+                    type: 'updateFileInfo',
+                    payload: { path: file.path },
+                }),
             );
         });
 
@@ -202,7 +227,9 @@ describe('FileControl', () => {
             const data = { err: 'File not found', path: '/mock/missing.gcode' };
             onHandlers['remove-recent-file'](null, data);
 
-            expect(toast.error).toHaveBeenCalledWith(data.err, { position: 'bottom-right' });
+            expect(toast.error).toHaveBeenCalledWith(data.err, {
+                position: 'bottom-right',
+            });
             expect(mockDeleteRecentFile).toHaveBeenCalledWith(data.path);
         });
     });

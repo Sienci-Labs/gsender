@@ -81,13 +81,15 @@ describe('JogWheel — rendering', () => {
         expect(screen.getByLabelText('Jog X plus Y plus')).toBeInTheDocument();
         expect(screen.getByLabelText('Jog X plus Y minus')).toBeInTheDocument();
         expect(screen.getByLabelText('Jog X minus Y plus')).toBeInTheDocument();
-        expect(screen.getByLabelText('Jog X minus Y minus')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText('Jog X minus Y minus'),
+        ).toBeInTheDocument();
     });
 
     it('uses default threshold of 200 when not provided', () => {
-    render(<JogWheel canClick={true} feedrate={3000} distance={10} />);
-    expect(screen.getAllByRole('button')).toHaveLength(8);
-});
+        render(<JogWheel canClick={true} feedrate={3000} distance={10} />);
+        expect(screen.getAllByRole('button')).toHaveLength(8);
+    });
 });
 
 //------------------------------------ //
@@ -142,7 +144,9 @@ describe('JogWheel — keyboard navigation', () => {
 
     it('triggers xPlusJog on Enter key', () => {
         render(<JogWheel {...defaultProps} />);
-        fireEvent.keyDown(screen.getByLabelText('Jog X plus'), { key: 'Enter' });
+        fireEvent.keyDown(screen.getByLabelText('Jog X plus'), {
+            key: 'Enter',
+        });
         expect(xPlusJog).toHaveBeenCalledWith(10, 3000, false);
     });
 
@@ -154,43 +158,57 @@ describe('JogWheel — keyboard navigation', () => {
 
     it('triggers xMinusJog on Enter key', () => {
         render(<JogWheel {...defaultProps} />);
-        fireEvent.keyDown(screen.getByLabelText('Jog X minus'), { key: 'Enter' });
+        fireEvent.keyDown(screen.getByLabelText('Jog X minus'), {
+            key: 'Enter',
+        });
         expect(xMinusJog).toHaveBeenCalledWith(10, 3000, false);
     });
 
     it('triggers yPlusJog on Enter key', () => {
         render(<JogWheel {...defaultProps} />);
-        fireEvent.keyDown(screen.getByLabelText('Jog Y plus'), { key: 'Enter' });
+        fireEvent.keyDown(screen.getByLabelText('Jog Y plus'), {
+            key: 'Enter',
+        });
         expect(yPlusJog).toHaveBeenCalledWith(10, 3000, false);
     });
 
     it('triggers yMinusJog on Enter key', () => {
         render(<JogWheel {...defaultProps} />);
-        fireEvent.keyDown(screen.getByLabelText('Jog Y minus'), { key: 'Enter' });
+        fireEvent.keyDown(screen.getByLabelText('Jog Y minus'), {
+            key: 'Enter',
+        });
         expect(yMinusJog).toHaveBeenCalledWith(10, 3000, false);
     });
 
     it('triggers xPlusYPlus on Enter key', () => {
         render(<JogWheel {...defaultProps} />);
-        fireEvent.keyDown(screen.getByLabelText('Jog X plus Y plus'), { key: 'Enter' });
+        fireEvent.keyDown(screen.getByLabelText('Jog X plus Y plus'), {
+            key: 'Enter',
+        });
         expect(xPlusYPlus).toHaveBeenCalledWith(10, 3000, false);
     });
 
     it('triggers xPlusYMinus on Enter key', () => {
         render(<JogWheel {...defaultProps} />);
-        fireEvent.keyDown(screen.getByLabelText('Jog X plus Y minus'), { key: 'Enter' });
+        fireEvent.keyDown(screen.getByLabelText('Jog X plus Y minus'), {
+            key: 'Enter',
+        });
         expect(xPlusYMinus).toHaveBeenCalledWith(10, 3000, false);
     });
 
     it('triggers xMinusYPlus on Enter key', () => {
         render(<JogWheel {...defaultProps} />);
-        fireEvent.keyDown(screen.getByLabelText('Jog X minus Y plus'), { key: 'Enter' });
+        fireEvent.keyDown(screen.getByLabelText('Jog X minus Y plus'), {
+            key: 'Enter',
+        });
         expect(xMinusYPlus).toHaveBeenCalledWith(10, 3000, false);
     });
 
     it('triggers xMinusYMinus on Enter key', () => {
         render(<JogWheel {...defaultProps} />);
-        fireEvent.keyDown(screen.getByLabelText('Jog X minus Y minus'), { key: 'Enter' });
+        fireEvent.keyDown(screen.getByLabelText('Jog X minus Y minus'), {
+            key: 'Enter',
+        });
         expect(xMinusYMinus).toHaveBeenCalledWith(10, 3000, false);
     });
 
@@ -230,21 +248,27 @@ describe('JogWheel — rotary mode', () => {
 
 describe('JogWheel — longPress callbacks', () => {
     const { useLongPress } = require('use-long-press');
-    let capturedHandlers: Array<{ onLongPress: Function; onCancel: Function; onFinish: Function }>;
+    let capturedHandlers: Array<{
+        onLongPress: Function;
+        onCancel: Function;
+        onFinish: Function;
+    }>;
 
     beforeEach(() => {
         capturedHandlers = [];
-        (useLongPress as jest.Mock).mockImplementation((callback: Function, options: any) => {
-            return () => {
-                const handler = {
-                    onLongPress: callback,
-                    onCancel: options?.onCancel,
-                    onFinish: options?.onFinish,
+        (useLongPress as jest.Mock).mockImplementation(
+            (callback: Function, options: any) => {
+                return () => {
+                    const handler = {
+                        onLongPress: callback,
+                        onCancel: options?.onCancel,
+                        onFinish: options?.onFinish,
+                    };
+                    capturedHandlers.push(handler);
+                    return {};
                 };
-                capturedHandlers.push(handler);
-                return {};
-            };
-        });
+            },
+        );
 
         (continuousJogAxis as jest.Mock).mockClear();
         (stopContinuousJog as jest.Mock).mockClear();
@@ -411,7 +435,7 @@ describe('JogWheel — longPress callbacks', () => {
 
     it('all 8 onFinish callbacks trigger stopContinuousJog', () => {
         render(<JogWheel {...defaultProps} />);
-        capturedHandlers.forEach(h => h.onFinish());
+        capturedHandlers.forEach((h) => h.onFinish());
         expect(stopContinuousJog).toHaveBeenCalledTimes(8);
     });
 });

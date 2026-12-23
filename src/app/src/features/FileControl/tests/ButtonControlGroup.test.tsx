@@ -1,5 +1,11 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import {
+    render,
+    screen,
+    fireEvent,
+    waitFor,
+    act,
+} from '@testing-library/react';
 
 // --- External dependency mocks ---
 
@@ -9,8 +15,18 @@ jest.mock('@posthog/react', () => ({
 }));
 
 jest.mock('app/components/Button', () => ({
-    Button: ({ onClick, disabled, text, 'aria-label': ariaLabel, icon }: any) => (
-        <button onClick={onClick} disabled={disabled} aria-label={ariaLabel || text}>
+    Button: ({
+        onClick,
+        disabled,
+        text,
+        'aria-label': ariaLabel,
+        icon,
+    }: any) => (
+        <button
+            onClick={onClick}
+            disabled={disabled}
+            aria-label={ariaLabel || text}
+        >
             {icon}
             {text}
         </button>
@@ -83,7 +99,10 @@ jest.mock('app/features/Helper/Wizard.tsx', () => ({
 }));
 
 const mockUseShuttleEvents = jest.fn();
-jest.mock('app/hooks/useShuttleEvents', () => (events: unknown) => mockUseShuttleEvents(events));
+jest.mock(
+    'app/hooks/useShuttleEvents',
+    () => (events: unknown) => mockUseShuttleEvents(events),
+);
 
 let mockFileState = { fileLoaded: false, path: '', name: '' };
 jest.mock('app/hooks/useTypedSelector', () => ({
@@ -97,7 +116,8 @@ jest.mock('app/lib/controller', () => ({
 
 const mockUploadGcodeFileToServer = jest.fn().mockResolvedValue(undefined);
 jest.mock('app/lib/fileupload', () => ({
-    uploadGcodeFileToServer: (...args: unknown[]) => mockUploadGcodeFileToServer(...args),
+    uploadGcodeFileToServer: (...args: unknown[]) =>
+        mockUploadGcodeFileToServer(...args),
 }));
 
 jest.mock('app/lib/toaster', () => ({
@@ -105,7 +125,10 @@ jest.mock('app/lib/toaster', () => ({
 }));
 
 const mockUseKeybinding = jest.fn();
-jest.mock('app/lib/useKeybinding', () => (events: unknown) => mockUseKeybinding(events));
+jest.mock(
+    'app/lib/useKeybinding',
+    () => (events: unknown) => mockUseKeybinding(events),
+);
 
 // Captures the "change" listener so tests can invoke it directly.
 const mockStoreOn = jest.fn();
@@ -145,7 +168,9 @@ jest.mock('is-electron', () => () => mockIsElectron);
 jest.mock('lodash/debounce', () => (fn: (...args: unknown[]) => unknown) => fn);
 jest.mock('lodash/throttle', () => (fn: (...args: unknown[]) => unknown) => fn);
 jest.mock('lodash/get', () => (obj: any, path: string) => {
-    return path.split('.').reduce((acc, key) => (acc == null ? acc : acc[key]), obj);
+    return path
+        .split('.')
+        .reduce((acc, key) => (acc == null ? acc : acc[key]), obj);
 });
 
 const mockPubsubSubscribe = jest.fn(() => 'mock-token');
@@ -203,19 +228,24 @@ describe('ButtonControlGroup', () => {
             mockWorkflowState = 'Check';
             render(<ButtonControlGroup />);
 
-            expect(screen.getByLabelText(i18n.t('workspace:jobQueue.open'))).toBeDisabled();
+            expect(
+                screen.getByLabelText(i18n.t('workspace:jobQueue.open')),
+            ).toBeDisabled();
         });
 
         it('opens the Job Queue modal when the Job Queue button is clicked', () => {
             render(<ButtonControlGroup />);
-            expect(screen.queryByText('Job Queue Modal')).not.toBeInTheDocument();
+            expect(
+                screen.queryByText('Job Queue Modal'),
+            ).not.toBeInTheDocument();
 
-            fireEvent.click(screen.getByLabelText(i18n.t('workspace:jobQueue.open')));
+            fireEvent.click(
+                screen.getByLabelText(i18n.t('workspace:jobQueue.open')),
+            );
 
             expect(screen.getByText('Job Queue Modal')).toBeInTheDocument();
         });
     });
-        
 
     describe('handleClickLoadFile', () => {
         it('sends "open-upload-dialog" via ipcRenderer when running in Electron', () => {
@@ -224,13 +254,17 @@ describe('ButtonControlGroup', () => {
 
             fireEvent.click(screen.getByText('Load File'));
 
-            expect((window as any).ipcRenderer.send).toHaveBeenCalledWith('open-upload-dialog');
+            expect((window as any).ipcRenderer.send).toHaveBeenCalledWith(
+                'open-upload-dialog',
+            );
         });
 
         it('clicks the hidden file input when not running in Electron', () => {
             mockIsElectron = false;
             render(<ButtonControlGroup />);
-            const fileInput = document.getElementById('fileInput') as HTMLInputElement;
+            const fileInput = document.getElementById(
+                'fileInput',
+            ) as HTMLInputElement;
             const clickSpy = jest.spyOn(fileInput, 'click');
 
             fireEvent.click(screen.getByText('Load File'));
@@ -239,10 +273,12 @@ describe('ButtonControlGroup', () => {
         });
     });
 
-        describe('handleLoadFile', () => {
+    describe('handleLoadFile', () => {
         it('uploads the selected file', async () => {
             render(<ButtonControlGroup />);
-            const fileInput = document.getElementById('fileInput') as HTMLInputElement;
+            const fileInput = document.getElementById(
+                'fileInput',
+            ) as HTMLInputElement;
             const file = new File(['gcode'], 'test.gcode');
 
             fireEvent.change(fileInput, { target: { files: [file] } });
@@ -268,7 +304,11 @@ describe('ButtonControlGroup', () => {
 
         it('is disabled outside Electron even when a file is loaded', () => {
             mockIsElectron = false;
-            mockFileState = { fileLoaded: true, path: '/my.gcode', name: 'my.gcode' };
+            mockFileState = {
+                fileLoaded: true,
+                path: '/my.gcode',
+                name: 'my.gcode',
+            };
             render(<ButtonControlGroup />);
 
             expect(screen.getByLabelText('Reload File')).toBeDisabled();
@@ -276,20 +316,33 @@ describe('ButtonControlGroup', () => {
 
         it('sends load-recent-file and captures analytics for a normal file', () => {
             mockIsElectron = true;
-            mockFileState = { fileLoaded: true, path: '/my.gcode', name: 'my.gcode' };
+            mockFileState = {
+                fileLoaded: true,
+                path: '/my.gcode',
+                name: 'my.gcode',
+            };
             render(<ButtonControlGroup />);
 
             fireEvent.click(screen.getByLabelText('Reload File'));
 
-            expect((window as any).ipcRenderer.send).toHaveBeenCalledWith('load-recent-file', {
-                filePath: '/my.gcode',
+            expect((window as any).ipcRenderer.send).toHaveBeenCalledWith(
+                'load-recent-file',
+                {
+                    filePath: '/my.gcode',
+                },
+            );
+            expect(mockCapture).toHaveBeenCalledWith('file_reloaded', {
+                file_name: 'my.gcode',
             });
-            expect(mockCapture).toHaveBeenCalledWith('file_reloaded', { file_name: 'my.gcode' });
         });
 
         it('does nothing for gSender_Surfacing.gcode', () => {
             mockIsElectron = true;
-            mockFileState = { fileLoaded: true, path: '/x', name: 'gSender_Surfacing.gcode' };
+            mockFileState = {
+                fileLoaded: true,
+                path: '/x',
+                name: 'gSender_Surfacing.gcode',
+            };
             render(<ButtonControlGroup />);
 
             fireEvent.click(screen.getByLabelText('Reload File'));
@@ -299,7 +352,11 @@ describe('ButtonControlGroup', () => {
 
         it('does nothing for gSender_Rotary_Surfacing', () => {
             mockIsElectron = true;
-            mockFileState = { fileLoaded: true, path: '/x', name: 'gSender_Rotary_Surfacing' };
+            mockFileState = {
+                fileLoaded: true,
+                path: '/x',
+                name: 'gSender_Rotary_Surfacing',
+            };
             render(<ButtonControlGroup />);
 
             fireEvent.click(screen.getByLabelText('Reload File'));
@@ -329,11 +386,17 @@ describe('ButtonControlGroup', () => {
             render(<ButtonControlGroup />);
 
             fireEvent.click(screen.getByLabelText('Close File'));
-            fireEvent.click(screen.getByText('Close File', { selector: 'button' }));
+            fireEvent.click(
+                screen.getByText('Close File', { selector: 'button' }),
+            );
 
-            expect(mockDispatch).toHaveBeenCalledWith({ type: 'unloadFileInfo' });
+            expect(mockDispatch).toHaveBeenCalledWith({
+                type: 'unloadFileInfo',
+            });
             expect(mockPubsubPublish).toHaveBeenCalledWith('unload:file');
-            expect(mockCapture).toHaveBeenCalledWith('file_closed', { file_name: 'x.gcode' });
+            expect(mockCapture).toHaveBeenCalledWith('file_closed', {
+                file_name: 'x.gcode',
+            });
         });
     });
 
@@ -344,7 +407,9 @@ describe('ButtonControlGroup', () => {
             expect(mockUseShuttleEvents).toHaveBeenCalledWith(
                 expect.objectContaining({
                     LOAD_FILE: expect.objectContaining({ cmd: 'LOAD_FILE' }),
-                    UNLOAD_FILE: expect.objectContaining({ cmd: 'UNLOAD_FILE' }),
+                    UNLOAD_FILE: expect.objectContaining({
+                        cmd: 'UNLOAD_FILE',
+                    }),
                 }),
             );
             expect(mockUseKeybinding).toHaveBeenCalled();
@@ -355,7 +420,9 @@ describe('ButtonControlGroup', () => {
         it('calls updateToolchangeContext when the store fires a "change" event', () => {
             render(<ButtonControlGroup />);
 
-            const changeCall = mockStoreOn.mock.calls.find(([event]) => event === 'change');
+            const changeCall = mockStoreOn.mock.calls.find(
+                ([event]) => event === 'change',
+            );
             expect(changeCall).toBeDefined();
 
             changeCall[1](); // invoke the registered callback
@@ -383,7 +450,9 @@ describe('ButtonControlGroup', () => {
 
             events.LOAD_FILE.callback();
 
-            expect((window as any).ipcRenderer.send).toHaveBeenCalledWith('open-upload-dialog');
+            expect((window as any).ipcRenderer.send).toHaveBeenCalledWith(
+                'open-upload-dialog',
+            );
         });
     });
 
@@ -416,7 +485,9 @@ describe('ButtonControlGroup', () => {
 
             events.UNLOAD_FILE.callback();
 
-            expect(mockDispatch).toHaveBeenCalledWith({ type: 'unloadFileInfo' });
+            expect(mockDispatch).toHaveBeenCalledWith({
+                type: 'unloadFileInfo',
+            });
             expect(mockPubsubPublish).toHaveBeenCalledWith('unload:file');
         });
     });
@@ -435,7 +506,9 @@ describe('ButtonControlGroup', () => {
             mockFileState = { fileLoaded: false, path: '', name: '' };
             render(<ButtonControlGroup />);
 
-            fireEvent.click(screen.getByText('Close File', { selector: 'button' }));
+            fireEvent.click(
+                screen.getByText('Close File', { selector: 'button' }),
+            );
 
             expect(mockDispatch).not.toHaveBeenCalled();
         });

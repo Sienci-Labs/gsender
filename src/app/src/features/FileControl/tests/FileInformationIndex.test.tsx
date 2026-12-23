@@ -19,7 +19,12 @@ jest.mock('app/components/shadcn/ScrollArea', () => ({
 }));
 
 jest.mock('app/components/shadcn/Switch', () => ({
-    Switch: ({ checked, onChange, 'data-testid': testId, 'aria-label': ariaLabel }: any) => (
+    Switch: ({
+        checked,
+        onChange,
+        'data-testid': testId,
+        'aria-label': ariaLabel,
+    }: any) => (
         <input
             type="checkbox"
             checked={checked}
@@ -43,10 +48,16 @@ jest.mock('app/constants', () => ({
 }));
 
 // Step Through has its own tests; keep it out of the file-info tests.
-jest.mock('app/features/GcodeStepper', () => ({ __esModule: true, default: () => null }));
+jest.mock('app/features/GcodeStepper', () => ({
+    __esModule: true,
+    default: () => null,
+}));
 
 // Step Through has its own tests; keep it out of the file-info tests.
-jest.mock('app/features/GcodeStepper', () => ({ __esModule: true, default: () => null }));
+jest.mock('app/features/GcodeStepper', () => ({
+    __esModule: true,
+    default: () => null,
+}));
 
 jest.mock('app/lib/datetime', () => ({
     convertMillisecondsToTimeStamp: (ms: number) => `${ms}ms-formatted`,
@@ -69,14 +80,22 @@ jest.mock('../utils/recentfiles', () => ({
     getRecentFiles: (...args: unknown[]) => mockGetRecentFiles(...args),
 }));
 
-jest.mock('../FileInformation/Info', () => () => <div data-testid="info-view" />);
-jest.mock('../FileInformation/LoadingAnimation', () => () => <div data-testid="loading-animation" />);
-jest.mock('../FileInformation/Size', () => () => <div data-testid="size-view" />);
+jest.mock('../FileInformation/Info', () => () => (
+    <div data-testid="info-view" />
+));
+jest.mock('../FileInformation/LoadingAnimation', () => () => (
+    <div data-testid="loading-animation" />
+));
+jest.mock('../FileInformation/Size', () => () => (
+    <div data-testid="size-view" />
+));
 
 import api from 'app/api';
 import FileInformation from '../FileInformation/index';
 
-const renderFileInformation = async (props: { handleRecentFileUpload: (...args: any[]) => void }) => {
+const renderFileInformation = async (props: {
+    handleRecentFileUpload: (...args: any[]) => void;
+}) => {
     let utils: ReturnType<typeof render>;
     await act(async () => {
         utils = render(<FileInformation {...props} />);
@@ -89,7 +108,9 @@ describe('FileInformation (index)', () => {
         jest.clearAllMocks();
         mockIsElectron = false;
         mockGetRecentFiles.mockReturnValue([]);
-        (api.jobStats.fetch as jest.Mock).mockResolvedValue({ data: { jobs: [] } });
+        (api.jobStats.fetch as jest.Mock).mockResolvedValue({
+            data: { jobs: [] },
+        });
         mockFileState = {
             name: 'test.gcode',
             size: 2048,
@@ -122,7 +143,12 @@ describe('FileInformation (index)', () => {
         it('shows the recent files list in Electron', async () => {
             mockIsElectron = true;
             mockGetRecentFiles.mockReturnValue([
-                { fileName: 'a.gcode', fileSize: 100, filePath: '/a.gcode', timeUploaded: 1 },
+                {
+                    fileName: 'a.gcode',
+                    fileSize: 100,
+                    filePath: '/a.gcode',
+                    timeUploaded: 1,
+                },
             ]);
             await renderFileInformation({ handleRecentFileUpload: jest.fn() });
 
@@ -134,14 +160,24 @@ describe('FileInformation (index)', () => {
             mockIsElectron = true;
             const handleRecentFileUpload = jest.fn();
             mockGetRecentFiles.mockReturnValue([
-                { fileName: 'a.gcode', fileSize: 100, filePath: '/a.gcode', timeUploaded: 1 },
+                {
+                    fileName: 'a.gcode',
+                    fileSize: 100,
+                    filePath: '/a.gcode',
+                    timeUploaded: 1,
+                },
             ]);
             await renderFileInformation({ handleRecentFileUpload });
 
             fireEvent.click(screen.getByLabelText('Load recent file a.gcode'));
 
             expect(handleRecentFileUpload).toHaveBeenCalledWith(
-                { fileName: 'a.gcode', fileSize: 100, filePath: '/a.gcode', timeUploaded: 1 },
+                {
+                    fileName: 'a.gcode',
+                    fileSize: 100,
+                    filePath: '/a.gcode',
+                    timeUploaded: 1,
+                },
                 true,
             );
         });
@@ -150,14 +186,27 @@ describe('FileInformation (index)', () => {
             mockIsElectron = true;
             const handleRecentFileUpload = jest.fn();
             mockGetRecentFiles.mockReturnValue([
-                { fileName: 'a.gcode', fileSize: 100, filePath: '/a.gcode', timeUploaded: 1 },
+                {
+                    fileName: 'a.gcode',
+                    fileSize: 100,
+                    filePath: '/a.gcode',
+                    timeUploaded: 1,
+                },
             ]);
             await renderFileInformation({ handleRecentFileUpload });
 
-            fireEvent.keyDown(screen.getByLabelText('Load recent file a.gcode'), { key: 'Enter' });
+            fireEvent.keyDown(
+                screen.getByLabelText('Load recent file a.gcode'),
+                { key: 'Enter' },
+            );
 
             expect(handleRecentFileUpload).toHaveBeenCalledWith(
-                { fileName: 'a.gcode', fileSize: 100, filePath: '/a.gcode', timeUploaded: 1 },
+                {
+                    fileName: 'a.gcode',
+                    fileSize: 100,
+                    filePath: '/a.gcode',
+                    timeUploaded: 1,
+                },
                 true,
             );
         });
@@ -173,21 +222,37 @@ describe('FileInformation (index)', () => {
             mockGetRecentFiles.mockReturnValue(files);
             await renderFileInformation({ handleRecentFileUpload: jest.fn() });
 
-            expect(screen.getAllByText('file0.gcode').length).toBeGreaterThan(0);
-            expect(screen.getAllByText('file7.gcode').length).toBeGreaterThan(0);
+            expect(screen.getAllByText('file0.gcode').length).toBeGreaterThan(
+                0,
+            );
+            expect(screen.getAllByText('file7.gcode').length).toBeGreaterThan(
+                0,
+            );
             expect(screen.queryByText('file8.gcode')).not.toBeInTheDocument();
         });
 
         it('renders last job info when a last job is fetched', async () => {
             (api.jobStats.fetch as jest.Mock).mockResolvedValue({
-                data: { jobs: [{ file: 'lastjob.gcode', jobStatus: 'Complete', duration: 5000 }] },
+                data: {
+                    jobs: [
+                        {
+                            file: 'lastjob.gcode',
+                            jobStatus: 'Complete',
+                            duration: 5000,
+                        },
+                    ],
+                },
             });
             await renderFileInformation({ handleRecentFileUpload: jest.fn() });
 
             expect(await screen.findByText('Last Job')).toBeInTheDocument();
-            expect(screen.getAllByText('lastjob.gcode').length).toBeGreaterThan(0);
+            expect(screen.getAllByText('lastjob.gcode').length).toBeGreaterThan(
+                0,
+            );
             expect(await screen.findByText('COMPLETE')).toBeInTheDocument();
-            expect(await screen.findByText('5000ms-formatted')).toBeInTheDocument();
+            expect(
+                await screen.findByText('5000ms-formatted'),
+            ).toBeInTheDocument();
         });
 
         it('does not render "Last Job" section when there is no last job', async () => {
@@ -256,7 +321,9 @@ describe('FileInformation (index)', () => {
             mockFileState.path = '';
             await renderFileInformation({ handleRecentFileUpload: jest.fn() });
 
-            expect(screen.queryByText('/mock/test.gcode')).not.toBeInTheDocument();
+            expect(
+                screen.queryByText('/mock/test.gcode'),
+            ).not.toBeInTheDocument();
         });
 
         it('shows Size view by default (toggleInfo is initially false)', async () => {
@@ -287,15 +354,22 @@ describe('FileInformation (index)', () => {
 
             fireEvent.click(screen.getByTestId('show-gcode-editor'));
 
-            expect(mockPubsubPublish).toHaveBeenCalledWith('gcode-editor:toggle', true);
+            expect(mockPubsubPublish).toHaveBeenCalledWith(
+                'gcode-editor:toggle',
+                true,
+            );
         });
     });
 
     describe('pubsub subscriptions', () => {
         it('subscribes to all 5 expected topics on mount and unsubscribes all on unmount', async () => {
-            const { unmount } = await renderFileInformation({ handleRecentFileUpload: jest.fn() });
+            const { unmount } = await renderFileInformation({
+                handleRecentFileUpload: jest.fn(),
+            });
 
-            const subscribedTopics = mockPubsubSubscribe.mock.calls.map((call) => call[0]);
+            const subscribedTopics = mockPubsubSubscribe.mock.calls.map(
+                (call) => call[0],
+            );
             expect(subscribedTopics).toEqual(
                 expect.arrayContaining([
                     'recent-files-updated',

@@ -21,7 +21,7 @@
  *
  */
 
-import { render, screen, waitFor} from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type React from 'react';
 import GcodeStepper from '../index';
@@ -289,7 +289,7 @@ describe('GcodeStepper controls', () => {
         expect(mockSeekTo).toHaveBeenCalled();
     });
 
- it("flips the hide-processed toggle's label and the third seekTo argument", async () => {
+    it("flips the hide-processed toggle's label and the third seekTo argument", async () => {
         const user = userEvent.setup();
         await renderStepper();
 

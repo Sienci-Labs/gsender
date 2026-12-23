@@ -37,7 +37,8 @@ jest.mock('app/constants', () => ({
 let mockSelectorState: any;
 
 jest.mock('app/hooks/useTypedSelector', () => ({
-    useTypedSelector: (selector: (state: any) => any) => selector(mockSelectorState),
+    useTypedSelector: (selector: (state: any) => any) =>
+        selector(mockSelectorState),
 }));
 
 var capturedMapStateToProps: ((state: any) => any) | undefined;
@@ -142,23 +143,35 @@ describe('Coolant', () => {
 
     it('shows Mist as active when mistActive and isConnected are true', () => {
         render(<Coolant mistActive={true} floodActive={false} />);
-        expect(screen.getByLabelText('Mist')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByLabelText('Mist')).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
     });
 
     it('shows Mist as inactive when isConnected is false, even if mistActive is true', () => {
         mockSelectorState.connection.isConnected = false;
         render(<Coolant mistActive={true} floodActive={false} />);
-        expect(screen.getByLabelText('Mist')).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByLabelText('Mist')).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        );
     });
 
     it('shows Flood as active when floodActive and isConnected are true', () => {
         render(<Coolant mistActive={false} floodActive={true} />);
-        expect(screen.getByLabelText('Flood')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByLabelText('Flood')).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
     });
 
     it('Off button never shows as active', () => {
         render(<Coolant mistActive={true} floodActive={true} />);
-        expect(screen.getByLabelText('Off')).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByLabelText('Off')).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        );
     });
 });
 

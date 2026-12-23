@@ -1,4 +1,3 @@
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useSelector } from 'react-redux';
 import About from '../About';
@@ -29,22 +28,20 @@ jest.mock('app-root/package.json', () => ({
 
 // Render the markdown source as plain text so tests can check its content
 jest.mock('react-markdown', () => ({
-    __esModule: true,                      
+    __esModule: true,
     default: ({ children }: { children: string }) => (
-        <div data-testid="release-markdown">{children}</div> 
+        <div data-testid="release-markdown">{children}</div>
     ),
 }));
 
 const mockUseGetReleaseNotes = useGetReleaseNotes as jest.Mock;
 const mockUseSelector = useSelector as jest.Mock;
 
-
 // ── Helpers ──────────────────────────────────────────
 
 const mockFetchReleaseNotes = jest.fn();
 
-const sampleReleases =[
-
+const sampleReleases = [
     {
         version: '1.5.0',
         date: '2026-10-01',
@@ -60,17 +57,17 @@ const sampleReleases =[
 function setReleaseNotes({
     releaseNotes = sampleReleases,
     status = 'success',
-}: { releaseNotes?: any[]; status?: string } = {}) {
+}: {
+    releaseNotes?: any[];
+    status?: string;
+} = {}) {
     mockUseGetReleaseNotes.mockReturnValue({
         releaseNotes,
         status,
         fetchReleaseNotes: mockFetchReleaseNotes,
     });
 }
-function setStore({
-    hasUpdate = false,
-    releaseNotes = [] as string[],
-} = {}) {
+function setStore({ hasUpdate = false, releaseNotes = [] as string[] } = {}) {
     const mockState = { gSenderInfo: { hasUpdate, releaseNotes } };
     mockUseSelector.mockImplementation((selector: (s: any) => any) =>
         selector(mockState),
@@ -90,7 +87,9 @@ describe('About - static info', () => {
     it('renders the gSender name, companu and Version', () => {
         // happy path
         render(<About />);
-        expect(screen.getByRole('heading', { name: 'gSender' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('heading', { name: 'gSender' }),
+        ).toBeInTheDocument();
         expect(screen.getByText('By Sienci Labs')).toBeInTheDocument();
         expect(screen.getByText('Version 9.9.9-test')).toBeInTheDocument();
     });
@@ -98,8 +97,8 @@ describe('About - static info', () => {
     it('renders the gSender logo and Canada flag Images', () => {
         // happy path
         render(<About />);
-        expect(screen.getByAltText('gSender Logo')).toBeInTheDocument(); 
-        expect(screen.getByAltText('Canada Flag')).toBeInTheDocument();    
+        expect(screen.getByAltText('gSender Logo')).toBeInTheDocument();
+        expect(screen.getByAltText('Canada Flag')).toBeInTheDocument();
         expect(screen.getByText('Made in Canada')).toBeInTheDocument();
     });
 
@@ -110,18 +109,17 @@ describe('About - static info', () => {
         expect(
             screen.getByText(`Copyright © ${year} Sienci Labs Inc.`),
         ).toBeInTheDocument();
-
     });
 
     it('links to the GPLv3 license in a new tab ', () => {
-        // happy path 
+        // happy path
         render(<About />);
         const link = screen.getByRole('link', { name: 'GNU GPLv3 License' });
         expect(link).toHaveAttribute(
             'href',
             'https://github.com/Sienci-Labs/gsender/blob/master/LICENSE',
         );
-        expect(link).toHaveAttribute('target','_blank');
+        expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     });
 
@@ -198,7 +196,9 @@ describe('About - release notes', () => {
         setReleaseNotes({ status: 'loading', releaseNotes: [] });
         const { container } = render(<About />);
         expect(container.querySelector('.animate-spin')).toBeInTheDocument();
-        expect(screen.queryByTestId('release-markdown')).not.toBeInTheDocument();
+        expect(
+            screen.queryByTestId('release-markdown'),
+        ).not.toBeInTheDocument();
     });
 
     it('calls fetchReleaseNotes when Retry is clicked after an error', () => {
@@ -280,7 +280,9 @@ describe('About - update available', () => {
         expect(
             screen.queryByRole('heading', { name: 'Release Notes' }),
         ).not.toBeInTheDocument();
-        expect(screen.queryByTestId('release-markdown')).not.toBeInTheDocument();
+        expect(
+            screen.queryByTestId('release-markdown'),
+        ).not.toBeInTheDocument();
     });
 
     it('still shows the team and version when an update is available', () => {

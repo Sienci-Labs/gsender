@@ -48,7 +48,10 @@ describe('recentfiles utils', () => {
 
     describe('recentFileExists', () => {
         it('returns true when a file with the given path exists', () => {
-            const files = [{ filePath: '/a.gcode' }, { filePath: '/b.gcode' }] as any;
+            const files = [
+                { filePath: '/a.gcode' },
+                { filePath: '/b.gcode' },
+            ] as any;
 
             expect(recentFileExists('/a.gcode', files)).toBe(true);
         });
@@ -69,7 +72,10 @@ describe('recentfiles utils', () => {
             const now = 1700000000000;
             jest.spyOn(Date, 'now').mockReturnValue(now);
 
-            const result = createRecentFile({ name: 'test.gcode', dir: 'C:\\Users\\shilp' });
+            const result = createRecentFile({
+                name: 'test.gcode',
+                dir: 'C:\\Users\\shilp',
+            });
 
             expect(result).toEqual({
                 fileName: 'test.gcode',
@@ -134,7 +140,10 @@ describe('recentfiles utils', () => {
 
             expect(result).toEqual(storedFiles);
             expect(result).not.toBe(storedFiles); // .slice() returns a new array
-            expect(mockStoreGet).toHaveBeenCalledWith('workspace.recentFiles', []);
+            expect(mockStoreGet).toHaveBeenCalledWith(
+                'workspace.recentFiles',
+                [],
+            );
         });
 
         it('defaults to an empty array when nothing is stored', () => {
@@ -150,13 +159,18 @@ describe('recentfiles utils', () => {
 
             updateStoredRecentFiles(files);
 
-            expect(mockStoreReplace).toHaveBeenCalledWith('workspace.recentFiles', files);
+            expect(mockStoreReplace).toHaveBeenCalledWith(
+                'workspace.recentFiles',
+                files,
+            );
         });
     });
 
     describe('trimRecentFilesToLimit', () => {
         it('trims the list down to the given limit', () => {
-            const files = Array.from({ length: 12 }, (_, i) => ({ filePath: `/${i}` }));
+            const files = Array.from({ length: 12 }, (_, i) => ({
+                filePath: `/${i}`,
+            }));
 
             const result = trimRecentFilesToLimit(files, 8);
 
@@ -165,7 +179,9 @@ describe('recentfiles utils', () => {
         });
 
         it('uses RECENT_FILE_LIMIT (8) as the default limit', () => {
-            const files = Array.from({ length: 10 }, (_, i) => ({ filePath: `/${i}` }));
+            const files = Array.from({ length: 10 }, (_, i) => ({
+                filePath: `/${i}`,
+            }));
 
             const result = trimRecentFilesToLimit(files);
 
@@ -202,7 +218,11 @@ describe('recentfiles utils', () => {
 
             const result = sortRecentFiles(files);
 
-            expect(result.map((f: any) => f.filePath)).toEqual(['/new', '/mid', '/old']);
+            expect(result.map((f: any) => f.filePath)).toEqual([
+                '/new',
+                '/mid',
+                '/old',
+            ]);
         });
 
         it('defaults to an empty array when called with no argument', () => {
@@ -214,9 +234,12 @@ describe('recentfiles utils', () => {
         it('sends load-recent-file via ipcRenderer with the given path', () => {
             const result = loadRecentFile('/mock/test.gcode');
 
-            expect((window as any).ipcRenderer.send).toHaveBeenCalledWith('load-recent-file', {
-                filePath: '/mock/test.gcode',
-            });
+            expect((window as any).ipcRenderer.send).toHaveBeenCalledWith(
+                'load-recent-file',
+                {
+                    filePath: '/mock/test.gcode',
+                },
+            );
             expect(result).toBe(true);
         });
     });
@@ -242,26 +265,40 @@ describe('recentfiles utils', () => {
             const now = 1700000000000;
             jest.spyOn(Date, 'now').mockReturnValue(now);
 
-            addRecentFile({ filePath: '/a.gcode', fileName: 'a.gcode', timeUploaded: 100 } as any);
+            addRecentFile({
+                filePath: '/a.gcode',
+                fileName: 'a.gcode',
+                timeUploaded: 100,
+            } as any);
 
             expect(mockStoreReplace).toHaveBeenCalled();
             const storedArg = mockStoreReplace.mock.calls[0][1];
             // /a.gcode's date was bumped to `now`, making it most recent -> sorted first
             expect(storedArg[0].filePath).toBe('/a.gcode');
             expect(storedArg[0].timeUploaded).toBe(now);
-            expect(mockPubsubPublish).toHaveBeenCalledWith('recent-files-updated', storedArg);
+            expect(mockPubsubPublish).toHaveBeenCalledWith(
+                'recent-files-updated',
+                storedArg,
+            );
         });
 
         it('adds, sorts, and trims when the file is new', () => {
             const existing = [{ filePath: '/old.gcode', timeUploaded: 100 }];
             mockStoreGet.mockReturnValue(existing);
 
-            addRecentFile({ filePath: '/new.gcode', fileName: 'new.gcode', timeUploaded: 500 } as any);
+            addRecentFile({
+                filePath: '/new.gcode',
+                fileName: 'new.gcode',
+                timeUploaded: 500,
+            } as any);
 
             expect(mockStoreReplace).toHaveBeenCalled();
             const storedArg = mockStoreReplace.mock.calls[0][1];
             expect(storedArg[0].filePath).toBe('/new.gcode'); // newest first
-            expect(mockPubsubPublish).toHaveBeenCalledWith('recent-files-updated', storedArg);
+            expect(mockPubsubPublish).toHaveBeenCalledWith(
+                'recent-files-updated',
+                storedArg,
+            );
         });
 
         it('trims to RECENT_FILE_LIMIT when adding a new file pushes the list over the limit', () => {
@@ -271,7 +308,11 @@ describe('recentfiles utils', () => {
             }));
             mockStoreGet.mockReturnValue(existing);
 
-            addRecentFile({ filePath: '/newest.gcode', fileName: 'newest.gcode', timeUploaded: 999 } as any);
+            addRecentFile({
+                filePath: '/newest.gcode',
+                fileName: 'newest.gcode',
+                timeUploaded: 999,
+            } as any);
 
             const storedArg = mockStoreReplace.mock.calls[0][1];
             expect(storedArg).toHaveLength(8);
@@ -281,26 +322,27 @@ describe('recentfiles utils', () => {
 
     describe('deleteRecentFile', () => {
         it('removes the matching file, updates storage, and publishes the update', () => {
-            const files = [
-                { filePath: '/a.gcode' },
-                { filePath: '/b.gcode' },
-            ];
+            const files = [{ filePath: '/a.gcode' }, { filePath: '/b.gcode' }];
             mockStoreGet.mockReturnValue(files);
 
             deleteRecentFile('/a.gcode');
 
-            expect(mockStoreReplace).toHaveBeenCalledWith('workspace.recentFiles', [
-                { filePath: '/b.gcode' },
-            ]);
-            expect(mockPubsubPublish).toHaveBeenCalledWith('recent-files-updated', [
-                { filePath: '/b.gcode' },
-            ]);
+            expect(mockStoreReplace).toHaveBeenCalledWith(
+                'workspace.recentFiles',
+                [{ filePath: '/b.gcode' }],
+            );
+            expect(mockPubsubPublish).toHaveBeenCalledWith(
+                'recent-files-updated',
+                [{ filePath: '/b.gcode' }],
+            );
         });
 
         it('logs an error and does not update storage when the file is not found', () => {
             const files = [{ filePath: '/a.gcode' }];
             mockStoreGet.mockReturnValue(files);
-            const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+            const consoleErrorSpy = jest
+                .spyOn(console, 'error')
+                .mockImplementation(() => {});
 
             deleteRecentFile('/does-not-exist.gcode');
 

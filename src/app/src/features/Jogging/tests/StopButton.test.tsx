@@ -129,11 +129,13 @@ describe('StopButton', () => {
         it('does not throw when clicked without disabled prop', () => {
             const onClick = jest.fn();
             render(<StopButton onClick={onClick} />);
-            expect(() => fireEvent.click(screen.getByRole('button'))).not.toThrow();
+            expect(() =>
+                fireEvent.click(screen.getByRole('button')),
+            ).not.toThrow();
         });
     });
     //-------------------------------------------------------//
-    //--------------------Keyboard events--------------------// 
+    //--------------------Keyboard events--------------------//
     //-------------------------------------------------------//
     describe('keyboard interaction', () => {
         it('calls onClick when Enter key is pressed', () => {
@@ -162,7 +164,10 @@ describe('StopButton', () => {
         it('prevents default on Enter keydown', () => {
             const onClick = jest.fn();
             render(<StopButton onClick={onClick} />);
-            const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                bubbles: true,
+            });
             const preventDefaultSpy = jest.spyOn(event, 'preventDefault');
             screen.getByRole('button').dispatchEvent(event);
             expect(preventDefaultSpy).toHaveBeenCalled();
@@ -171,7 +176,10 @@ describe('StopButton', () => {
         it('prevents default on Space keydown', () => {
             const onClick = jest.fn();
             render(<StopButton onClick={onClick} />);
-            const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true });
+            const event = new KeyboardEvent('keydown', {
+                key: ' ',
+                bubbles: true,
+            });
             const preventDefaultSpy = jest.spyOn(event, 'preventDefault');
             screen.getByRole('button').dispatchEvent(event);
             expect(preventDefaultSpy).toHaveBeenCalled();
@@ -183,7 +191,10 @@ describe('StopButton', () => {
     describe('SVG attributes', () => {
         it('has correct viewBox', () => {
             render(<StopButton onClick={jest.fn()} />);
-            expect(document.querySelector('svg')).toHaveAttribute('viewBox', '0 0 79 79');
+            expect(document.querySelector('svg')).toHaveAttribute(
+                'viewBox',
+                '0 0 79 79',
+            );
         });
 
         it('has correct xmlns', () => {
@@ -202,5 +213,4 @@ describe('StopButton', () => {
             expect(svg).toHaveClass('-translate-y-1/2');
         });
     });
-
 });

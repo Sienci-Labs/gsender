@@ -11,7 +11,9 @@ jest.mock('app/features/Jogging/utils/Jogging.ts', () => ({
     zMinusJog: jest.fn(),
 }));
 
-jest.mock('app/features/Jogging/assets/zLabels.svg', () => 'zLabels.svg', { virtual: true });
+jest.mock('app/features/Jogging/assets/zLabels.svg', () => 'zLabels.svg', {
+    virtual: true,
+});
 
 jest.mock('use-long-press', () => ({
     useLongPress: jest.fn((callback, options) => () => ({
@@ -72,7 +74,6 @@ const renderZJog = (props = {}) =>
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('ZJog', () => {
-
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -111,12 +112,17 @@ describe('ZJog', () => {
 
         it('renders image with correct src', () => {
             renderZJog();
-            expect(screen.getByAltText('Z Labels tab')).toHaveAttribute('src', 'zLabels.svg');
+            expect(screen.getByAltText('Z Labels tab')).toHaveAttribute(
+                'src',
+                'zLabels.svg',
+            );
         });
 
         it('renders image with pointer-events-none class', () => {
             renderZJog();
-            expect(screen.getByAltText('Z Labels tab')).toHaveClass('pointer-events-none');
+            expect(screen.getByAltText('Z Labels tab')).toHaveClass(
+                'pointer-events-none',
+            );
         });
     });
 
@@ -162,35 +168,61 @@ describe('ZJog', () => {
 
     describe('keyboard interaction', () => {
         it('calls zPlusJog when Enter is pressed on Z+ button', () => {
-            const { zPlusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zPlusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog();
             fireEvent.keyDown(screen.getByTestId('Z-plus'), { key: 'Enter' });
-            expect(zPlusJog).toHaveBeenCalledWith(defaultProps.distance, defaultProps.feedrate, false);
+            expect(zPlusJog).toHaveBeenCalledWith(
+                defaultProps.distance,
+                defaultProps.feedrate,
+                false,
+            );
         });
 
         it('calls zPlusJog when Space is pressed on Z+ button', () => {
-            const { zPlusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zPlusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog();
             fireEvent.keyDown(screen.getByTestId('Z-plus'), { key: ' ' });
-            expect(zPlusJog).toHaveBeenCalledWith(defaultProps.distance, defaultProps.feedrate, false);
+            expect(zPlusJog).toHaveBeenCalledWith(
+                defaultProps.distance,
+                defaultProps.feedrate,
+                false,
+            );
         });
 
         it('calls zMinusJog when Enter is pressed on Z- button', () => {
-            const { zMinusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zMinusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog();
             fireEvent.keyDown(screen.getByTestId('Z-minus'), { key: 'Enter' });
-            expect(zMinusJog).toHaveBeenCalledWith(defaultProps.distance, defaultProps.feedrate, false);
+            expect(zMinusJog).toHaveBeenCalledWith(
+                defaultProps.distance,
+                defaultProps.feedrate,
+                false,
+            );
         });
 
         it('calls zMinusJog when Space is pressed on Z- button', () => {
-            const { zMinusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zMinusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog();
             fireEvent.keyDown(screen.getByTestId('Z-minus'), { key: ' ' });
-            expect(zMinusJog).toHaveBeenCalledWith(defaultProps.distance, defaultProps.feedrate, false);
+            expect(zMinusJog).toHaveBeenCalledWith(
+                defaultProps.distance,
+                defaultProps.feedrate,
+                false,
+            );
         });
 
         it('does NOT call zPlusJog for other keys on Z+ button', () => {
-            const { zPlusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zPlusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog();
             fireEvent.keyDown(screen.getByTestId('Z-plus'), { key: 'Tab' });
             fireEvent.keyDown(screen.getByTestId('Z-plus'), { key: 'Escape' });
@@ -198,7 +230,9 @@ describe('ZJog', () => {
         });
 
         it('does NOT call zMinusJog for other keys on Z- button', () => {
-            const { zMinusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zMinusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog();
             fireEvent.keyDown(screen.getByTestId('Z-minus'), { key: 'Tab' });
             fireEvent.keyDown(screen.getByTestId('Z-minus'), { key: 'Escape' });
@@ -207,7 +241,10 @@ describe('ZJog', () => {
 
         it('prevents default on Enter key for Z+ button', () => {
             renderZJog();
-            const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                bubbles: true,
+            });
             const preventDefaultSpy = jest.spyOn(event, 'preventDefault');
             screen.getByTestId('Z-plus').dispatchEvent(event);
             expect(preventDefaultSpy).toHaveBeenCalled();
@@ -215,7 +252,10 @@ describe('ZJog', () => {
 
         it('prevents default on Space key for Z- button', () => {
             renderZJog();
-            const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true });
+            const event = new KeyboardEvent('keydown', {
+                key: ' ',
+                bubbles: true,
+            });
             const preventDefaultSpy = jest.spyOn(event, 'preventDefault');
             screen.getByTestId('Z-minus').dispatchEvent(event);
             expect(preventDefaultSpy).toHaveBeenCalled();
@@ -226,14 +266,18 @@ describe('ZJog', () => {
 
     describe('long press behaviour', () => {
         it('calls zPlusJog on short press (onCancel) of Z+ button', () => {
-            const { zPlusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zPlusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog();
             fireEvent.mouseUp(screen.getByTestId('Z-plus'));
             expect(zPlusJog).toHaveBeenCalled();
         });
 
         it('calls zMinusJog on short press (onCancel) of Z- button', () => {
-            const { zMinusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zMinusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog();
             fireEvent.mouseUp(screen.getByTestId('Z-minus'));
             expect(zMinusJog).toHaveBeenCalled();
@@ -262,14 +306,18 @@ describe('ZJog', () => {
 
     describe('props', () => {
         it('passes correct distance to zPlusJog on keydown', () => {
-            const { zPlusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zPlusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog({ distance: 10, feedrate: 500 });
             fireEvent.keyDown(screen.getByTestId('Z-plus'), { key: 'Enter' });
             expect(zPlusJog).toHaveBeenCalledWith(10, 500, false);
         });
 
         it('passes correct distance to zMinusJog on keydown', () => {
-            const { zMinusJog } = require('app/features/Jogging/utils/Jogging.ts');
+            const {
+                zMinusJog,
+            } = require('app/features/Jogging/utils/Jogging.ts');
             renderZJog({ distance: 2, feedrate: 750 });
             fireEvent.keyDown(screen.getByTestId('Z-minus'), { key: 'Enter' });
             expect(zMinusJog).toHaveBeenCalledWith(2, 750, false);

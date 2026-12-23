@@ -5,7 +5,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 
 jest.mock('app/components/shadcn/Dialog', () => ({
     Dialog: ({ children }: any) => <div>{children}</div>,
-    DialogContent: ({ children, className }: any) => <div className={className}>{children}</div>,
+    DialogContent: ({ children, className }: any) => (
+        <div className={className}>{children}</div>
+    ),
     DialogHeader: ({ children }: any) => <div>{children}</div>,
     DialogTitle: ({ children }: any) => <h2>{children}</h2>,
 }));
@@ -39,7 +41,11 @@ jest.mock('../ProbeCircuitStatus', () => ({ connected, probeActive }: any) => (
 ));
 
 jest.mock('../ProbeImage', () => ({ probeCommand, touchplateType }: any) => (
-    <div data-testid="probe-image" data-command={probeCommand?.id} data-touchplate-type={touchplateType} />
+    <div
+        data-testid="probe-image"
+        data-command={probeCommand?.id}
+        data-touchplate-type={touchplateType}
+    />
 ));
 
 jest.mock('app/constants', () => ({
@@ -47,10 +53,16 @@ jest.mock('app/constants', () => ({
 }));
 
 const mockUseKeybinding = jest.fn();
-jest.mock('app/lib/useKeybinding', () => (events: unknown) => mockUseKeybinding(events));
+jest.mock(
+    'app/lib/useKeybinding',
+    () => (events: unknown) => mockUseKeybinding(events),
+);
 
 const mockUseShuttleEvents = jest.fn();
-jest.mock('app/hooks/useShuttleEvents', () => (events: unknown) => mockUseShuttleEvents(events));
+jest.mock(
+    'app/hooks/useShuttleEvents',
+    () => (events: unknown) => mockUseShuttleEvents(events),
+);
 
 jest.mock('app/lib/constants', () => ({
     TOUCHPLATE_TYPE_3D: '3D Touchplate',
@@ -65,7 +77,12 @@ const makeState = (overrides = {}) => ({
     canClick: true,
     show: true,
     availableProbeCommands: [
-        { id: 'Z Touch', safe: false, tool: false, axes: { x: false, y: false, z: true } },
+        {
+            id: 'Z Touch',
+            safe: false,
+            tool: false,
+            axes: { x: false, y: false, z: true },
+        },
     ],
     selectedProbeCommand: 0,
     touchplate: { touchplateType: 'Standard Touchplate' },
@@ -99,20 +116,26 @@ describe('RunProbe', () => {
 
         it('applies the hidden class when show is false', () => {
             const state = makeState({ show: false });
-            const { container } = render(<RunProbe state={state} actions={makeActions()} />);
+            const { container } = render(
+                <RunProbe state={state} actions={makeActions()} />,
+            );
 
             expect(container.querySelector('.hidden')).not.toBeNull();
         });
 
         it('does not apply the hidden class when show is true', () => {
             const state = makeState({ show: true });
-            const { container } = render(<RunProbe state={state} actions={makeActions()} />);
+            const { container } = render(
+                <RunProbe state={state} actions={makeActions()} />,
+            );
 
             expect(container.querySelector('.hidden')).toBeNull();
         });
 
         it('shows the 3D-specific circuit-check instruction for a 3D touchplate', () => {
-            const state = makeState({ touchplate: { touchplateType: '3D Touchplate' } });
+            const state = makeState({
+                touchplate: { touchplateType: '3D Touchplate' },
+            });
             render(<RunProbe state={state} actions={makeActions()} />);
 
             expect(
@@ -121,31 +144,45 @@ describe('RunProbe', () => {
         });
 
         it('shows the standard touch-plate instruction for a non-3D touchplate', () => {
-            const state = makeState({ touchplate: { touchplateType: 'Standard Touchplate' } });
+            const state = makeState({
+                touchplate: { touchplateType: 'Standard Touchplate' },
+            });
             render(<RunProbe state={state} actions={makeActions()} />);
 
-            expect(screen.getByText(/Lift your touch plate/)).toBeInTheDocument();
+            expect(
+                screen.getByText(/Lift your touch plate/),
+            ).toBeInTheDocument();
         });
 
         it('shows the "hold touch plate still" tip only for non-3D probes', () => {
-            const state = makeState({ touchplate: { touchplateType: 'Standard Touchplate' } });
+            const state = makeState({
+                touchplate: { touchplateType: 'Standard Touchplate' },
+            });
             render(<RunProbe state={state} actions={makeActions()} />);
 
-            expect(screen.getByText(/holding the touch plate/)).toBeInTheDocument();
+            expect(
+                screen.getByText(/holding the touch plate/),
+            ).toBeInTheDocument();
         });
 
         it('hides the "hold touch plate still" tip for 3D probes', () => {
-            const state = makeState({ touchplate: { touchplateType: '3D Touchplate' } });
+            const state = makeState({
+                touchplate: { touchplateType: '3D Touchplate' },
+            });
             render(<RunProbe state={state} actions={makeActions()} />);
 
-            expect(screen.queryByText(/holding the touch plate/)).not.toBeInTheDocument();
+            expect(
+                screen.queryByText(/holding the touch plate/),
+            ).not.toBeInTheDocument();
         });
 
         it('disables the Start Probe button when connectionMade is false', () => {
             const state = makeState({ connectionMade: false });
             render(<RunProbe state={state} actions={makeActions()} />);
 
-            expect(screen.getByText('Waiting for probe circuit check...')).toBeDisabled();
+            expect(
+                screen.getByText('Waiting for probe circuit check...'),
+            ).toBeDisabled();
         });
 
         it('enables the button and shows "Start Probe" when connectionMade is true', () => {
@@ -161,7 +198,10 @@ describe('RunProbe', () => {
 
             const probeImage = screen.getByTestId('probe-image');
             expect(probeImage).toHaveAttribute('data-command', 'Z Touch');
-            expect(probeImage).toHaveAttribute('data-touchplate-type', 'Standard Touchplate');
+            expect(probeImage).toHaveAttribute(
+                'data-touchplate-type',
+                'Standard Touchplate',
+            );
         });
 
         it('passes canClick and probe connectivity down to ProbeCircuitStatus', () => {
@@ -185,7 +225,10 @@ describe('RunProbe', () => {
             fireEvent.click(screen.getByText('Start Probe'));
 
             expect(actions.generateProbeCommands).toHaveBeenCalled();
-            expect(actions.runProbeCommands).toHaveBeenCalledWith(['G21', 'G38.2']);
+            expect(actions.runProbeCommands).toHaveBeenCalledWith([
+                'G21',
+                'G38.2',
+            ]);
             expect(toast.info).toHaveBeenCalledWith('Initiated probing cycle', {
                 position: 'bottom-right',
             });
@@ -232,8 +275,12 @@ describe('RunProbe', () => {
 
             expect(mockUseShuttleEvents).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    START_PROBE: expect.objectContaining({ cmd: 'START_PROBE' }),
-                    CONFIRM_PROBE: expect.objectContaining({ cmd: 'CONFIRM_PROBE' }),
+                    START_PROBE: expect.objectContaining({
+                        cmd: 'START_PROBE',
+                    }),
+                    CONFIRM_PROBE: expect.objectContaining({
+                        cmd: 'CONFIRM_PROBE',
+                    }),
                 }),
             );
             expect(mockUseKeybinding).toHaveBeenCalled();
@@ -277,7 +324,10 @@ describe('RunProbe', () => {
         });
 
         it('CONFIRM_PROBE callback manually confirms connectivity if not yet made', () => {
-            const state = makeState({ connectionMadeRef: { current: false }, connectivityTest: false });
+            const state = makeState({
+                connectionMadeRef: { current: false },
+                connectivityTest: false,
+            });
             const actions = makeActions();
             render(<RunProbe state={state} actions={actions} />);
             actions.setProbeConnectivity.mockClear(); // clear the auto-confirm-effect call
@@ -285,9 +335,12 @@ describe('RunProbe', () => {
             const events = mockUseShuttleEvents.mock.calls[0][0];
             events.CONFIRM_PROBE.callback();
 
-            expect(toast.info).toHaveBeenCalledWith('Probe Confirmed Manually', {
-                position: 'bottom-right',
-            });
+            expect(toast.info).toHaveBeenCalledWith(
+                'Probe Confirmed Manually',
+                {
+                    position: 'bottom-right',
+                },
+            );
             expect(actions.setProbeConnectivity).toHaveBeenCalledWith(true);
         });
     });

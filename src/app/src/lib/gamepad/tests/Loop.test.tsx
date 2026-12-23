@@ -10,15 +10,19 @@ describe('Loop', () => {
         rafCallbacks = new Map();
         nextFrameId = 1;
 
-        rafSpy = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-            const id = nextFrameId++;
-            rafCallbacks.set(id, cb);
-            return id;
-        });
+        rafSpy = jest
+            .spyOn(window, 'requestAnimationFrame')
+            .mockImplementation((cb) => {
+                const id = nextFrameId++;
+                rafCallbacks.set(id, cb);
+                return id;
+            });
 
-        cafSpy = jest.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
-            rafCallbacks.delete(id);
-        });
+        cafSpy = jest
+            .spyOn(window, 'cancelAnimationFrame')
+            .mockImplementation((id) => {
+                rafCallbacks.delete(id);
+            });
     });
 
     afterEach(() => {
@@ -80,7 +84,9 @@ describe('Loop', () => {
 
             loop.start();
 
-            expect(window.requestAnimationFrame).toHaveBeenCalledWith(loop.update);
+            expect(window.requestAnimationFrame).toHaveBeenCalledWith(
+                loop.update,
+            );
             expect(loop.frame).not.toBeNull();
         });
 
@@ -104,7 +110,9 @@ describe('Loop', () => {
 
             loop.stop();
 
-            expect(window.cancelAnimationFrame).toHaveBeenCalledWith(scheduledFrame);
+            expect(window.cancelAnimationFrame).toHaveBeenCalledWith(
+                scheduledFrame,
+            );
             expect(loop.frame).toBeNull();
         });
 

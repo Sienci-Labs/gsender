@@ -38,7 +38,9 @@ jest.mock('app/lib/units', () => ({
 }));
 
 const mockStoreValues: Record<string, any> = {};
-const mockStoreGet = jest.fn((key: string, fallback?: any) => mockStoreValues[key] ?? fallback);
+const mockStoreGet = jest.fn(
+    (key: string, fallback?: any) => mockStoreValues[key] ?? fallback,
+);
 const mockStoreSet = jest.fn((key: string, value: any) => {
     mockStoreValues[key] = value;
 });
@@ -60,7 +62,9 @@ jest.mock('app/constants', () => ({
 }));
 
 const mockConfigValues: Record<string, any> = {};
-const mockConfigGet = jest.fn((key: string, fallback?: any) => mockConfigValues[key] ?? fallback);
+const mockConfigGet = jest.fn(
+    (key: string, fallback?: any) => mockConfigValues[key] ?? fallback,
+);
 const mockConfigSet = jest.fn((key: string, value: any) => {
     mockConfigValues[key] = value;
 });
@@ -102,13 +106,21 @@ describe('ProbeWidget', () => {
         jest.clearAllMocks();
         jest.useRealTimers();
         Object.keys(mockStoreValues).forEach((k) => delete mockStoreValues[k]);
-        Object.keys(mockConfigValues).forEach((k) => delete mockConfigValues[k]);
-        mockStoreValues['workspace.probeProfile.touchplateType'] = 'Zero Touchplate';
+        Object.keys(mockConfigValues).forEach(
+            (k) => delete mockConfigValues[k],
+        );
+        mockStoreValues['workspace.probeProfile.touchplateType'] =
+            'Zero Touchplate';
         mockStoreValues['workspace.units'] = 'mm';
         mockStoreValues['workspace.tools'] = [];
         mockStoreValues['workspace.probeProfile'] = {
             touchplateType: 'Zero Touchplate',
-            zThickness: { autoZero: 0, standardBlock: 10, zProbe: 5, probe3D: 2 },
+            zThickness: {
+                autoZero: 0,
+                standardBlock: 10,
+                zProbe: 5,
+                probe3D: 2,
+            },
             xyThickness: 10,
         };
         mockSelectorState = defaultSelectorState();
@@ -118,21 +130,24 @@ describe('ProbeWidget', () => {
 
     describe('initial probe type / tool diameter calculation', () => {
         it('sets probeType to "auto" when touchplateType is AutoZero', () => {
-            mockStoreValues['workspace.probeProfile.touchplateType'] = 'AutoZero Touchplate';
+            mockStoreValues['workspace.probeProfile.touchplateType'] =
+                'AutoZero Touchplate';
             render(<ProbeWrapper />);
 
             expect(capturedState.probeType).toBe('auto');
         });
 
         it('sets probeType to "diameter" for any non-AutoZero touchplate', () => {
-            mockStoreValues['workspace.probeProfile.touchplateType'] = 'Zero Touchplate';
+            mockStoreValues['workspace.probeProfile.touchplateType'] =
+                'Zero Touchplate';
             render(<ProbeWrapper />);
 
             expect(capturedState.probeType).toBe('diameter');
         });
 
         it('defaults toolDiameter to 0 when probeType is auto', () => {
-            mockStoreValues['workspace.probeProfile.touchplateType'] = 'AutoZero Touchplate';
+            mockStoreValues['workspace.probeProfile.touchplateType'] =
+                'AutoZero Touchplate';
             render(<ProbeWrapper />);
 
             expect(capturedState.toolDiameter).toBe(0);
@@ -186,7 +201,10 @@ describe('ProbeWidget', () => {
 
             // useTLO isn't exposed directly on state, but config.set should reflect it
             // on the next effect flush via config.set("useTLO", ...)
-            expect(mockConfigSet).toHaveBeenCalledWith('useTLO', expect.any(Boolean));
+            expect(mockConfigSet).toHaveBeenCalledWith(
+                'useTLO',
+                expect.any(Boolean),
+            );
         });
     });
 
@@ -352,7 +370,12 @@ describe('ProbeWidget', () => {
         it('returns only a Z Touch command for a Zero touchplate', () => {
             mockStoreValues['workspace.probeProfile'] = {
                 touchplateType: 'Zero Touchplate',
-                zThickness: { autoZero: 0, standardBlock: 10, zProbe: 5, probe3D: 2 },
+                zThickness: {
+                    autoZero: 0,
+                    standardBlock: 10,
+                    zProbe: 5,
+                    probe3D: 2,
+                },
                 xyThickness: 10,
             };
             render(<ProbeWrapper />);
@@ -366,15 +389,28 @@ describe('ProbeWidget', () => {
         it('returns Z/XYZ/XY/X/Y commands for a non-Zero touchplate', () => {
             mockStoreValues['workspace.probeProfile'] = {
                 touchplateType: '3D Touchplate',
-                zThickness: { autoZero: 0, standardBlock: 10, zProbe: 5, probe3D: 2 },
+                zThickness: {
+                    autoZero: 0,
+                    standardBlock: 10,
+                    zProbe: 5,
+                    probe3D: 2,
+                },
                 xyThickness: 10,
             };
             render(<ProbeWrapper />);
 
-            const commandIds = capturedState.availableProbeCommands.map((c: any) => c.id);
+            const commandIds = capturedState.availableProbeCommands.map(
+                (c: any) => c.id,
+            );
 
             expect(commandIds).toEqual(
-                expect.arrayContaining(['Z Touch', 'XYZ Touch', 'XY Touch', 'X Touch', 'Y Touch']),
+                expect.arrayContaining([
+                    'Z Touch',
+                    'XYZ Touch',
+                    'XY Touch',
+                    'X Touch',
+                    'Y Touch',
+                ]),
             );
         });
     });
@@ -420,16 +456,24 @@ describe('ProbeWidget', () => {
         it('registers and cleans up a "change" listener on the store', () => {
             const { unmount } = render(<ProbeWrapper />);
 
-            expect(mockStoreOn).toHaveBeenCalledWith('change', expect.any(Function));
+            expect(mockStoreOn).toHaveBeenCalledWith(
+                'change',
+                expect.any(Function),
+            );
 
             unmount();
 
-            expect(mockStoreRemoveListener).toHaveBeenCalledWith('change', expect.any(Function));
+            expect(mockStoreRemoveListener).toHaveBeenCalledWith(
+                'change',
+                expect.any(Function),
+            );
         });
 
         it('onStoreChange does nothing when called with no data', () => {
             render(<ProbeWrapper />);
-            const onStoreChange = mockStoreOn.mock.calls.find(([evt]) => evt === 'change')[1];
+            const onStoreChange = mockStoreOn.mock.calls.find(
+                ([evt]) => evt === 'change',
+            )[1];
 
             expect(() => {
                 act(() => {
@@ -440,22 +484,29 @@ describe('ProbeWidget', () => {
 
         it('onStoreChange refreshes units/tools/touchplate from the store', () => {
             render(<ProbeWrapper />);
-            const onStoreChange = mockStoreOn.mock.calls.find(([evt]) => evt === 'change')[1];
+            const onStoreChange = mockStoreOn.mock.calls.find(
+                ([evt]) => evt === 'change',
+            )[1];
 
             mockStoreValues['workspace.units'] = 'in';
             act(() => {
-                onStoreChange({ workspace: { probeProfile: null, units: 'in' } });
+                onStoreChange({
+                    workspace: { probeProfile: null, units: 'in' },
+                });
             });
 
             expect(capturedState.units).toBe('in');
         });
 
         it('forces probeType to diameter when switching away from AutoZero with a 0 tool diameter', () => {
-            mockStoreValues['workspace.probeProfile.touchplateType'] = 'AutoZero Touchplate';
+            mockStoreValues['workspace.probeProfile.touchplateType'] =
+                'AutoZero Touchplate';
             render(<ProbeWrapper />);
             expect(capturedState.probeType).toBe('auto');
 
-            const onStoreChange = mockStoreOn.mock.calls.find(([evt]) => evt === 'change')[1];
+            const onStoreChange = mockStoreOn.mock.calls.find(
+                ([evt]) => evt === 'change',
+            )[1];
             act(() => {
                 onStoreChange({
                     workspace: {

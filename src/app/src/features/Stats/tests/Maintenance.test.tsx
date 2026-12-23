@@ -31,7 +31,9 @@ jest.mock('app/features/Stats/components/MaintenancePreview.tsx', () => ({
     MaintenancePreview: (props: { limit?: number }) => (
         <div
             data-testid="maintenance-preview"
-            data-limit={props.limit === undefined ? 'none' : String(props.limit)}
+            data-limit={
+                props.limit === undefined ? 'none' : String(props.limit)
+            }
         />
     ),
 }));
