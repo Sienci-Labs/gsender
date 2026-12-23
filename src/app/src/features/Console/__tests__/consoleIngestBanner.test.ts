@@ -19,11 +19,7 @@ jest.mock('app/store', () => ({
 }));
 
 import { markPortAnnounced, startConsoleIngest } from '../consoleIngest';
-import {
-    clearConsole,
-    flushConsoleWrites,
-    getMessages,
-} from '../consoleStore';
+import { clearConsole, flushConsoleWrites, getMessages } from '../consoleStore';
 
 describe('connection banner', () => {
     let stop: () => void;

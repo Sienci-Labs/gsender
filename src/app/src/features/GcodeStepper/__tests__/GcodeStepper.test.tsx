@@ -21,7 +21,7 @@
  *
  */
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type React from 'react';
 import GcodeStepper from '../index';
@@ -296,10 +296,12 @@ describe('GcodeStepper controls', () => {
         expect(
             screen.getByRole('switch', { name: 'Hide prior lines' }),
         ).toBeInTheDocument();
-        expect(mockSeekTo).toHaveBeenLastCalledWith(
-            expect.anything(),
-            expect.anything(),
-            'grey',
+        await waitFor(() =>
+            expect(mockSeekTo).toHaveBeenLastCalledWith(
+                expect.anything(),
+                expect.anything(),
+                'grey',
+            ),
         );
 
         await user.click(screen.getByRole('switch'));
@@ -307,10 +309,12 @@ describe('GcodeStepper controls', () => {
         expect(
             screen.getByRole('switch', { name: 'Show prior lines' }),
         ).toBeInTheDocument();
-        expect(mockSeekTo).toHaveBeenLastCalledWith(
-            expect.anything(),
-            expect.anything(),
-            'hide',
+        await waitFor(() =>
+            expect(mockSeekTo).toHaveBeenLastCalledWith(
+                expect.anything(),
+                expect.anything(),
+                'hide',
+            ),
         );
     });
 

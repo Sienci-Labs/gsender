@@ -115,7 +115,9 @@ describe('JogWheel continuous jog release', () => {
         fireEvent.pointerUp(wedge);
 
         expect(commandsNamed('jog:start')).toHaveLength(0);
-        expect(commandsNamed('gcode')).toHaveLength(1);
+        // A single step is sent as one 'jog:feed' (server-side jog), not raw gcode.
+        expect(commandsNamed('jog:feed')).toHaveLength(1);
+        expect(commandsNamed('jog:feed')[0][1]).toEqual({ X: 1 });
     });
 
     it('ignores a secondary-button press so no jog is left running', () => {
