@@ -42,6 +42,8 @@
     "prebuild-dev": "npm run package-sync && node esbuild.config.js --prebuild-only",
     "prebuild-prod": "npm run package-sync && node esbuild.config.js --prebuild-only --production",
     "build": "npm run build-prod",
+    "build:server": "node scripts/build-standalone-server.js",
+    "test:server": "node scripts/test-standalone-server.js",
     "build-latest": "concurrently --kill-others-on-fail --names \"build-dev-css,build-prod-server,vite:build,vite:build:pendant\" \"npm run build-dev-css\" \"npm run build-prod-server\" \"npm run vite:build\" \"npm run vite:build:pendant\" && npm run copy-css && npm run prepare-default-plugins",
     "build-dev": "concurrently --kill-others-on-fail --names \"build-dev-css,build-dev-server\" \"npm run build-dev-server\" \"npm run build-dev-css\"",
     "build-dev-server": "node esbuild.config.js --target=all",
