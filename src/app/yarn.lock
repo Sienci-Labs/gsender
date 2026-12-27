@@ -5304,10 +5304,10 @@ update-browserslist-db@^1.2.0:
     escalade "^3.2.0"
     picocolors "^1.1.1"
 
-usb@^2.17.0:
-  version "2.17.0"
-  resolved "https://registry.yarnpkg.com/usb/-/usb-2.17.0.tgz#ab4662aee723f0ed7c2a70ee622ff8d59491f018"
-  integrity sha512-UuFgrlglgDn5ll6d5l7kl3nDb2Yx43qLUGcDq+7UNLZLtbNug0HZBb2Xodhgx2JZB1LqvU+dOGqLEeYUeZqsHg==
+usb@^2.19.2:
+  version "2.19.2"
+  resolved "https://registry.yarnpkg.com/usb/-/usb-2.19.2.tgz#8b3d899867c59f0f0743d6df77c039abfd040efd"
+  integrity sha512-uBrNQO5H1LLlMOpt37lzj77GdIxOLM841CLHdmqteWDNQ9jv86kE/sFmNRcr3kH92wILuu0OSTPx0WUjwig8dQ==
   dependencies:
     "@types/w3c-web-usb" "^1.0.6"
     node-addon-api "^8.0.0"
