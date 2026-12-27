@@ -21,6 +21,10 @@
  *
  */
 
+import { ALARM, ERROR } from '../../../shared/machine-constants';
+
+export * from '../../../shared/machine-constants';
+
 // AXIS
 export const AXIS_E = 'e';
 export const AXIS_X = 'x';
@@ -67,7 +71,6 @@ export const IMPERIAL_STEPS = [
 ];
 
 // Metric System
-export const METRIC_UNITS = 'mm';
 export const METRIC_STEPS = [
     0.001,
     0.002,
@@ -240,7 +243,7 @@ export const START_POSITION_CENTER = 'START_POSITION_CENTER';
 export const SURFACING_VISUALIZER_CONTAINER_ID =
     'SURFACING_VISUALIZER_CONTAINER_ID';
 export const VISUALIZER_PRIMARY = 'VISUALIZER_PRIMARY';
-export const VISUALIZER_SECONDARY = 'VISUALIZER_SECONDARY';
+
 export const VISUALIZER_TYPES = {
     VISUALIZER_PRIMARY: 'VISUALIZER_PRIMARY',
     VISUALIZER_SECONDARY: 'VISUALIZER_SECONDARY',
@@ -254,38 +257,6 @@ export const SURFACING_DWELL_DURATION = 4;
 
 // Fraction of the cutting feedrate used for the straight Z plunge into uncut material
 export const SURFACING_PLUNGE_FEED_RATIO = 0.25;
-
-// Event Triggers
-export const PROGRAM_START = 'gcode:start';
-export const PROGRAM_END = 'gcode:stop';
-export const PROGRAM_PAUSE = 'gcode:pause';
-export const PROGRAM_RESUME = 'gcode:resume';
-
-export const CONTROLLER_READY = 'controller:ready';
-
-export const FILE_UNLOAD = 'file:unload';
-
-export const FEED_HOLD = 'feedhold';
-export const CYCLE_START = 'cyclestart';
-
-export const HOMING = 'homing';
-export const SLEEP = 'sleep';
-
-export const MACRO_RUN = 'macro:run';
-export const MACRO_LOAD = 'macro:load';
-
-export const PROGRAM_EVENTS = [
-    PROGRAM_START,
-    PROGRAM_END,
-    PROGRAM_PAUSE,
-    PROGRAM_RESUME,
-];
-
-export const USER_DATA_COLLECTION = {
-    INITIAL: 'INITIAL',
-    ACCEPTED: 'ACCEPTED',
-    REJECTED: 'REJECTED',
-};
 
 export const OVERRIDE_VALUE_RANGES = {
     MIN: 20,
@@ -311,12 +282,6 @@ export const WORKSPACE_MODE = {
     ROTARY: 'ROTARY',
 };
 
-export const FILE_TYPE = {
-    DEFAULT: 'DEFAULT',
-    ROTARY: 'ROTARY',
-    FOUR_AXIS: 'FOUR_AXIS',
-};
-
 export const STOCK_TURNING_METHOD = {
     HALF_AND_HALF_SPIRALS: 'HALF_AND_HALF_SPIRALS',
     FULL_SPIRALS: 'FULL_SPIRALS',
@@ -326,9 +291,6 @@ export const ROTARY_TOGGLE_MACRO = `
     G04 P0.5
     G0 G90 Y[posy]
 `;
-
-export const ALARM = 'ALARM';
-export const ERROR = 'ERROR';
 
 export const ALARM_ERROR_TYPES = [ALARM, ERROR];
 

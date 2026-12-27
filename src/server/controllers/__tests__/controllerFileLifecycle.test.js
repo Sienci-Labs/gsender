@@ -2,7 +2,7 @@ import {
 	FIRMWARES,
 	useControllerFixture,
 } from "../test-support/controllerFixture";
-import { FILE_TYPE } from "../../../app/src/constants";
+import { FILE_TYPE } from "../../../shared/machine-constants";
 
 const JOB =
 	"G21\nG90\nG1 X10 Y20 Z-2 F300\nM3 S12000\nG2 X20 Y20 I5 J0\nG1 X30";

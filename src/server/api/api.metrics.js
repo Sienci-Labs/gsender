@@ -25,7 +25,7 @@ import axios from "axios";
 import isOnline from "is-online";
 import os from "os";
 import * as uuid from "uuid";
-import { USER_DATA_COLLECTION } from "../../app/src/constants";
+import { USER_DATA_COLLECTION } from "../../shared/machine-constants";
 import pkg from "../../package.json";
 import { ERR_BAD_REQUEST, ERR_INTERNAL_SERVER_ERROR } from "../constants";
 import logger from "../lib/logger";

@@ -26,7 +26,7 @@ import noop from "lodash/noop";
 import partition from "lodash/partition";
 import { SerialPort } from "serialport";
 import socketIO from "socket.io";
-import { VISUALIZER_SECONDARY } from "../../../app/src/constants";
+import { VISUALIZER_SECONDARY } from "../../../shared/machine-constants";
 import { authorizeIPAddress } from "../../access-control";
 import { GrblController, GrblHalController } from "../../controllers";
 import { GRBL } from "../../controllers/Grbl/constants";
