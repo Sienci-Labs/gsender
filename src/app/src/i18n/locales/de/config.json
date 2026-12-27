@@ -187,6 +187,10 @@
     "gamepad": {
       "label": "Gamepad",
       "description": "Verfahren, Nullpunkte setzen, Jobs starten und mehr – ganz einfach mit den meisten gängigen Gamepads. Erstellen Sie ein eigenes Profil oder verwenden Sie ein vorgefertigtes."
+    },
+    "showStock": {
+      "label": "Rohteilgröße anzeigen",
+      "description": "Zeigt den Umriss des Rohteils in der Vorschau an, wenn die Datei seine Maße enthält (Dateien aus gCAM)."
     }
   },
   "customizeUi": {

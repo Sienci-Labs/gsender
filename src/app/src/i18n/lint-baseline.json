@@ -295,27 +295,16 @@
   "src/pendant/src/components/carve/run/RapidPresets.tsx": {
     "hardcoded: Rapid": 1
   },
-  "src/pendant/src/components/carve/run/RunProgress.tsx": {
-    "hardcoded: Lines sent": 1,
-    "hardcoded: Remaining": 1
-  },
   "src/pendant/src/components/carve/setup/FileTab.tsx": {
     "hardcoded: Bounding box": 1,
     "hardcoded: Hold to close file": 1,
     "hardcoded: Hold to load": 1,
     "hardcoded: No file loaded": 1,
     "hardcoded: No recent files.": 1,
-    "hardcoded: Open": 1,
     "hardcoded: Open a G-code file to get started": 1,
     "hardcoded: Open file": 1,
     "hardcoded: Recent files": 1,
-    "hardcoded: Run": 1,
     "hardcoded: Set": 1
-  },
-  "src/pendant/src/components/carve/setup/PrepTab.tsx": {
-    "hardcoded: (S)": 1,
-    "hardcoded: Coolant": 1,
-    "hardcoded: Hold icon to swap to": 1
   },
   "src/pendant/src/components/carve/toolchange/TcLeft.tsx": {
     "hardcoded: Back": 1,
@@ -326,8 +315,7 @@
     "hardcoded: No tool-change guide was loaded on the pendant. Use\n                            Jog to position the machine if you need to.": 1
   },
   "src/pendant/src/components/carve/topbar/CarveTopBar.tsx": {
-    "hardcoded: E-STOP": 1,
-    "hardcoded: Home": 1
+    "hardcoded: E-STOP": 1
   },
   "src/pendant/src/components/carve/viz/PinnedToolsMenu.tsx": {
     "hardcoded: Pinned tools": 1
@@ -363,12 +351,6 @@
   "src/pendant/src/components/GcodeToolPreviewVisualizer.tsx": {
     "hardcoded: No g-code generated yet.": 1,
     "hardcoded: Please generate g-code first.": 1
-  },
-  "src/pendant/src/components/JoggingCard.tsx": {
-    "hardcoded: A+": 1,
-    "hardcoded: A-": 1,
-    "hardcoded: Z+": 1,
-    "hardcoded: Z-": 1
   },
   "src/pendant/src/components/MacrosPanel.tsx": {
     "hardcoded: ? This\n                        cannot be undone.": 1,

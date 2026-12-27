@@ -1,4 +1,5 @@
 import cn from 'classnames';
+import { useAppTranslation } from 'app/i18n';
 import { OctagonX } from 'lucide-react';
 import { useEStop } from '../../../hooks/useEStop';
 import HomeCTA from '../../HomeCTA';
@@ -8,6 +9,7 @@ import StatusBadge from './StatusBadge';
 import TopBarClock from './TopBarClock';
 
 export default function CarveTopBar({ mode }: { mode: CarveMode }) {
+    const { t } = useAppTranslation();
     const { isConnected, eStop: handleEStop } = useEStop();
 
     return (
@@ -30,7 +32,7 @@ export default function CarveTopBar({ mode }: { mode: CarveMode }) {
                             ? 'bg-action-stop text-white ring-1 ring-red-400/40 shadow-[0_2px_8px_rgba(220,38,38,0.35)] active:brightness-90 active:scale-[0.97]'
                             : 'bg-surface-disabled text-content-disabled',
                     )}
-                    aria-label="Emergency stop"
+                    aria-label={t('workspace:jobControl.emergencyStop')}
                 >
                     <OctagonX className="w-5 h-5 shrink-0" strokeWidth={2.25} />
                     E-STOP

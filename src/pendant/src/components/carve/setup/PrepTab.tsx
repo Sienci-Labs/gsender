@@ -6,6 +6,7 @@ import {
 } from 'app/features/Coolant/utils/actions';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
+import { useAppTranslation } from 'app/i18n';
 import type { RootState } from 'app/store/redux';
 import cn from 'classnames';
 import {
@@ -92,6 +93,7 @@ function ModeSwapIcon({ api }: { api: SpindleCardApi }) {
 }
 
 function PowerCard({ api }: { api: SpindleCardApi }) {
+    const { t } = useAppTranslation();
     const [pickerOpen, setPickerOpen] = useState(false);
     const headerRef = useRef<HTMLDivElement>(null);
     const liveSpindle = useTypedSelector(
@@ -162,7 +164,9 @@ function PowerCard({ api }: { api: SpindleCardApi }) {
                                     : 'text-content-primary',
                             )}
                         >
-                            {laser ? 'Laser' : 'Spindle'}
+                            {laser
+                                ? t('common:spindleLaser.laser')
+                                : t('common:spindleLaser.spindle')}
                         </span>
                         <span className="text-[10px] text-content-muted truncate">
                             {api.spindleLabel}
@@ -175,7 +179,7 @@ function PowerCard({ api }: { api: SpindleCardApi }) {
                         disabled={!api.clickable}
                         onClick={() => setPickerOpen((o) => !o)}
                         aria-expanded={pickerOpen}
-                        aria-label="Select spindle"
+                        aria-label={t('workspace:spindle.selector.ariaLabel')}
                         className={cn(
                             'shrink-0 w-8 h-8 flex items-center justify-center rounded-md border bg-surface-elevated text-content-secondary disabled:opacity-40',
                             laser ? 'border-laser/40' : 'border-outline-subtle',
@@ -189,7 +193,7 @@ function PowerCard({ api }: { api: SpindleCardApi }) {
                 {pickerOpen && canPick && (
                     <div className="absolute top-full left-0 right-0 mt-1.5 z-20 flex flex-col gap-1.5 px-2.5 py-2 rounded-md border border-outline-strong bg-surface-elevated shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
                         <span className="font-mono text-[9.5px] text-content-muted">
-                            Spindle
+                            {t('common:spindleLaser.spindle')}
                         </span>
                         <Select
                             options={api.spindleOptions}
@@ -199,7 +203,9 @@ function PowerCard({ api }: { api: SpindleCardApi }) {
                                 api.handleHALSpindleSelect(opt.value);
                                 setPickerOpen(false);
                             }}
-                            placeholder="Default Spindle"
+                            placeholder={t(
+                                'workspace:spindle.selector.defaultSpindle',
+                            )}
                             isDisabled={!api.clickable}
                             styles={api.selectStyles as any}
                             isSearchable={false}

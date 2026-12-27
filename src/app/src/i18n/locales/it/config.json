@@ -187,6 +187,10 @@
     "gamepad": {
       "label": "Gamepad",
       "description": "Eseguire jog, impostare gli zeri, avviare lavori e altro con i gamepad più comuni. Creare un profilo personalizzato o usarne uno predefinito."
+    },
+    "showStock": {
+      "label": "Mostra dimensioni del grezzo",
+      "description": "Mostra il contorno del grezzo nel visualizzatore se il file ne include le dimensioni (file di gCAM)."
     }
   },
   "customizeUi": {

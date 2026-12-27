@@ -186,11 +186,11 @@ export default function StepperSheet({
             <div className="flex shrink-0 items-center gap-2">
                 {/* The line number is on the scrubber and the stage pill */}
                 <span className="flex-1 font-mono text-[11px] font-semibold tracking-[0.06em] uppercase text-content-primary">
-                    Step through
+                    {t('workspace:gcodeStepper.shortTitle')}
                 </span>
                 <button
                     type="button"
-                    aria-label="Close step through"
+                    aria-label={t('workspace:gcodeStepper.close')}
                     onClick={onClose}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-content-muted active:text-content-primary"
                 >
@@ -214,7 +214,9 @@ export default function StepperSheet({
                         className="flex flex-col gap-1 px-2.5 py-1.5 rounded-md bg-surface-raised"
                     >
                         <div className="flex items-baseline justify-between">
-                            <span className={LABEL}>Work position</span>
+                            <span className={LABEL}>
+                                {t('workspace:gcodeStepper.workPositionLabel')}
+                            </span>
                             <span className={LABEL}>
                                 {imperial ? 'in' : 'mm'}
                             </span>
@@ -247,14 +249,18 @@ export default function StepperSheet({
                             </div>
                         ) : (
                             <span className="py-2 font-mono text-[11px] text-content-muted">
-                                Reading positions… {Math.round(progress * 100)}%
+                                {t('workspace:gcodeStepper.readingPositions', {
+                                    percent: Math.round(progress * 100),
+                                })}
                             </span>
                         )}
                     </div>
 
                     {/* Fills the column's remaining height; rows stretch with it */}
                     <div className="flex flex-1 flex-col gap-1.5 px-2.5 py-1.5 rounded-md bg-surface-raised">
-                        <span className={LABEL}>Modals</span>
+                        <span className={LABEL}>
+                            {t('workspace:gcodeStepper.modalsLabel')}
+                        </span>
                         {current ? (
                             <div className="grid flex-1 grid-cols-12 auto-rows-[minmax(2rem,1fr)] gap-1">
                                 {MODAL_LABELS.map(([key, label], i) => (

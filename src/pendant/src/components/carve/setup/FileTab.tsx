@@ -2,6 +2,7 @@ import { GRBL_ACTIVE_STATE_IDLE, WORKFLOW_STATE_IDLE } from 'app/constants';
 import StartFromLine from 'app/features/JobControl/StartFromLine';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
+import { useAppTranslation } from 'app/i18n';
 import type { RootState } from 'app/store/redux';
 import cn from 'classnames';
 import { FileText, X } from 'lucide-react';
@@ -274,6 +275,7 @@ function LoadedFile({
     onOpenEditor: () => void;
     onOpenStepper: () => void;
 }) {
+    const { t } = useAppTranslation();
     const file = useTypedSelector((s: RootState) => s.file);
     const workflowState = useTypedSelector(
         (s: RootState) => s.controller.workflow.state,
@@ -336,19 +338,19 @@ function LoadedFile({
                     className={SMALL_BTN}
                     onClick={onOpenEditor}
                 >
-                    Open
+                    {t('common:actions.open')}
                 </button>
             </InfoRow>
             <InfoRow
-                title="Step through"
-                sub="Inspect positions and modals line by line"
+                title={t('workspace:gcodeStepper.shortTitle')}
+                sub={t('workspace:gcodeStepper.description')}
             >
                 <button
                     type="button"
                     className={SMALL_BTN}
                     onClick={onOpenStepper}
                 >
-                    Open
+                    {t('common:actions.open')}
                 </button>
             </InfoRow>
             <InfoRow

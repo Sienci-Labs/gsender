@@ -13,7 +13,8 @@
     "save": "Сохранить",
     "yes": "Да",
     "copyToClipboard": "Копировать в буфер обмена",
-    "goBack": "Назад"
+    "goBack": "Назад",
+    "open": "Открыть"
   },
   "language": {
     "label": "Язык",

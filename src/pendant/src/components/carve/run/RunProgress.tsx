@@ -1,4 +1,5 @@
 import { WORKFLOW_STATE_PAUSED } from 'app/constants';
+import { TransKey, useAppTranslation } from 'app/i18n';
 import { convertMillisecondsToTimeStamp } from 'app/lib/datetime';
 import cn from 'classnames';
 import { TriangleAlert } from 'lucide-react';
@@ -107,12 +108,14 @@ function ToolStatusRow({
     tools: TimelineTool[];
     received: number;
 }) {
+    const { t } = useAppTranslation();
     const currentIndex = Math.max(
         0,
         tools.findIndex((t) => received <= t.endLine),
     );
     const current = tools[currentIndex];
     const next = tools[currentIndex + 1];
+    const lines = next ? Math.max(0, next.startLine - received) : 0;
 
     return (
         <div className="flex items-center justify-between gap-2 font-mono text-sm tabular-nums">
@@ -133,25 +136,28 @@ function ToolStatusRow({
             </span>
             <span className="shrink-0 flex items-center gap-1.5 text-content-muted">
                 {next ? (
-                    <>
-                        Next:
-                        <span
-                            aria-hidden
-                            className="w-3 h-3 rounded-sm"
-                            style={{ backgroundColor: next.color }}
-                        />
-                        <span className="font-semibold text-content-primary">
-                            {next.label}
-                        </span>
-                        in{' '}
-                        {Math.max(
-                            0,
-                            next.startLine - received,
-                        ).toLocaleString()}{' '}
-                        lines
-                    </>
+                    <TransKey
+                        i18nKey="workspace:jobControl.progress.nextTool"
+                        count={lines}
+                        values={{
+                            tool: next.label,
+                            lines: lines.toLocaleString(),
+                        }}
+                        components={{
+                            swatch: (
+                                <span
+                                    aria-hidden
+                                    className="w-3 h-3 rounded-sm"
+                                    style={{ backgroundColor: next.color }}
+                                />
+                            ),
+                            tool: (
+                                <span className="font-semibold text-content-primary" />
+                            ),
+                        }}
+                    />
                 ) : (
-                    'Last tool'
+                    t('workspace:jobControl.progress.lastTool')
                 )}
             </span>
         </div>
@@ -161,6 +167,7 @@ function ToolStatusRow({
 /** Shown while start from line runs its setup moves, before any file lines
  * are sent; the sender's numbers are stale until then. */
 function StartingFromLineCard({ line }: { line: number }) {
+    const { t } = useAppTranslation();
     return (
         <div className="shrink-0 px-2.5 pt-2.5">
             <div className="flex flex-col gap-2.5 p-3 rounded-lg border border-state-hold/60 bg-state-hold/10">
@@ -172,13 +179,16 @@ function StartingFromLineCard({ line }: { line: number }) {
                     <span className="flex flex-col min-w-0">
                         <span className="text-xl font-bold text-content-primary tabular-nums">
                             {line > 0
-                                ? `Starting from line ${line.toLocaleString()}`
-                                : 'Starting from line'}
+                                ? t(
+                                      'workspace:jobControl.startFromLine.startingAt',
+                                      { line: line.toLocaleString() },
+                                  )
+                                : t(
+                                      'workspace:jobControl.startFromLine.starting',
+                                  )}
                         </span>
                         <span className="text-sm text-content-muted">
-                            Raising Z, restoring spindle and modal state, and
-                            moving to the start position. The job begins once
-                            setup finishes.
+                            {t('workspace:jobControl.startFromLine.setup')}
                         </span>
                     </span>
                 </div>
@@ -191,6 +201,7 @@ function StartingFromLineCard({ line }: { line: number }) {
 /** Full-width job progress: time and line stats over the progress bar
  * (panels 07, 11). */
 export default function RunProgress() {
+    const { t } = useAppTranslation();
     const {
         senderStatus,
         workflowState,
@@ -225,7 +236,9 @@ export default function RunProgress() {
                 <div className="flex justify-between items-end gap-4 font-mono tabular-nums">
                     <span className="flex flex-col">
                         <span className={STAT_LABEL}>
-                            {paused ? 'Paused' : 'Elapsed'}
+                            {paused
+                                ? t('workspace:jobControl.progress.paused')
+                                : t('workspace:jobControl.progress.elapsed')}
                         </span>
                         <span
                             className={cn(
@@ -241,14 +254,18 @@ export default function RunProgress() {
                         </span>
                     </span>
                     <span className="flex flex-col items-center">
-                        <span className={STAT_LABEL}>Lines sent</span>
+                        <span className={STAT_LABEL}>
+                            {t('workspace:jobControl.progress.linesSent')}
+                        </span>
                         <span className="text-lg font-semibold leading-6 text-content-primary">
                             {displaySent.toLocaleString()} /{' '}
                             {totalLines.toLocaleString()}
                         </span>
                     </span>
                     <span className="flex flex-col items-end">
-                        <span className={STAT_LABEL}>Remaining</span>
+                        <span className={STAT_LABEL}>
+                            {t('workspace:jobControl.progress.remaining')}
+                        </span>
                         <span
                             className={cn(
                                 'text-4xl font-bold leading-10',

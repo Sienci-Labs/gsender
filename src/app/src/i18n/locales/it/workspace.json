@@ -144,7 +144,8 @@
     "openStepThrough": "Apri esecuzione passo-passo G-code",
     "stepThrough": "G-code passo-passo",
     "reloadFile": "Ricarica file",
-    "reloadFileConfirm": "Il file attuale verrà ricaricato dal disco."
+    "reloadFileConfirm": "Il file attuale verrà ricaricato dal disco.",
+    "stock": "Grezzo"
   },
   "gcodeStepper": {
     "sourceHeading_many": "G-code ({{lines}} righe)",
@@ -196,7 +197,37 @@
     "noTools": "Nessun utensile trovato in questo file.",
     "title": "G-code passo-passo",
     "close": "Chiudi passo-passo",
-    "readingPositions": "Lettura posizioni… {{percent}}%"
+    "readingPositions": "Lettura posizioni… {{percent}}%",
+    "meaning": {
+      "rapid": "Rapido",
+      "linear": "Lineare",
+      "arcCw": "Arco orario",
+      "arcCcw": "Arco antiorario",
+      "planeXY": "XY",
+      "planeXZ": "XZ",
+      "planeYZ": "YZ",
+      "inches": "Pollici",
+      "millimetres": "mm",
+      "absolute": "Assoluto",
+      "incremental": "Incrementale",
+      "inverseTime": "Tempo inverso",
+      "perMinute": "Al min",
+      "clockwise": "Orario",
+      "counterClockwise": "Antiorario",
+      "off": "Spento",
+      "mist": "Nebulizzazione",
+      "flood": "Getto",
+      "workOffset": "P{{slot}}",
+      "noTool": "Nessuno",
+      "inPerMin": "in/min",
+      "mmPerMin": "mm/min",
+      "rpm": "RPM"
+    },
+    "shortTitle": "Passo-passo",
+    "description": "Verifica posizioni e stati modali riga per riga",
+    "workPositionLabel": "Posizione di lavoro",
+    "lineProgress": "Riga {{line}} / {{total}}",
+    "centerOnPosition": "Centra sulla posizione della riga corrente"
   },
   "layout": {
     "logoAlt": "Logo gSender",
@@ -224,7 +255,14 @@
       "remaining": "rimanenti",
       "lines": "{{current}} / {{total}} righe",
       "cutting": "{{time}} di taglio",
-      "spinningDrill": "Punta in rotazione"
+      "spinningDrill": "Punta in rotazione",
+      "lastTool": "Ultimo utensile",
+      "paused": "In pausa",
+      "elapsed": "Trascorso",
+      "linesSent": "Righe inviate",
+      "nextTool_one": "Poi: <swatch/> <tool>{{tool}}</tool> tra {{lines}} riga",
+      "nextTool_many": "Poi: <swatch/> <tool>{{tool}}</tool> tra {{lines}} righe",
+      "nextTool_other": "Poi: <swatch/> <tool>{{tool}}</tool> tra {{lines}} righe"
     },
     "startFromLine": {
       "button": "Avvia da",
@@ -236,7 +274,10 @@
       "safeHeight": "Con altezza di sicurezza:",
       "safeHeightHint": "(quota sopra l'altezza massima del file)",
       "calculates": "Calcola tutti i movimenti della CNC, gli attributi e le automazioni di gSender per riprendere esattamente da dove avevi interrotto.",
-      "start": "Avvia dalla riga"
+      "start": "Avvia dalla riga",
+      "startingAt": "Avvio dalla riga {{line}}",
+      "starting": "Avvio da una riga",
+      "setup": "L’asse Z si solleva, vengono ripristinati lo stato del mandrino e gli stati modali, poi la macchina si sposta alla posizione iniziale. La lavorazione inizia al termine della preparazione."
     },
     "atcValidation": {
       "outOfRange": {
@@ -268,7 +309,8 @@
         "loadTool": "Carica nel mandrino l'utensile che vuoi usare prima di riprovare.",
         "alternative": "In alternativa, puoi aggiornare il post-processor per includere un comando di cambio utensile nel file."
       }
-    }
+    },
+    "emergencyStop": "Arresto di emergenza"
   },
   "jogging": {
     "tab": {
@@ -306,7 +348,8 @@
       "customAriaLabel": "Imposta preimpostazione jog Personalizzato"
     },
     "stopAriaLabel": "Ferma jog",
-    "wheelArrowsAlt": "Frecce della ruota di jog"
+    "wheelArrowsAlt": "Frecce della ruota di jog",
+    "editPreset": "Modifica preimpostazione jog"
   },
   "keyboard": {
     "editArea": {
@@ -717,6 +760,7 @@
     "stitching": "Setting up job queue…",
     "addFiles": "Add Files",
     "clear": "Clear",
-    "load": "Load Queue"
+    "load": "Load Queue",
+    "restoreOrder": "Ripristina ordine di gCAM"
   }
 }

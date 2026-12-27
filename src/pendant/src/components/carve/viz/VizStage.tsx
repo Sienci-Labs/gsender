@@ -1,5 +1,6 @@
 import type { ToolEntry } from 'app/features/ToolsPage/registry';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
+import { useAppTranslation } from 'app/i18n';
 import type { RootState } from 'app/store/redux';
 import cn from 'classnames';
 import { Crosshair, Footprints, X } from 'lucide-react';
@@ -51,6 +52,7 @@ export default function VizStage({
      * stepped line, and the depth gauge/job controls step aside. */
     stepPreview?: StepPreview | null;
 }) {
+    const { t } = useAppTranslation();
     const fileLoaded = useTypedSelector((s: RootState) => s.file.fileLoaded);
     const fileProcessing = useTypedSelector(
         (s: RootState) => s.file.fileProcessing,
@@ -114,8 +116,10 @@ export default function VizStage({
                 <div className="absolute left-1/2 bottom-2.5 z-10 -translate-x-1/2 flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-robin-500/70 bg-surface-sunken/[0.8] backdrop-blur-md font-mono text-[11px] font-semibold text-robin-300 whitespace-nowrap pointer-events-none">
                     <Footprints className="h-4 w-4 shrink-0" aria-hidden />
                     <span className="tabular-nums">
-                        Line {stepPreview.line.toLocaleString()} /{' '}
-                        {stepPreview.totalLines.toLocaleString()}
+                        {t('workspace:gcodeStepper.lineProgress', {
+                            line: stepPreview.line.toLocaleString(),
+                            total: stepPreview.totalLines.toLocaleString(),
+                        })}
                     </span>
                 </div>
             )}
