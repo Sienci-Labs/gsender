@@ -26,6 +26,7 @@ import fs from "fs";
 import path from "path";
 import util from "util";
 import winston from "winston";
+import { logDirectory } from "../platform";
 import settings from "../config/settings";
 
 // https://code.google.com/p/v8/wiki/JavaScriptStackTraceApi
@@ -41,15 +42,9 @@ const VERBOSITY_MAX = 3; // -vvv
 // directory. A relative filename would resolve against the working directory,
 // which for an installed app is the read-only program directory.
 const resolveLogFile = () => {
-	try {
-		const { app } = require("electron");
-		if (app) {
-			const logDirectory = path.join(app.getPath("userData"), "logs");
-			fs.mkdirSync(logDirectory, { recursive: true });
-			return path.join(logDirectory, "server.log");
-		}
-	} catch (err) {
-		// Running outside of Electron
+	if (logDirectory) {
+		fs.mkdirSync(logDirectory, { recursive: true });
+		return path.join(logDirectory, "server.log");
 	}
 
 	return "gsender_server_log.txt";

@@ -125,6 +125,10 @@ class PreferencesStore {
 		this.timer.unref?.();
 	}
 
+	flushPending() {
+		if (this.dirty) this.flush();
+	}
+
 	flush() {
 		if (this.timer) {
 			clearTimeout(this.timer);

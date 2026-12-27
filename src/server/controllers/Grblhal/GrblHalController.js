@@ -2246,6 +2246,8 @@ class GrblHalController {
 	}
 
 	destroy() {
+		clearTimeout(this.timeout);
+		clearTimeout(this.programResumeTimeout);
 		this.deferredCallbacks.forEach((fn) => fn.cancel());
 		this.deferredCallbacks = [];
 

@@ -30,8 +30,15 @@ class FSMonitor {
 
 	files = {};
 
+	generation = 0;
+
 	watch(root) {
+		const generation = ++this.generation;
 		watch.createMonitor(root, (monitor) => {
+			if (generation !== this.generation) {
+				monitor.stop();
+				return;
+			}
 			this.unwatch();
 			this.root = root;
 			this.monitor = monitor;
@@ -50,6 +57,8 @@ class FSMonitor {
 	}
 
 	unwatch() {
+		this.generation++;
+		this.root = "";
 		if (this.monitor) {
 			this.monitor.stop(); // Stop watching
 			this.monitor = null;

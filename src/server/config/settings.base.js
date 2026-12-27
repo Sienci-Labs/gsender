@@ -24,7 +24,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import isElectron from "is-electron";
+import { electronApp } from "../platform";
 import pkg from "../../package.json";
 
 const RC_FILE = pkg.version.includes("EDGE") ? ".edge_rc" : ".sender_rc";
@@ -67,18 +67,7 @@ const getUserDataPath = () => {
 		return process.env.GSENDER_USER_DATA;
 	}
 
-	if (isElectron()) {
-		try {
-			const { app } = require("electron");
-			if (app && app.getPath) {
-				return app.getPath("userData");
-			}
-		} catch (err) {
-			// Fall through to the default userData path below.
-		}
-	}
-
-	return getDefaultUserDataPath();
+	return electronApp?.getPath("userData") || getDefaultUserDataPath();
 };
 
 // Additional plugin directories scanned alongside the primary (user-data)

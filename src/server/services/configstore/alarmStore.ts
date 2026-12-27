@@ -56,11 +56,7 @@ class AlarmStore extends events.EventEmitter {
 
 		this.emit("load", this.config); // emit load event
 
-		if (this.watcher) {
-			// Stop watching for changes
-			this.watcher.close();
-			this.watcher = null;
-		}
+		this.close();
 
 		try {
 			this.watcher = fs.watch(this.file, (eventType, filename) => {
@@ -78,6 +74,11 @@ class AlarmStore extends events.EventEmitter {
 		}
 
 		return this.config;
+	}
+
+	close() {
+		this.watcher?.close();
+		this.watcher = null;
 	}
 
 	reload() {

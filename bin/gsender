@@ -1,9 +1,30 @@
 #!/usr/bin/env node
 
-const launchServer = (process.env.NODE_ENV === 'development')
-    ? require('../output/server-cli')
-    : require('../dist/gsender/server-cli');
+const fs = require('node:fs');
+const path = require('node:path');
 
-launchServer().catch(err => {
+const launchServer = fs.existsSync(path.join(__dirname, '../server-cli.js'))
+    ? require('../server-cli')
+    : process.env.NODE_ENV === 'development'
+        ? require('../output/server-cli')
+        : require('../dist/gsender/server-cli');
+
+launchServer({
+    onReady(close) {
+        const shutdown = async () => {
+            try {
+                await close();
+                process.off('SIGTERM', shutdown);
+                process.off('SIGINT', shutdown);
+            } catch (err) {
+                console.error('Cannot stop gSender:', err);
+                if (err.code !== 'EBUSY') process.exitCode = 1;
+            }
+        };
+        process.on('SIGTERM', shutdown);
+        process.on('SIGINT', shutdown);
+    },
+}).catch(err => {
+    process.exitCode = 1;
     console.error('Error:', err);
 });

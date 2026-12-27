@@ -89,7 +89,9 @@ class Advertiser {
 			const bonjour = this.bonjour;
 			this.bonjour = null;
 			this.service = null;
-			bonjour.unpublishAll(() => bonjour.destroy());
+			return new Promise((resolve) => {
+				bonjour.unpublishAll(() => bonjour.destroy(resolve));
+			});
 		}
 	}
 }

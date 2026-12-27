@@ -13,6 +13,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { logDirectory } from '../platform';
 
 const TRACE_FILENAME = 'serial-trace.log';
 const ENABLE_MARKER = 'serial-trace.enabled';
@@ -22,15 +23,7 @@ const resolveLogDirectory = () => {
     if (process.env.GSENDER_SERIAL_TRACE_DIR) {
         return process.env.GSENDER_SERIAL_TRACE_DIR;
     }
-    try {
-        const { app } = require('electron');
-        if (app) {
-            return path.join(app.getPath('userData'), 'logs');
-        }
-    } catch (err) {
-        // Running outside of Electron
-    }
-    return process.cwd();
+    return logDirectory || process.cwd();
 };
 
 // port -> true while open, so the exit hook can report ports the OS tore down

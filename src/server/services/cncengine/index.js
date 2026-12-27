@@ -29,9 +29,8 @@ const start = (server, controller) => {
 	cncengine.start(server, controller);
 };
 
-const stop = () => {
-	cncengine.stop();
-};
+const stop = () => cncengine.stop();
+const isBusy = () => cncengine.isBusy();
 
 const load = (gcode) => {
 	cncengine.load(gcode);
@@ -52,6 +51,7 @@ const reloadPluginParsers = () => {
 export default {
 	start,
 	stop,
+	isBusy,
 	load,
 	unload,
 	emit,

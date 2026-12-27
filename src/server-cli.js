@@ -25,7 +25,7 @@
 /* eslint no-console: 0 */
 const path = require('path');
 const isElectron = require('is-electron');
-const program = require('commander');
+const { Command } = require('commander');
 const pkg = require('./package.json');
 
 // Defaults to 'production'
@@ -70,111 +70,113 @@ const parseController = (val) => {
     }
 };
 
-const defaultHost = isElectron() ? '127.0.0.1' : '0.0.0.0';
-const defaultPort = isElectron() ? 0 : 8000;
+function parseOptions(argv) {
+    const program = new Command();
+    const defaultHost = isElectron() ? '127.0.0.1' : '0.0.0.0';
+    const defaultPort = isElectron() ? 0 : 8000;
 
-program
-    .version(pkg.version, '--version', 'Output the current program version')
-    .usage('[options]')
-    .option(
-        '-p, --port <port>',
-        `Set listen port (default: ${defaultPort})`,
-        defaultPort,
-    )
-    .option(
-        '-H, --host <host>',
-        `Set listen address or hostname (default: ${defaultHost})`,
-        defaultHost,
-    )
-    .option('-b, --backlog <backlog>', 'Set listen backlog (default: 511)', 511)
-    .option('-c, --config <filename>', 'Set config file (default: ~/.cncrc)')
-    .option(
-        '--error-file, --error-file <filename>',
-        'Set errors file (default: ~/.errorrc)',
-    )
-    .option(
-        '--job-file, --job-file <filename>',
-        'Set job file (default: ~/.jobrc)',
-    )
-    .option(
-        '-v, --verbose',
-        'Increase the verbosity level (-v, -vv, -vvv)',
-        increaseVerbosityLevel,
-        0,
-    )
-    .option(
-        '-m, --mount <route-path>:<target>',
-        'Add a mount point for serving static files',
-        parseMountPoint,
-        [],
-    )
-    .option('-w, --watch-directory <path>', 'Watch a directory for changes')
-    .option(
-        '--access-token-lifetime <lifetime>',
-        'Access token lifetime in seconds or a time span string (default: 30d)',
-    )
-    .option(
-        '--allow-remote-access',
-        'Allow remote access to the server (default: false)',
-        false,
-    )
-    .option(
-        '--remote',
-        'Enable Headless mode, exposing the internal server on your local network',
-        false,
-    )
-    .option(
-        '--controller <type>',
-        "Specify CNC controller: Grbl, grblHAL (default: '')",
-        parseController,
-        '',
-    )
-    .option(
-        '--kiosk',
-        'Enable Kiosk mode, only allowing this application to be run',
-        false,
-    );
+    program
+        .version(pkg.version, '--version', 'Output the current program version')
+        .usage('[options]')
+        .option(
+            '-p, --port <port>',
+            `Set listen port (default: ${defaultPort})`,
+            defaultPort,
+        )
+        .option(
+            '-H, --host <host>',
+            `Set listen address or hostname (default: ${defaultHost})`,
+            defaultHost,
+        )
+        .option(
+            '-b, --backlog <backlog>',
+            'Set listen backlog (default: 511)',
+            511,
+        )
+        .option(
+            '-c, --config <filename>',
+            'Set config file (default: ~/.cncrc)',
+        )
+        .option(
+            '--error-file, --error-file <filename>',
+            'Set errors file (default: ~/.errorrc)',
+        )
+        .option(
+            '--job-file, --job-file <filename>',
+            'Set job file (default: ~/.jobrc)',
+        )
+        .option(
+            '-v, --verbose',
+            'Increase the verbosity level (-v, -vv, -vvv)',
+            increaseVerbosityLevel,
+            0,
+        )
+        .option(
+            '-m, --mount <route-path>:<target>',
+            'Add a mount point for serving static files',
+            parseMountPoint,
+            [],
+        )
+        .option('-w, --watch-directory <path>', 'Watch a directory for changes')
+        .option(
+            '--access-token-lifetime <lifetime>',
+            'Access token lifetime in seconds or a time span string (default: 30d)',
+        )
+        .option(
+            '--allow-remote-access',
+            'Allow remote access to the server (default: false)',
+            false,
+        )
+        .option(
+            '--remote',
+            'Enable Headless mode, exposing the internal server on your local network',
+            false,
+        )
+        .option(
+            '--controller <type>',
+            "Specify CNC controller: Grbl, grblHAL (default: '')",
+            parseController,
+            '',
+        )
+        .option(
+            '--kiosk',
+            'Enable Kiosk mode, only allowing this application to be run',
+            false,
+        );
 
-// Commander assumes that the first two values in argv are 'node' and appname, and then followed by the args.
-// This is not the case when running from a packaged Electron app. Here you have the first value appname and then args.
-const normalizedArgv =
-    ('' + process.argv[0]).indexOf(pkg.name) >= 0
-        ? ['node', pkg.name, ...process.argv.slice(1)]
-        : process.argv;
-if (normalizedArgv.length > 1) {
-    program.parse(normalizedArgv);
+    // Commander assumes that the first two values in argv are 'node' and appname, and then followed by the args.
+    // This is not the case when running from a packaged Electron app. Here you have the first value appname and then args.
+    const normalizedArgv =
+        ('' + argv[0]).indexOf(pkg.name) >= 0
+            ? ['node', pkg.name, ...argv.slice(1)]
+            : argv;
+    if (normalizedArgv.length > 1) {
+        program.parse(normalizedArgv);
+    }
+
+    return program.opts();
 }
 
-const options = program.opts();
-
-module.exports = () =>
-    new Promise((resolve, reject) => {
-        const kiosk = !!options.kiosk;
-
-        require('./server').createServer(
-            {
-                port: options.port,
-                host: options.host,
-                backlog: options.backlog,
-                configFile: options.config,
-                errorFile: options.errorFile,
-                jobFile: options.jobFile,
-                verbosity: options.verbose,
-                mountPoints: options.mount,
-                watchDirectory: options.watchDirectory,
-                accessTokenLifetime: options.accessTokenLifetime,
-                allowRemoteAccess: !!options.allowRemoteAccess,
-                controller: options.controller,
-                kiosk,
-            },
-            (err, data = {}) => {
-                if (err) {
-                    err.errData = data; // preserve bindingErr flag
-                    reject(err);
-                    return;
-                }
-
-                resolve({ ...data, headless: false, kiosk });
-            },
-        );
+async function launchServer({ onReady } = {}) {
+    const options = parseOptions(process.argv);
+    const kiosk = !!options.kiosk;
+    const { info, close } = await require('./server').startServer({
+        port: options.port,
+        host: options.host,
+        backlog: options.backlog,
+        configFile: options.config,
+        errorFile: options.errorFile,
+        jobFile: options.jobFile,
+        verbosity: options.verbose,
+        mountPoints: options.mount,
+        watchDirectory: options.watchDirectory,
+        accessTokenLifetime: options.accessTokenLifetime,
+        allowRemoteAccess: !!options.allowRemoteAccess,
+        controller: options.controller,
+        kiosk,
     });
+    onReady?.(close);
+    return { ...info, headless: false, kiosk };
+}
+
+module.exports = launchServer;

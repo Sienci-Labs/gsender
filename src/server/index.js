@@ -39,11 +39,12 @@ import uniqWith from "lodash/uniqWith";
 import os from "os";
 import path from "path";
 import url from "url";
-import webappengine from "webappengine";
-import app from "./app";
+import createApp from "./app";
+import { createHttpHost, listen } from "./http-host";
 import settings from "./config/settings";
 import { ensureString } from "./lib/ensure-type";
-import logger, { setLevel } from "./lib/logger";
+import logger, { getLevel, setLevel } from "./lib/logger";
+import { closeUsbBridgeClient } from "./lib/ports/UsbBridgeClient";
 import urljoin from "./lib/urljoin";
 import cncengine from "./services/cncengine";
 import config, { validateAndRepairConfigFile } from "./services/configstore";
@@ -56,8 +57,80 @@ import remoteFileReceive from "./services/remoteFileReceive";
 
 const log = logger("init");
 
-const createServer = (options, callback) => {
-	options = { ...options };
+// The configuration stores and CNC engine are process singletons. Claim
+// them before the first await and release them only after shutdown finishes.
+let active = false;
+
+export async function startServer(options = {}) {
+	if (active) {
+		throw Object.assign(new Error("Server already active"), {
+			code: "EALREADY",
+		});
+	}
+	active = true;
+	const cleanup = [];
+	const defer = (dispose) => cleanup.push(dispose);
+	const dispose = async () => {
+		const failures = [];
+		for (const release of cleanup.reverse()) {
+			try {
+				await release();
+			} catch (error) {
+				failures.push(error);
+			}
+		}
+		active = false;
+		if (failures.length) {
+			throw new AggregateError(failures, "Server shutdown failed");
+		}
+	};
+
+	let closing;
+	const close = () => {
+		if (closing) return closing;
+		if (cncengine.isBusy()) {
+			return Promise.reject(
+				Object.assign(new Error("Machine is busy"), { code: "EBUSY" }),
+			);
+		}
+		closing = dispose();
+		return closing;
+	};
+
+	try {
+		const info = await initialize(options, defer);
+		return { info, close };
+	} catch (error) {
+		await dispose().catch((cleanupError) => log.error(cleanupError));
+		throw error;
+	}
+}
+
+// Preserve the callback API for existing embedders.
+export function createServer(options, callback) {
+	if (!callback) return startServer(options);
+	return startServer(options).then(
+		({ info, close }) => callback(null, info, close),
+		(error) => callback(error, error.errData || {}),
+	);
+}
+
+async function initialize(options, defer) {
+	const previous = Object.fromEntries(
+		[
+			"verbosity",
+			"rcfile",
+			"secret",
+			"accessTokenLifetime",
+			"allowRemoteAccess",
+			"kiosk",
+		].map((key) => [key, settings[key]]),
+	);
+	const level = getLevel();
+	defer(() => {
+		Object.assign(settings, previous);
+		setLevel(level);
+	});
 
 	{
 		// verbosity
@@ -91,10 +164,15 @@ const createServer = (options, callback) => {
 		`Loading configuration from ${chalk.yellow(JSON.stringify(rcfile))}`,
 	);
 
+	defer(() => errorConfig.close());
 	errorConfig.load(rcfile, errorFile);
+	defer(() => jobConfig.close());
 	jobConfig.load(rcfile, jobFile);
+	fs.mkdirSync(settings.userDataDir, { recursive: true });
 	preferencesStore.load(settings.userDataDir);
+	defer(() => preferencesStore.flushPending());
 	config.load(rcfile);
+	pluginRegistry.invalidatePluginCache();
 
 	// rcfile
 	settings.rcfile = rcfile;
@@ -119,7 +197,8 @@ const createServer = (options, callback) => {
 				);
 
 				// monitor service
-				monitor.start({ watchDirectory: watchDirectory });
+				monitor.start({ watchDirectory });
+				defer(() => monitor.stop());
 			} else {
 				log.error(
 					`The directory ${chalk.yellow(JSON.stringify(watchDirectory))} does not exist.`,
@@ -163,7 +242,7 @@ const createServer = (options, callback) => {
 		}
 	}
 
-	let { backlog, port = 0, host } = options;
+	let { backlog = 511, port = 0, host = "127.0.0.1" } = options;
 
 	const isInDevelopmentMode = process.env.NODE_ENV === "development";
 
@@ -210,7 +289,7 @@ const createServer = (options, callback) => {
 	).filter((mount) => {
 		if (!mount?.route || mount.route === "/") {
 			log.error(
-				`Must specify a valid route path ${JSON.stringify(mount.route)}.`,
+				`Must specify a valid route path ${JSON.stringify(mount?.route)}.`,
 			);
 			return false;
 		}
@@ -281,10 +360,10 @@ const createServer = (options, callback) => {
 					// Matched routes:
 					//   /widget/
 					//   /widget/v1/
-					app.all(urljoin(routeWithoutTrailingSlash, "*"), (req, res) => {
+					app.all(urljoin(routeWithoutTrailingSlash, "*"), (req, res, next) => {
 						const url = req.url;
 						log.debug(`proxy.web(): url=${chalk.yellow(url)}`);
-						proxy.web(req, res);
+						proxy.web(req, res, next);
 					});
 
 					// Matched routes:
@@ -348,94 +427,78 @@ const createServer = (options, callback) => {
 		}
 	});
 
-	routes.push({
-		type: "server",
-		route: "/",
-		server: () => app(),
+	const root = await createApp(defer);
+	const server = createHttpHost(routes, root);
+	defer(() => {
+		// Socket.IO normally closes its underlying HTTP server. We also
+		// own the listener if setup fails before Socket.IO attaches.
+		if (server.listening) {
+			return new Promise((resolve, reject) => {
+				server.close((err) => (err ? reject(err) : resolve()));
+				server.closeIdleConnections?.();
+			});
+		}
 	});
+	let bound;
+	try {
+		bound = await listen(server, { port, host, backlog });
+	} catch (error) {
+		if (error.code === "EADDRNOTAVAIL" || error.code === "EADDRINUSE") {
+			config.set("remoteSettings.headlessStatus", false);
+			config.set("remoteSettings.error", true);
+			error.errData = { bindingErr: true };
+		}
+		throw error;
+	}
+	server.on("error", (error) => log.error(error));
 
-	webappengine({ port, host, backlog, routes })
-		.on("ready", (server) => {
-			// cncengine service
-			cncengine.start(
-				server,
-				options.controller || config.get("controller", ""),
-			);
+	defer(() => remoteFileReceive.shutdown());
+	defer(closeUsbBridgeClient);
+	defer(() => cncengine.stop());
+	cncengine.start(server, options.controller || config.get("controller", ""));
+	const receive = config.get("remoteFileReceive");
+	if (receive?.enabled) remoteFileReceive.start(receive.port);
 
-			// Resume "Remote File Receive" across restarts if it was left on -
-			// the operator shouldn't have to re-enable it every launch.
-			const remoteFileReceiveSettings = config.get("remoteFileReceive", {
-				enabled: false,
-				port: 8010,
-			});
-			if (remoteFileReceiveSettings.enabled) {
-				remoteFileReceive.start(remoteFileReceiveSettings.port);
-			}
-
-			// Dev-only: live-reload plugin iframes when their files change.
-			if (process.env.NODE_ENV === "development") {
-				pluginRegistry.watchPlugins(({ dir, filename }) => {
-					log.info(
-						`Plugin change detected in ${dir}${filename ? ` (${filename})` : ""}; notifying clients`,
-					);
-					// Dev only, and this fires on every file save — so any open
-					// plugin parser block is flushed with reason "reload" quite
-					// often here. That is expected in dev; it is logged at info so
-					// it isn't mistaken for a parser bug.
-					cncengine.reloadPluginParsers();
-					cncengine.emit("plugins:changed", { dir, filename });
-				});
-			}
-
-			const address = server.address().address;
-			const port = server.address().port;
-
-			callback &&
-				callback(null, {
-					address,
-					port,
-					mountPoints,
-					configRestored: configRecovery.restored,
-					configBackupPath: configRecovery.backupPath,
-				});
-
-			if (address !== "0.0.0.0") {
+	if (isInDevelopmentMode) {
+		defer(
+			pluginRegistry.watchPlugins(({ dir, filename }) => {
 				log.info(
-					"Starting the server at " + chalk.yellow(`http://${address}:${port}`),
+					`Plugin change detected in ${dir}${filename ? "/" + filename : ""}; notifying clients`,
 				);
-				return;
-			}
+				cncengine.reloadPluginParsers();
+				cncengine.emit("plugins:changed", { dir, filename });
+			}),
+		);
+	}
 
-			dns.lookup(os.hostname(), { family: 4, all: true }, (err, addresses) => {
-				if (err) {
-					log.error("Can't resolve host name:", err);
-					return;
-				}
+	logAddress(bound);
+	return {
+		address: bound.address,
+		port: bound.port,
+		mountPoints,
+		configRestored: configRecovery.restored,
+		configBackupPath: configRecovery.backupPath,
+	};
+}
 
-				addresses.forEach(({ address, family }) => {
-					log.info(
-						"Starting the server at " +
-							chalk.yellow(`http://${address}:${port}`),
-					);
-				});
-			});
-		})
-		.on("error", (err) => {
-			log.error(err);
-			log.error(err.name);
-			const errData = {};
-			// Handle invalid IP by disabling remote mode until enabled again and signaling error
-			if (
-				err.message.includes("address not available") ||
-				err.message.includes("address already in use")
-			) {
-				config.set("remoteSettings.headlessStatus", false);
-				config.set("remoteSettings.error", true);
-				errData.bindingErr = true;
-			}
+function logAddress({ address, port }) {
+	if (address !== "0.0.0.0") {
+		log.info(
+			"Starting the server at " + chalk.yellow(`http://${address}:${port}`),
+		);
+		return;
+	}
 
-			callback && callback(err, errData);
+	dns.lookup(os.hostname(), { family: 4, all: true }, (err, addresses) => {
+		if (err) {
+			log.error("Can't resolve host name:", err);
+			return;
+		}
+
+		addresses.forEach(({ address }) => {
+			log.info(
+				"Starting the server at " + chalk.yellow(`http://${address}:${port}`),
+			);
 		});
-};
-
-export { createServer };
+	});
+}

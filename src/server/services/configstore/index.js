@@ -164,6 +164,7 @@ class ConfigStore extends events.EventEmitter {
 	// @return {object} The config object.
 	load(file) {
 		this.file = file;
+		this.config = {};
 		this.reload();
 		this.emit("load", this.config); // emit load event
 

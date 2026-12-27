@@ -1554,6 +1554,7 @@ class GrblController {
 	}
 
 	destroy() {
+		clearTimeout(this.timeout);
 		this.jogStreamer?.abort("destroy");
 		clearTimeout(this.programEndTimeout);
 		this.programEndTimeout = null;
