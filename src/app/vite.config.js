@@ -11,7 +11,7 @@ import { createRequire } from 'module';
 // The renderer's deps live in the repo-root node_modules, but bare imports
 // resolve by walking up from the importing file, so src/node_modules (the
 // server's production install, created by CI's `yarn --cwd src install`) is
-// checked first. webappengine pulls in i18next@8 there, which shadowed the
+// checked first. webappengine used to pull in i18next@8 there, which shadowed the
 // root i18next for src/app/src/i18n while react-i18next still used the root
 // copy, crashing production builds with "hasLoadedNamespace is not a
 // function". Pin these to the root copies so the two always match.

@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '../..');
 // Same pinning as src/app/vite.config.js (see there): shared app/ modules such
 // as src/app/src/i18n resolve bare imports by walking up from their own path,
 // so src/node_modules (the server's production install, created by CI's
-// `yarn --cwd src install`) wins over the root. webappengine pulls i18next@8
+// `yarn --cwd src install`) wins over the root. webappengine pulled i18next@8
 // in there, which shadowed the root i18next while react-i18next still used
 // the root copy, crashing released pendant builds with "hasLoadedNamespace is
 // not a function". Pin these to the root copies so the two always match.
