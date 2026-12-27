@@ -10,6 +10,7 @@ import JogStreamer, {
 	MAX_STREAM_DURATION_MS,
 	MIN_SEGMENT_MM,
 	RX_MARGIN_BYTES,
+	SAFETY_K,
 	T_LOOK_MAX,
 } from "../JogStreamer";
 
@@ -401,10 +402,12 @@ describe("JogStreamer velocity mode", () => {
 		const warn = jest.fn();
 		const ctx = build({ settings: {}, options: { log: { warn, debug() {} } } });
 
-		// Fast enough that a 200 mm/s^2 machine could not hold it - but we only
-		// assumed that figure, so it is not the operator's problem to hear about.
-		ctx.streamer.start({ axes: { X: 1 }, feedrate: 10000 });
+		// Exercise the warning gate even if the assumed acceleration changes.
+		// This is a simulated feedrate with no controller attached.
+		const threshold = (2 * T_LOOK_MAX * ASSUMED_ACCEL * 60) / SAFETY_K;
+		ctx.streamer.start({ axes: { X: 1 }, feedrate: threshold * 1.1 });
 
+		expect(ctx.streamer.plan.accelReported).toBe(false);
 		expect(ctx.streamer.plan.starved).toBe(true);
 		expect(warn).not.toHaveBeenCalled();
 	});

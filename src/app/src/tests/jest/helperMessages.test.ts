@@ -114,13 +114,14 @@ describe('legacy payloads', () => {
 });
 
 describe('alarm and error text lookup', () => {
+    // Alarms 3 and 12 have no curated text, so they exercise the controller tables.
     it('fills grbl alarm text from the constants', () => {
         const message = normalize(
-            { kind: 'alarm', code: 9 },
+            { kind: 'alarm', code: 3 },
             { controllerType: GRBL },
         );
-        expect(message.title).toBe('Homing fail');
-        expect(message.description).toMatch(/Could not find limit switch/);
+        expect(message.title).toBe('Abort during cycle');
+        expect(message.description).toMatch(/Reset while in motion/);
     });
 
     it("handles grbl's 'Homing' alarm code", () => {
@@ -141,13 +142,25 @@ describe('alarm and error text lookup', () => {
 
     it('uses grblHAL alarms, not grbl ones, on grblHAL', () => {
         const message = normalize(
-            { kind: 'alarm', code: 10 },
+            { kind: 'alarm', code: 12 },
             { controllerType: GRBLHAL },
         );
-        expect(message.title).toBe('EStop');
+        expect(message.title).toBe('Limit switch engaged');
     });
 
     it("prefers the grblHAL controller's own alarm description", () => {
+        const message = normalize(
+            { kind: 'alarm', code: 12 },
+            {
+                controllerType: GRBLHAL,
+                controllerAlarms: { 12: { description: 'From firmware' } },
+            },
+        );
+        expect(message.title).toBe('Limit switch engaged');
+        expect(message.description).toBe('From firmware');
+    });
+
+    it('uses the curated grblHAL alarm when the firmware also supplies text', () => {
         const message = normalize(
             { kind: 'alarm', code: 10 },
             {
@@ -155,8 +168,8 @@ describe('alarm and error text lookup', () => {
                 controllerAlarms: { 10: { description: 'From firmware' } },
             },
         );
-        expect(message.title).toBe('EStop');
-        expect(message.description).toBe('From firmware');
+        expect(message.title).toBe('E-stop engaged');
+        expect(message.description).toMatch(/E-stop signal/);
     });
 
     it('falls back when the code is unknown', () => {
@@ -270,9 +283,18 @@ describe('homing required alarm', () => {
         expect(message.steps).toBeUndefined();
     });
 
-    it('leaves other alarms on the alarm codes page', () => {
+    it('uses the curated title and steps for homing failure', () => {
         const message = normalize(
             { kind: 'alarm', code: 9 },
+            { controllerType: GRBL },
+        );
+        expect(message.title).toBe('Homing fail — limit switch not found');
+        expect(message.steps?.length).toBeGreaterThan(0);
+    });
+
+    it('leaves alarms without a registry entry on the alarm codes page', () => {
+        const message = normalize(
+            { kind: 'alarm', code: 3 },
             { controllerType: GRBL },
         );
         expect(message.steps).toBeUndefined();

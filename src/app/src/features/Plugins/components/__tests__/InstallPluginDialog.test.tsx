@@ -281,7 +281,8 @@ describe('InstallPluginDialog', () => {
             screen.getByRole('button', { name: /^install$/i }),
         );
 
-        expect(await screen.findByText(/was installed/i)).toBeInTheDocument();
+        const prompt = await screen.findByRole('alertdialog');
+        expect(prompt).toHaveTextContent(/was installed/i);
         expect(onRestartRequired).toHaveBeenCalled();
 
         await userEvent.click(
@@ -384,7 +385,7 @@ describe('InstallPluginDialog', () => {
         await userEvent.click(
             screen.getByRole('button', { name: /^install$/i }),
         );
-        await screen.findByText(/was installed/i);
+        await screen.findByRole('alertdialog');
         expect(panel.className).toBe(sizeOnSource);
         expect(bodyOf()).toBeDefined();
     });
