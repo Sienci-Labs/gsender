@@ -115,7 +115,10 @@ describe('JogWheel continuous jog release', () => {
         fireEvent.pointerUp(wedge);
 
         expect(commandsNamed('jog:start')).toHaveLength(0);
-        expect(commandsNamed('gcode')).toHaveLength(1);
+        expect(commandsNamed('jog:feed')).toEqual([
+            ['jog:feed', { X: 1 }, 1000, 'mm'],
+        ]);
+        expect(commandsNamed('gcode')).toHaveLength(0);
     });
 
     it('ignores a secondary-button press so no jog is left running', () => {
