@@ -33,7 +33,7 @@ function ConsoleRow({ message }: { message: ConsoleMessage }) {
                 <MessageIcon type={message.type} />
             </span>
             <span
-                className={`console-text text-xs leading-[1.45] whitespace-pre-wrap break-words ${
+                className={`console-text flex-1 select-text cursor-text text-xs leading-[1.45] whitespace-pre-wrap break-words ${
                     TEXT_BY_TYPE[message.type] ?? DEFAULT_TEXT
                 }`}
             >
