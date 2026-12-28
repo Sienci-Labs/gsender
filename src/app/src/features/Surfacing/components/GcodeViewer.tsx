@@ -1,5 +1,6 @@
 import { Button } from 'app/components/Button';
 import { i18n, useAppTranslation } from 'app/i18n';
+import { copyToClipboard } from 'app/lib/copyToClipboard';
 import { toast } from 'app/lib/toaster';
 import { Copy } from 'lucide-react';
 import React from 'react';
@@ -13,16 +14,18 @@ export const GcodeViewer = ({ gcode }: GcodeViewerProps) => {
     const gcodeLines = gcode.split('\n');
 
     const handleCopy = async () => {
-        try {
-            await navigator.clipboard.writeText(gcode);
-            toast.info(i18n.t('notifications:gcode.copied'), {
-                position: 'bottom-right',
-            });
-        } catch (err) {
+        const { success } = await copyToClipboard(gcode);
+
+        if (!success) {
             toast.error(i18n.t('notifications:gcode.copyFailed'), {
                 position: 'bottom-right',
             });
+            return;
         }
+
+        toast.info(i18n.t('notifications:gcode.copied'), {
+            position: 'bottom-right',
+        });
     };
 
     return (

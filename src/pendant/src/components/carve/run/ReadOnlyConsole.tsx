@@ -6,6 +6,7 @@ import {
     matchesFilter,
 } from 'app/features/Console/definitions';
 import { useConsoleMessages } from 'app/features/Console/useConsoleMessages';
+import { copyToClipboard } from 'app/lib/copyToClipboard';
 import { toast } from 'app/lib/toaster';
 import { useMemo, useState } from 'react';
 import 'app/features/Console/styles.css';
@@ -36,21 +37,20 @@ export default function ReadOnlyConsole() {
         if (lastMessages.length === 0) {
             return;
         }
-        try {
-            await navigator.clipboard.writeText(
-                lastMessages.map((item) => item.message).join('\n'),
-            );
-            toast.success(
-                `Copied last ${lastMessages.length} commands to clipboard`,
-                { duration: 3000, position: 'bottom-right' },
-            );
-        } catch (error) {
+        const { success } = await copyToClipboard(
+            lastMessages.map((item) => item.message).join('\n'),
+        );
+        if (!success) {
             toast.error('Failed to copy commands to clipboard', {
                 duration: 3000,
                 position: 'bottom-right',
             });
-            console.error('Failed to copy commands to clipboard:', error);
+            return;
         }
+        toast.success(
+            `Copied last ${lastMessages.length} commands to clipboard`,
+            { duration: 3000, position: 'bottom-right' },
+        );
     };
 
     return (
