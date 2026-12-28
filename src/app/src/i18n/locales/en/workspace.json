@@ -110,6 +110,7 @@
     "inputLabel": "Console command",
     "run": "Run",
     "filterLabel": "Filter console messages",
+    "hideOk": "Hide ok",
     "copyLast": "Copy last {{limit}} messages",
     "clear": "Clear console",
     "popOut": "Pop out console",

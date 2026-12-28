@@ -19,6 +19,7 @@
     "noMatchingMessages": "Nessun messaggio corrisponde a questo filtro",
     "noOutput": "Nessun output della console",
     "filterLabel": "Filtra messaggi della console",
+    "hideOk": "Nascondi ok",
     "copyLast": "Copia gli ultimi {{limit}} messaggi",
     "clear": "Svuota console",
     "popOut": "Apri console in finestra",

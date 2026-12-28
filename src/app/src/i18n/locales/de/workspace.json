@@ -19,6 +19,7 @@
     "noMatchingMessages": "Keine Meldungen entsprechen diesem Filter",
     "noOutput": "Noch keine Konsolenausgabe",
     "filterLabel": "Konsolenmeldungen filtern",
+    "hideOk": "ok ausblenden",
     "copyLast": "Letzte {{limit}} Meldungen kopieren",
     "clear": "Konsole leeren",
     "popOut": "Konsole abdocken",

@@ -56,3 +56,23 @@ export function matchesFilter(
 
     return message.type === filter;
 }
+
+/**
+ * Whether a line belongs in the current view. `hideOk` drops only the bare
+ * acknowledgement; any other reply, even one containing "ok", is kept.
+ */
+export function isMessageVisible(
+    message: ConsoleMessage,
+    filter: ConsoleFilter,
+    hideOk: boolean,
+): boolean {
+    if (
+        hideOk &&
+        message.type === 'response' &&
+        message.message.trim() === 'ok'
+    ) {
+        return false;
+    }
+
+    return matchesFilter(message, filter);
+}

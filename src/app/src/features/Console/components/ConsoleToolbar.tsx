@@ -15,9 +15,18 @@ const FILTER_DOT: Partial<Record<ConsoleFilter, string>> = {
     faults: 'bg-red-600',
 };
 
+const toggleClass = (selected: boolean) =>
+    `flex items-center gap-1 shrink-0 h-8 px-2 rounded text-xs font-medium transition-colors ${
+        selected
+            ? 'bg-blue-600 text-white'
+            : 'text-gray-600 hover:bg-gray-100 dark:text-content-secondary dark:hover:bg-overlay-hover'
+    }`;
+
 type Props = {
     filter: ConsoleFilter;
     onFilterChange: (filter: ConsoleFilter) => void;
+    hideOk: boolean;
+    onHideOkChange: (hideOk: boolean) => void;
     onCopy: () => void;
     onClear: () => void;
     onPopout?: () => void;
@@ -53,6 +62,8 @@ function ToolbarAction({
 export function ConsoleToolbar({
     filter,
     onFilterChange,
+    hideOk,
+    onHideOkChange,
     onCopy,
     onClear,
     onPopout,
@@ -61,7 +72,7 @@ export function ConsoleToolbar({
 }: Props) {
     const { t } = useAppTranslation();
     return (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
             <div
                 role="group"
                 aria-label={t('workspace:console.filterLabel')}
@@ -78,11 +89,7 @@ export function ConsoleToolbar({
                             type="button"
                             onClick={() => onFilterChange(id)}
                             aria-pressed={selected}
-                            className={`flex items-center gap-1 shrink-0 h-8 px-2 rounded text-xs font-medium transition-colors ${
-                                selected
-                                    ? 'bg-blue-600 text-white'
-                                    : 'text-gray-600 hover:bg-gray-100 dark:text-content-secondary dark:hover:bg-overlay-hover'
-                            }`}
+                            className={toggleClass(selected)}
                         >
                             {dot && (
                                 <span
@@ -97,6 +104,16 @@ export function ConsoleToolbar({
                     );
                 })}
             </div>
+
+            {/* Outside the scrolling filters so it stays reachable when narrow. */}
+            <button
+                type="button"
+                onClick={() => onHideOkChange(!hideOk)}
+                aria-pressed={hideOk}
+                className={`mr-auto ${toggleClass(hideOk)}`}
+            >
+                {t('workspace:console.hideOk')}
+            </button>
 
             {showActions && (
                 <div className="flex items-center gap-0.5 shrink-0">

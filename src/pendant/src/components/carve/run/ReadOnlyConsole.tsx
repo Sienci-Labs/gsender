@@ -3,7 +3,7 @@ import { ConsoleToolbar } from 'app/features/Console/components/ConsoleToolbar';
 import { clearConsole, getMessages } from 'app/features/Console/consoleStore';
 import {
     type ConsoleFilter,
-    matchesFilter,
+    isMessageVisible,
 } from 'app/features/Console/definitions';
 import { useConsoleMessages } from 'app/features/Console/useConsoleMessages';
 import { toast } from 'app/lib/toaster';
@@ -16,14 +16,17 @@ const COPY_HISTORY_LIMIT = 50;
  * running job, not typing into it. Copy/Clear match the desktop handlers. */
 export default function ReadOnlyConsole() {
     const [filter, setFilter] = useState<ConsoleFilter>('all');
+    const [hideOk, setHideOk] = useState(false);
     const messages = useConsoleMessages();
 
     const visibleMessages = useMemo(
         () =>
-            filter === 'all'
+            filter === 'all' && !hideOk
                 ? messages
-                : messages.filter((message) => matchesFilter(message, filter)),
-        [messages, filter],
+                : messages.filter((message) =>
+                      isMessageVisible(message, filter, hideOk),
+                  ),
+        [messages, filter, hideOk],
     );
 
     const handleClear = () => {
@@ -58,6 +61,8 @@ export default function ReadOnlyConsole() {
             <ConsoleToolbar
                 filter={filter}
                 onFilterChange={setFilter}
+                hideOk={hideOk}
+                onHideOkChange={setHideOk}
                 onCopy={handleCopy}
                 onClear={handleClear}
                 showActions={false}
@@ -66,7 +71,7 @@ export default function ReadOnlyConsole() {
             <div className="relative flex-1 min-h-0">
                 <ConsoleList
                     messages={visibleMessages}
-                    isFiltered={filter !== 'all'}
+                    isFiltered={filter !== 'all' || hideOk}
                 />
             </div>
         </div>
