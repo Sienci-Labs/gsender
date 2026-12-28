@@ -25,86 +25,55 @@ export class GrblHALFTP extends events.EventEmitter {
 			password: pass,
 			secure: secure,
 		});
+	}
 
-		this.client.trackProgress((info) => {
-			console.log("File", info.name);
-			console.log("Type", info.type);
-			console.log("Transferred", info.bytes);
-			console.log("Transferred Overall", info.bytesOverall);
-			const progress = (info.bytesOverall / info.bytes) * 100;
-			this.logger(`Progress: ${progress.toFixed(1)}`);
+	// Convert content to data Buffer if needed (matches YModemUSB pattern)
+	toBuffer({ name, data, content }) {
+		if (Buffer.isBuffer(data)) {
+			return data;
+		}
+		if (typeof content === "string") {
+			console.log(`Converting content string to Buffer for "${name}"`);
+			return Buffer.from(content, "utf8");
+		}
+		return data ? Buffer.from(data) : Buffer.alloc(0);
+	}
+
+	// Report one overall percentage for everything sent in this upload
+	trackUpload(totalBytes) {
+		const client = this.client;
+		let sentBytes = 0;
+
+		client.trackProgress((info) => {
+			// A closed client can report once more after the next upload has begun
+			if (this.client !== client) {
+				return;
+			}
+			// The byte count can drop if a transfer fails with data still queued
+			sentBytes = Math.max(sentBytes, info.bytesOverall);
+			const progress =
+				totalBytes > 0 ? Math.min((sentBytes / totalBytes) * 100, 100) : 100;
+			this.logger(
+				`Progress: ${progress.toFixed(1)}% (${info.name}, ${sentBytes}/${totalBytes} bytes)`,
+			);
 			this.emit("progress", progress);
 		});
 	}
 
 	async sendFile(fileData) {
-		const { name } = fileData;
-		let { data } = fileData;
-
-		// Convert content to data Buffer if needed (matches YModemUSB pattern)
-		if (!data) {
-			if (typeof fileData.content === "string") {
-				console.log(
-					`sendFile: converting content string to Buffer for "${name}"`,
-				);
-				data = Buffer.from(fileData.content, "utf8");
-			} else {
-				data = Buffer.alloc(0);
-			}
-		} else if (!Buffer.isBuffer(data)) {
-			if (typeof fileData.content === "string") {
-				console.log(
-					`sendFile: converting content string to Buffer for "${name}"`,
-				);
-				data = Buffer.from(fileData.content, "utf8");
-			} else if (typeof data === "string") {
-				console.log(`sendFile: converting data string to Buffer for "${name}"`);
-				data = Buffer.from(data, "utf8");
-			} else {
-				data = Buffer.from(data);
-			}
-		}
-
-		const dataStream = Readable.from(data);
-		this.emit("start");
-		await this.client.uploadFrom(dataStream, name);
-		this.client.close();
-		this.client = null;
-		this.emit("complete");
+		await this.sendFiles([fileData]);
 	}
 
 	async sendFiles(files = []) {
+		// Convert everything first so the total size is known up front
+		const uploads = files.map((fileData) => ({
+			name: fileData.name,
+			data: this.toBuffer(fileData),
+		}));
+		this.trackUpload(uploads.reduce((sum, { data }) => sum + data.length, 0));
+
 		this.emit("start");
-		for (const fileData of files) {
-			const { name } = fileData;
-			let { data } = fileData;
-
-			// Convert content to data Buffer if needed (matches YModemUSB pattern)
-			if (!data) {
-				if (typeof fileData.content === "string") {
-					console.log(
-						`sendFiles: converting content string to Buffer for "${name}"`,
-					);
-					data = Buffer.from(fileData.content, "utf8");
-				} else {
-					data = Buffer.alloc(0);
-				}
-			} else if (!Buffer.isBuffer(data)) {
-				if (typeof fileData.content === "string") {
-					console.log(
-						`sendFiles: converting content string to Buffer for "${name}"`,
-					);
-					data = Buffer.from(fileData.content, "utf8");
-				} else if (typeof data === "string") {
-					console.log(
-						`sendFiles: converting data string to Buffer for "${name}"`,
-					);
-					data = Buffer.from(data, "utf8");
-				} else {
-					data = Buffer.from(data);
-				}
-			}
-
+		for (const { name, data } of uploads) {
 			const dataStream = Readable.from(data);
 			// eslint-disable-next-line no-await-in-loop
 			await this.client.uploadFrom(dataStream, name);
