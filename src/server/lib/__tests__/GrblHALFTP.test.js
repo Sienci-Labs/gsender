@@ -149,3 +149,79 @@ describe("GrblHALFTP upload progress", () => {
 		expect(progress()).toEqual([0, 100]);
 	});
 });
+
+describe("GrblHALFTP failures", () => {
+	let ftp;
+	let events;
+
+	beforeEach(() => {
+		jest.spyOn(console, "log").mockImplementation(() => {});
+		ftp = new GrblHALFTP();
+		ftp.logger = jest.fn();
+		events = [];
+		for (const name of ["start", "error", "complete"]) {
+			ftp.on(name, (value) => events.push([name, value]));
+		}
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	const connect = async (client) => {
+		Client.mockImplementationOnce(() => client);
+		await ftp.openConnection("127.0.0.1", 21, "user", "pass");
+	};
+
+	test("a failed connection is reported", async () => {
+		const client = createClient();
+		client.access.mockRejectedValue(new Error("connect ECONNREFUSED"));
+
+		await expect(connect(client)).rejects.toThrow("connect ECONNREFUSED");
+
+		expect(events).toEqual([["error", "connect ECONNREFUSED"]]);
+		expect(client.close).toHaveBeenCalledTimes(1);
+		expect(ftp.client).toBeNull();
+	});
+
+	test("a failed transfer is reported and stops the batch", async () => {
+		const client = createClient();
+		await connect(client);
+		client.uploadFrom.mockRejectedValue(new Error("550 Disk full"));
+
+		await expect(
+			ftp.sendFiles([
+				{ name: "a.nc", content: "x" },
+				{ name: "b.nc", content: "y" },
+			]),
+		).rejects.toThrow("550 Disk full");
+
+		expect(events).toEqual([
+			["start", undefined],
+			["error", "550 Disk full"],
+		]);
+		expect(client.uploadFrom).toHaveBeenCalledTimes(1);
+		expect(client.close).toHaveBeenCalledTimes(1);
+		expect(ftp.client).toBeNull();
+	});
+
+	test("the next upload works after a failure", async () => {
+		const failed = createClient();
+		await connect(failed);
+		failed.uploadFrom.mockRejectedValue(new Error("timeout"));
+		await expect(
+			ftp.sendFile({ name: "a.nc", content: "x" }),
+		).rejects.toThrow();
+		events = [];
+
+		const next = createClient();
+		await connect(next);
+		await ftp.sendFile({ name: "a.nc", content: "x" });
+
+		expect(events).toEqual([
+			["start", undefined],
+			["complete", undefined],
+		]);
+		expect(next.uploaded).toEqual([["a.nc", "x"]]);
+	});
+});

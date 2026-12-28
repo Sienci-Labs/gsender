@@ -16,15 +16,31 @@ export class GrblHALFTP extends events.EventEmitter {
 		}
 		this.logger(`Connecting to ${address}:${port}`);
 
-		this.client = new Client();
-		this.client.ftp.verbose = true;
-		await this.client.access({
-			host: address,
-			port: port,
-			user: user,
-			password: pass,
-			secure: secure,
-		});
+		const client = new Client();
+		this.client = client;
+		client.ftp.verbose = true;
+		try {
+			await client.access({
+				host: address,
+				port: port,
+				user: user,
+				password: pass,
+				secure: secure,
+			});
+		} catch (err) {
+			this.handleFailure(client, err);
+			throw err;
+		}
+	}
+
+	// Drop the failed connection and let the UI know, same as YModemUSB does
+	handleFailure(client, err) {
+		client.close();
+		if (this.client === client) {
+			this.client = null;
+		}
+		this.logger(`FTP upload failed: ${err.message}`);
+		this.emit("error", err.message);
 	}
 
 	// Convert content to data Buffer if needed (matches YModemUSB pattern)
@@ -72,13 +88,19 @@ export class GrblHALFTP extends events.EventEmitter {
 		}));
 		this.trackUpload(uploads.reduce((sum, { data }) => sum + data.length, 0));
 
+		const client = this.client;
 		this.emit("start");
-		for (const { name, data } of uploads) {
-			const dataStream = Readable.from(data);
-			// eslint-disable-next-line no-await-in-loop
-			await this.client.uploadFrom(dataStream, name);
+		try {
+			for (const { name, data } of uploads) {
+				const dataStream = Readable.from(data);
+				// eslint-disable-next-line no-await-in-loop
+				await client.uploadFrom(dataStream, name);
+			}
+		} catch (err) {
+			this.handleFailure(client, err);
+			throw err;
 		}
-		this.client.close();
+		client.close();
 		this.client = null;
 		this.emit("complete");
 	}
