@@ -4,8 +4,10 @@ gSender uses two primary testing tools:
 
 | Tool    | Purpose                  | Runs in CI |
 | ------- | ------------------------ | ---------- |
-| Jest    | Frontend unit testing    | Yes        |
-| Cypress | End-to-End (E2E) testing | Yes        |# Using Cypress
+| Jest    | Unit testing (app, server, pendant) | Yes        |
+| Cypress | End-to-End (E2E) testing | No         |
+
+# Using Cypress
 
 ## Important Notes
 ### Connection Issues
@@ -33,7 +35,7 @@ gSender uses two primary testing tools:
 ### API:
 **https://docs.cypress.io/api/table-of-contents**
 - most common functions:
-    - - `cy.visit` => visit a webpage. If no URL is specified, uses `baseUrl` in `cypress.config.js`
+    -  `cy.visit` => visit a webpage. If no URL is specified, uses `baseUrl` in `cypress.config.js`
     - `cy.get` => find an element by id or class
     - `cy.contains` => find an element by the value it contains (ex. `cy.contains('Save')` to get a button with the text 'Save')
     - `cy.should` => make an assertion
@@ -170,8 +172,7 @@ src/app/src/
 
 # CI Behavior
 
-On every **push** or **pull request**, the CI pipeline automatically runs both **Jest** and **Cypress** tests.
+On every **push** or **pull request**, the CI pipeline automatically runs  **Jest**.
 
 * If any **Jest unit test fails**, the CI job fails and the pull request cannot be merged.
-* If any **Cypress E2E test fails**, the CI job fails and the pull request cannot be merged.
 * Tests do **not need to be manually triggered**; CI handles this automatically.

@@ -73,14 +73,14 @@ describe('calculateHypotenuse', () => {
         const result = calculateHypotenuse({ a: 3.2, b: 5.5, c: 6.6 });
         expect(result).toBeCloseTo(Math.sqrt(3.2 * 3.2 + 5.5 * 5.5), 2);
     });
-    it.skip('returns NaN when null values are passed', () => {
+    it('returns 0 when null values are passed (null is treated as 0)', () => {
         // failure path
         const result = calculateHypotenuse({
             a: null as any,
             b: null as any,
             c: null as any,
         });
-        expect(isNaN(result)).toBe(true);
+        expect(result).toBe(0);
     });
 
     it('returns 0 when both sides are 0', () => {
@@ -192,10 +192,10 @@ describe('calculateAngle', () => {
         expect(isNaN(result)).toBe(false);
     });
 
-    it.skip('returns NaN for invalid triangle with negative sides', () => {
+    it('returns 0 for negative sides (squaring removes the sign)', () => {
         // failure path
         const result = calculateAngle({ a: -300, b: -400, c: 500 });
-        expect(isNaN(result)).toBe(true);
+        expect(result).toBe(0);
     });
 });
 

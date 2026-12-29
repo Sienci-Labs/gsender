@@ -182,17 +182,17 @@ describe("computeSegmentPlan", () => {
 		const partial = computeSegmentPlan({
 			dir: { X: 1, Y: 1 },
 			feedrate: 3000,
-			accelByAxis: { X: 500 },
+			accelByAxis: { X: ASSUMED_ACCEL },
 			maxRateByAxis,
 		});
 		const known = computeSegmentPlan({
 			dir: { X: 1, Y: 1 },
 			feedrate: 3000,
-			accelByAxis: { X: 500, Y: 500 },
+			accelByAxis: { X: ASSUMED_ACCEL, Y: ASSUMED_ACCEL },
 			maxRateByAxis,
 		});
 
-		expect(partial.effectiveAccel).toBeLessThanOrEqual(known.effectiveAccel);
+		expect(partial.effectiveAccel).toBeCloseTo(known.effectiveAccel, 6);
 		expect(partial.accelReported).toBe(true);
 	});
 
@@ -403,7 +403,7 @@ describe("JogStreamer velocity mode", () => {
 
 		// Fast enough that a 200 mm/s^2 machine could not hold it - but we only
 		// assumed that figure, so it is not the operator's problem to hear about.
-		ctx.streamer.start({ axes: { X: 1 }, feedrate: 10000 });
+		ctx.streamer.start({ axes: { X: 1 }, feedrate: 60000 });
 
 		expect(ctx.streamer.plan.starved).toBe(true);
 		expect(warn).not.toHaveBeenCalled();

@@ -114,6 +114,24 @@ describe('legacy payloads', () => {
 });
 
 describe('alarm and error text lookup', () => {
+    // These check the constant/firmware text used when no helper article
+    // exists. Alarms 9 and 10 now have articles in HELPER_REGISTRY whose
+    // titles would win, so set those entries aside for this block.
+    const ARTICLE_KEYS = ['alarm:9', 'grblhal:alarm:9', 'grblhal:alarm:10'];
+    let saved: Record<string, (typeof HELPER_REGISTRY)[string]>;
+    beforeEach(() => {
+        saved = {};
+        ARTICLE_KEYS.forEach((key) => {
+            if (key in HELPER_REGISTRY) {
+                saved[key] = HELPER_REGISTRY[key];
+                delete HELPER_REGISTRY[key];
+            }
+        });
+    });
+    afterEach(() => {
+        Object.assign(HELPER_REGISTRY, saved);
+    });
+
     it('fills grbl alarm text from the constants', () => {
         const message = normalize(
             { kind: 'alarm', code: 9 },
@@ -271,8 +289,9 @@ describe('homing required alarm', () => {
     });
 
     it('leaves other alarms on the alarm codes page', () => {
+        // Alarm 3 has no helper article, so it falls back to the codes page.
         const message = normalize(
-            { kind: 'alarm', code: 9 },
+            { kind: 'alarm', code: 3 },
             { controllerType: GRBL },
         );
         expect(message.steps).toBeUndefined();
