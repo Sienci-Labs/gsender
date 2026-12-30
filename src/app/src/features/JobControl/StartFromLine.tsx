@@ -24,6 +24,7 @@ import pubsub from 'pubsub-js';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { convertToImperial } from 'app/lib/units';
 import { usePostHog } from '@posthog/react';
+import { getSuggestedStartLine } from './useLastRunningLine';
 
 type StartFromLineProps = {
     disabled: boolean;
@@ -63,20 +64,29 @@ const StartFromLine = ({
         showModal: false,
         needsRecovery: false,
         value: lastLine,
-        startFromLine: lastLine - 10 >= 0 ? lastLine - 10 : 0,
+        startFromLine: getSuggestedStartLine(lastLine),
         waitForHoming: false,
         useDefaultSafe: safeRetractHeight === 0,
         safeHeight: calculateSafeHeight(),
         defaultSafeHeight: units === METRIC_UNITS ? 10 : 0.4,
     });
 
+    // useState only reads lastLine on mount; keep the suggestion in step with it
+    useEffect(() => {
+        setState((prev) => ({
+            ...prev,
+            value: lastLine,
+            startFromLine: getSuggestedStartLine(lastLine),
+        }));
+    }, [lastLine]);
+
     // update units for safe height
     useEffect(() => {
-        setState({
-            ...state,
+        setState((prev) => ({
+            ...prev,
             safeHeight: calculateSafeHeight(),
             defaultSafeHeight: units === METRIC_UNITS ? 10 : 0.4,
-        });
+        }));
     }, [units, safeRetractHeight]);
 
     const handleStartFromLine = () => {
@@ -169,8 +179,7 @@ const StartFromLine = ({
                                     resuming about <strong>10 lines</strong>{' '}
                                     earlier:{' '}
                                     <strong>
-                                        line{' '}
-                                        {lastLine - 10 >= 0 ? lastLine - 10 : 0}
+                                        line {getSuggestedStartLine(lastLine)}
                                     </strong>
                                 </p>
                             )}
