@@ -6,7 +6,12 @@
  */
 
 import { Confirm } from 'app/components/ConfirmationDialog/ConfirmationDialogLib';
-import type { WORKFLOW_STATES_T } from 'app/constants';
+import {
+    ALARM,
+    ALARM_ERROR_TYPES,
+    isHomingRequiredAlarm,
+    type WORKFLOW_STATES_T,
+} from 'app/constants';
 import type {
     ControllerSettings,
     EEPROMDescriptions,
@@ -348,6 +353,37 @@ export function* initialize() {
                     cancelLabel: i18n.t('common:actions.reset'),
                 });
             }
+        },
+    );
+
+    // ── Alarms / errors ─────────────────────────────────────────────────────
+    // Mirrors the desktop handler: toast, and publish 'error' so the wizard
+    // can clear its "Running…" state (see WizardBridge).
+    controller.addListener(
+        'error',
+        (error: {
+            type: string;
+            code?: number | string;
+            description?: string;
+        }) => {
+            if (
+                ALARM_ERROR_TYPES.includes(error.type) &&
+                !isHomingRequiredAlarm(error)
+            ) {
+                toast.error(
+                    i18n.t(
+                        error.type === ALARM
+                            ? 'notifications:controller.alarm'
+                            : 'notifications:controller.error',
+                        {
+                            code: error.code,
+                            description: error.description,
+                        },
+                    ),
+                    { position: 'bottom-right' },
+                );
+            }
+            pubsub.publish('error', error);
         },
     );
 

@@ -42,6 +42,16 @@ describe('resolveCarveMode', () => {
         );
     });
 
+    it('lets alarm win over a visible tool-change wizard', () => {
+        expect(
+            resolveCarveMode({
+                ...base,
+                activeState: 'Alarm',
+                wizardVisible: true,
+            }),
+        ).toBe('alarm');
+    });
+
     it('lets alarm win over a running job', () => {
         expect(
             resolveCarveMode({
