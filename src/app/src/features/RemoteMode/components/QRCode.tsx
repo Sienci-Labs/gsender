@@ -1,10 +1,9 @@
 import Button from 'app/components/Button';
 import { i18n, useAppTranslation } from 'app/i18n';
+import { copyToClipboard } from 'app/lib/copyToClipboard';
 import { toast } from 'app/lib/toaster';
 import { FaCopy } from 'react-icons/fa';
 import QRCode from 'react-qr-code';
-
-import { copyToClipboard } from '../utils';
 
 export function QRCodeDisplay({ address = '192.168.0.10:8000' }) {
     const { t } = useAppTranslation();

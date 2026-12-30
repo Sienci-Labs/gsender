@@ -3,6 +3,7 @@ import type { FIRMWARE_TYPES_T } from 'app/definitions/firmware';
 import { i18n, useAppTranslation } from 'app/i18n';
 import { useCarveVisible } from 'app/hooks/useCarveVisible';
 import controller from 'app/lib/controller';
+import { copyToClipboard } from 'app/lib/copyToClipboard';
 import { toast } from 'app/lib/toaster';
 import isElectron from 'is-electron';
 import { Unplug } from 'lucide-react';
@@ -108,31 +109,31 @@ const Console = ({
             return;
         }
 
-        try {
-            await navigator.clipboard.writeText(
-                lastMessages.map((item) => item.message).join('\n'),
-            );
+        const { success } = await copyToClipboard(
+            lastMessages.map((item) => item.message).join('\n'),
+        );
 
-            toast.success(
-                i18n.t('notifications:console.commandsCopied', {
-                    count: lastMessages.length,
-                }),
-                {
-                    duration: 3000,
-                    position: 'bottom-right',
-                },
-            );
-
-            posthog?.capture('console_history_copied', {
-                commands: lastMessages.map((item) => item.message),
-            });
-        } catch (error) {
+        if (!success) {
             toast.error(i18n.t('notifications:console.copyFailed'), {
                 duration: 3000,
                 position: 'bottom-right',
             });
-            console.error('Failed to copy commands to clipboard:', error);
+            return;
         }
+
+        toast.success(
+            i18n.t('notifications:console.commandsCopied', {
+                count: lastMessages.length,
+            }),
+            {
+                duration: 3000,
+                position: 'bottom-right',
+            },
+        );
+
+        posthog?.capture('console_history_copied', {
+            commands: lastMessages.map((item) => item.message),
+        });
     };
 
     const handlePopout = () => {

@@ -1,5 +1,6 @@
 import Button from 'app/components/Button';
 import { i18n, useAppTranslation } from 'app/i18n';
+import { copyToClipboard } from 'app/lib/copyToClipboard';
 import { toast } from 'app/lib/toaster';
 import throttle from 'lodash/throttle';
 import uniqueId from 'lodash/uniqueId';
@@ -15,7 +16,14 @@ const GcodeViewer: React.FC<GcodeViewerProps> = ({ gcode, className = '' }) => {
     const { t } = useAppTranslation();
     const handleCopy = throttle(
         async () => {
-            await navigator.clipboard?.writeText(gcode);
+            const { success } = await copyToClipboard(gcode);
+
+            if (!success) {
+                toast.error(i18n.t('notifications:gcode.copyFailed'), {
+                    position: 'bottom-right',
+                });
+                return;
+            }
 
             toast.info(i18n.t('notifications:gcode.copiedToClipboard'), {
                 position: 'bottom-right',

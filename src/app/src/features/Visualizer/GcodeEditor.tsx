@@ -12,6 +12,7 @@ import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import { i18n, useAppTranslation } from 'app/i18n';
 import controller from 'app/lib/controller';
+import { copyToClipboard } from 'app/lib/copyToClipboard';
 import { uploadGcodeFileToServer } from 'app/lib/fileupload';
 import { toast } from 'app/lib/toaster';
 import { cn } from 'app/lib/utils';
@@ -665,7 +666,10 @@ const GcodeEditor = ({ onClose }: GcodeEditorProps) => {
                 // Copy all if nothing selected
                 textToCopy = gcodeLines.join('\n');
             }
-            await navigator.clipboard.writeText(textToCopy);
+            const { success, error } = await copyToClipboard(textToCopy);
+            if (!success) {
+                throw new Error(error);
+            }
             toast.info(
                 selectedLines.size > 0
                     ? i18n.t('notifications:gcode.linesCopied', {
