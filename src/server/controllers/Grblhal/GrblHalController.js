@@ -3201,13 +3201,17 @@ class GrblHalController {
 						if (this.connection.isNetwork()) {
 							const [address] = this.connection.getFTPInfo();
 							const FTPPort = Number(this.runner.getSetting("$308", 21));
-							await this.ftpClient.openConnection(
-								address,
-								FTPPort,
-								"grblHAL",
-								"grblHAL",
-							);
-							await this.ftpClient.sendFile(fileData);
+							try {
+								await this.ftpClient.openConnection(
+									address,
+									FTPPort,
+									"grblHAL",
+									"grblHAL",
+								);
+								await this.ftpClient.sendFile(fileData);
+							} catch (err) {
+								// Already reported by the ftpClient "error" listener
+							}
 							return;
 						}
 						// Errors already reach the client via the ymodem
@@ -3235,13 +3239,17 @@ class GrblHalController {
 						if (this.connection.isNetwork()) {
 							const [address] = this.connection.getFTPInfo();
 							const FTPPort = Number(this.runner.getSetting("$308", 21));
-							await this.ftpClient.openConnection(
-								address,
-								FTPPort,
-								"grblHAL",
-								"grblHAL",
-							);
-							await this.ftpClient.sendFiles(files);
+							try {
+								await this.ftpClient.openConnection(
+									address,
+									FTPPort,
+									"grblHAL",
+									"grblHAL",
+								);
+								await this.ftpClient.sendFiles(files);
+							} catch (err) {
+								// Already reported by the ftpClient "error" listener
+							}
 							return;
 						}
 						// See the matching note in "ymodem:upload" above.
