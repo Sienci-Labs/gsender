@@ -187,6 +187,10 @@
     "gamepad": {
       "label": "Manette",
       "description": "Déplacez la machine, définissez les zéros, lancez des travaux et plus encore avec la plupart des manettes courantes. Créez votre propre profil ou utilisez un profil prédéfini."
+    },
+    "showStock": {
+      "label": "Afficher les dimensions du brut",
+      "description": "Trace le contour du brut dans la vue 3D si le fichier contient ses dimensions (fichiers gCAM)."
     }
   },
   "customizeUi": {

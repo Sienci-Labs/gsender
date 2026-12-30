@@ -187,6 +187,10 @@
     "gamepad": {
       "label": "Gamepad",
       "description": "Desplace la máquina, establezca ceros, inicie trabajos y mucho más fácilmente con los gamepads más comunes. Cree su propio perfil o use uno predefinido."
+    },
+    "showStock": {
+      "label": "Mostrar tamaño del material",
+      "description": "Muestra el contorno del material en el visualizador si el archivo incluye sus dimensiones (archivos de gCAM)."
     }
   },
   "customizeUi": {

@@ -144,7 +144,8 @@
     "openStepThrough": "Ouvrir l'exécution pas à pas du G-code",
     "stepThrough": "G-code pas à pas",
     "reloadFile": "Recharger le fichier",
-    "reloadFileConfirm": "Le fichier actuel va être rechargé depuis le disque."
+    "reloadFileConfirm": "Le fichier actuel va être rechargé depuis le disque.",
+    "stock": "Brut"
   },
   "gcodeStepper": {
     "sourceHeading_many": "G-code ({{lines}} lignes)",
@@ -196,7 +197,37 @@
     "noTools": "Aucun outil trouvé dans ce fichier.",
     "title": "G-code pas à pas",
     "close": "Fermer le mode pas à pas",
-    "readingPositions": "Lecture des positions… {{percent}}%"
+    "readingPositions": "Lecture des positions… {{percent}}%",
+    "meaning": {
+      "rapid": "Rapide",
+      "linear": "Linéaire",
+      "arcCw": "Arc horaire",
+      "arcCcw": "Arc antihoraire",
+      "planeXY": "XY",
+      "planeXZ": "XZ",
+      "planeYZ": "YZ",
+      "inches": "Pouces",
+      "millimetres": "mm",
+      "absolute": "Absolu",
+      "incremental": "Incrémental",
+      "inverseTime": "Temps inverse",
+      "perMinute": "Par min",
+      "clockwise": "Horaire",
+      "counterClockwise": "Antihoraire",
+      "off": "Arrêt",
+      "mist": "Brouillard",
+      "flood": "Arrosage",
+      "workOffset": "P{{slot}}",
+      "noTool": "Aucun",
+      "inPerMin": "in/min",
+      "mmPerMin": "mm/min",
+      "rpm": "RPM"
+    },
+    "shortTitle": "Pas à pas",
+    "description": "Vérifier les positions et les états modaux ligne par ligne",
+    "workPositionLabel": "Position de travail",
+    "lineProgress": "Ligne {{line}} / {{total}}",
+    "centerOnPosition": "Centrer sur la position de la ligne actuelle"
   },
   "layout": {
     "logoAlt": "Logo gSender",
@@ -224,7 +255,14 @@
       "remaining": "restant",
       "lines": "{{current}} / {{total}} lignes",
       "cutting": "{{time}} d'usinage",
-      "spinningDrill": "Foret en rotation"
+      "spinningDrill": "Foret en rotation",
+      "lastTool": "Dernier outil",
+      "paused": "En pause",
+      "elapsed": "Écoulé",
+      "linesSent": "Lignes envoyées",
+      "nextTool_one": "Ensuite : <swatch/> <tool>{{tool}}</tool> dans {{lines}} ligne",
+      "nextTool_many": "Ensuite : <swatch/> <tool>{{tool}}</tool> dans {{lines}} lignes",
+      "nextTool_other": "Ensuite : <swatch/> <tool>{{tool}}</tool> dans {{lines}} lignes"
     },
     "startFromLine": {
       "button": "Démarrer à",
@@ -236,7 +274,10 @@
       "safeHeight": "Avec hauteur de sécurité :",
       "safeHeightHint": "(au-dessus de la hauteur maximale du fichier)",
       "calculates": "Calcule tous les mouvements, attributs et automatisations gSender de votre CNC pour reprendre exactement là où vous vous étiez arrêté.",
-      "start": "Démarrer à la ligne"
+      "start": "Démarrer à la ligne",
+      "startingAt": "Démarrage à la ligne {{line}}",
+      "starting": "Démarrage à partir d’une ligne",
+      "setup": "L’axe Z remonte, l’état de la broche et les états modaux sont rétablis, puis la machine rejoint la position de départ. Le travail démarre à la fin de la préparation."
     },
     "atcValidation": {
       "outOfRange": {
@@ -268,7 +309,8 @@
         "loadTool": "Chargez l'outil que vous souhaitez utiliser dans la broche avant de réessayer.",
         "alternative": "Vous pouvez aussi mettre à jour votre post-processeur pour inclure une commande de changement d'outil dans votre fichier."
       }
-    }
+    },
+    "emergencyStop": "Arrêt d’urgence"
   },
   "jogging": {
     "tab": {
@@ -306,7 +348,8 @@
       "customAriaLabel": "Utiliser le préréglage de jog Personnalisé"
     },
     "stopAriaLabel": "Arrêter le jog",
-    "wheelArrowsAlt": "Flèches de la molette de jog"
+    "wheelArrowsAlt": "Flèches de la molette de jog",
+    "editPreset": "Modifier le préréglage de déplacement"
   },
   "keyboard": {
     "editArea": {
@@ -717,6 +760,7 @@
     "stitching": "Setting up job queue…",
     "addFiles": "Add Files",
     "clear": "Clear",
-    "load": "Load Queue"
+    "load": "Load Queue",
+    "restoreOrder": "Rétablir l’ordre de gCAM"
   }
 }

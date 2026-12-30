@@ -13,7 +13,8 @@
     "save": "Guardar",
     "yes": "Sí",
     "copyToClipboard": "Copiar al portapapeles",
-    "goBack": "Volver"
+    "goBack": "Volver",
+    "open": "Abrir"
   },
   "language": {
     "label": "Idioma",

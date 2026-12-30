@@ -143,7 +143,8 @@
     "openStepThrough": "G-code-Einzelschritt öffnen",
     "stepThrough": "G-code-Einzelschritt",
     "reloadFile": "Datei neu laden",
-    "reloadFileConfirm": "Dadurch wird die aktuelle Datei neu vom Datenträger geladen."
+    "reloadFileConfirm": "Dadurch wird die aktuelle Datei neu vom Datenträger geladen.",
+    "stock": "Rohteil"
   },
   "gcodeStepper": {
     "sourceHeading_one": "G-code ({{lines}} Zeile)",
@@ -191,7 +192,37 @@
     "noTools": "Keine Werkzeuge in dieser Datei gefunden.",
     "title": "G-code-Einzelschritt",
     "close": "Einzelschritt schließen",
-    "readingPositions": "Positionen werden gelesen… {{percent}} %"
+    "readingPositions": "Positionen werden gelesen… {{percent}} %",
+    "meaning": {
+      "rapid": "Eilgang",
+      "linear": "Linear",
+      "arcCw": "Bogen rechts",
+      "arcCcw": "Bogen links",
+      "planeXY": "XY",
+      "planeXZ": "XZ",
+      "planeYZ": "YZ",
+      "inches": "Zoll",
+      "millimetres": "mm",
+      "absolute": "Absolut",
+      "incremental": "Inkremental",
+      "inverseTime": "Inverse Zeit",
+      "perMinute": "Pro Min.",
+      "clockwise": "Rechtslauf",
+      "counterClockwise": "Linkslauf",
+      "off": "Aus",
+      "mist": "Nebel",
+      "flood": "Flut",
+      "workOffset": "P{{slot}}",
+      "noTool": "Kein Werkzeug",
+      "inPerMin": "in/min",
+      "mmPerMin": "mm/min",
+      "rpm": "RPM"
+    },
+    "shortTitle": "Einzelschritt",
+    "description": "Positionen und Modalzustände zeilenweise prüfen",
+    "workPositionLabel": "Werkstückposition",
+    "lineProgress": "Zeile {{line}} / {{total}}",
+    "centerOnPosition": "Auf Position der aktuellen Zeile zentrieren"
   },
   "layout": {
     "logoAlt": "gSender-Logo",
@@ -219,7 +250,13 @@
       "remaining": "verbleibend",
       "lines": "{{current}} / {{total}} Zeilen",
       "cutting": "{{time}} Fräsen",
-      "spinningDrill": "Bohrer dreht sich"
+      "spinningDrill": "Bohrer dreht sich",
+      "lastTool": "Letztes Werkzeug",
+      "paused": "Pausiert",
+      "elapsed": "Vergangen",
+      "linesSent": "Gesendete Zeilen",
+      "nextTool_one": "Danach: <swatch/> <tool>{{tool}}</tool> in {{lines}} Zeile",
+      "nextTool_other": "Danach: <swatch/> <tool>{{tool}}</tool> in {{lines}} Zeilen"
     },
     "startFromLine": {
       "button": "Starten ab",
@@ -231,7 +268,10 @@
       "safeHeight": "Mit Sicherheitshöhe:",
       "safeHeightHint": "(Abstand über der maximalen Höhe der Datei)",
       "calculates": "Berechnet alle CNC-Bewegungen, Attribute und gSender-Automatisierungen, um genau dort weiterzumachen, wo Sie aufgehört haben.",
-      "start": "Ab Zeile starten"
+      "start": "Ab Zeile starten",
+      "startingAt": "Start ab Zeile {{line}}",
+      "starting": "Start ab Zeile",
+      "setup": "Die Z-Achse fährt hoch, der Spindelzustand und die Modalzustände werden wiederhergestellt und die Startposition wird angefahren. Danach beginnt der Auftrag."
     },
     "atcValidation": {
       "outOfRange": {
@@ -261,7 +301,8 @@
         "loadTool": "Setzen Sie das gewünschte Werkzeug in die Spindel ein, bevor Sie es erneut versuchen.",
         "alternative": "Alternativ können Sie Ihren Postprozessor so anpassen, dass Ihre Datei einen Werkzeugwechselbefehl enthält."
       }
-    }
+    },
+    "emergencyStop": "Not-Halt"
   },
   "jogging": {
     "tab": {
@@ -299,7 +340,8 @@
       "customAriaLabel": "Voreinstellung „Benutzerdefiniert“ wählen"
     },
     "stopAriaLabel": "Verfahren stoppen",
-    "wheelArrowsAlt": "Pfeile des Verfahrrads"
+    "wheelArrowsAlt": "Pfeile des Verfahrrads",
+    "editPreset": "Verfahrvoreinstellung bearbeiten"
   },
   "keyboard": {
     "editArea": {
@@ -702,6 +744,7 @@
     "stitching": "Setting up job queue…",
     "addFiles": "Add Files",
     "clear": "Clear",
-    "load": "Load Queue"
+    "load": "Load Queue",
+    "restoreOrder": "gCAM-Reihenfolge wiederherstellen"
   }
 }

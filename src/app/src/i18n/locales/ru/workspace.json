@@ -145,7 +145,8 @@
     "openStepThrough": "Открыть пошаговый просмотр G-code",
     "stepThrough": "Пошаговый просмотр G-code",
     "reloadFile": "Перезагрузить файл",
-    "reloadFileConfirm": "Текущий файл будет заново загружен с диска."
+    "reloadFileConfirm": "Текущий файл будет заново загружен с диска.",
+    "stock": "Заготовка"
   },
   "gcodeStepper": {
     "sourceHeading_few": "G-code ({{lines}} строки)",
@@ -201,7 +202,37 @@
     "noTools": "В этом файле не найдено инструментов.",
     "title": "Пошаговый просмотр G-code",
     "close": "Закрыть пошаговый просмотр",
-    "readingPositions": "Чтение положений… {{percent}}%"
+    "readingPositions": "Чтение положений… {{percent}}%",
+    "meaning": {
+      "rapid": "Ускоренно",
+      "linear": "Линейно",
+      "arcCw": "Дуга по ЧС",
+      "arcCcw": "Дуга против ЧС",
+      "planeXY": "XY",
+      "planeXZ": "XZ",
+      "planeYZ": "YZ",
+      "inches": "Дюймы",
+      "millimetres": "mm",
+      "absolute": "Абсолютно",
+      "incremental": "Приращения",
+      "inverseTime": "Обратное время",
+      "perMinute": "В минуту",
+      "clockwise": "По ЧС",
+      "counterClockwise": "Против ЧС",
+      "off": "Выкл.",
+      "mist": "Туман",
+      "flood": "Поток",
+      "workOffset": "P{{slot}}",
+      "noTool": "Нет",
+      "inPerMin": "in/min",
+      "mmPerMin": "mm/min",
+      "rpm": "RPM"
+    },
+    "shortTitle": "По шагам",
+    "description": "Просмотр координат и модальных состояний по строкам",
+    "workPositionLabel": "Рабочие координаты",
+    "lineProgress": "Строка {{line}} из {{total}}",
+    "centerOnPosition": "Центрировать по позиции текущей строки"
   },
   "layout": {
     "logoAlt": "Логотип gSender",
@@ -229,7 +260,15 @@
       "remaining": "осталось",
       "lines": "Строки: {{current}} / {{total}}",
       "cutting": "Резка: {{time}}",
-      "spinningDrill": "Вращение сверла"
+      "spinningDrill": "Вращение сверла",
+      "lastTool": "Последний инструмент",
+      "paused": "Пауза",
+      "elapsed": "Прошло",
+      "linesSent": "Отправлено строк",
+      "nextTool_one": "Далее: <swatch/> <tool>{{tool}}</tool> через {{lines}} строку",
+      "nextTool_few": "Далее: <swatch/> <tool>{{tool}}</tool> через {{lines}} строки",
+      "nextTool_many": "Далее: <swatch/> <tool>{{tool}}</tool> через {{lines}} строк",
+      "nextTool_other": "Далее: <swatch/> <tool>{{tool}}</tool> через {{lines}} строки"
     },
     "startFromLine": {
       "button": "Начать с",
@@ -241,7 +280,10 @@
       "safeHeight": "Безопасная высота:",
       "safeHeightHint": "(над максимальной высотой файла)",
       "calculates": "Рассчитывает все перемещения станка, параметры и автоматизации gSender, чтобы продолжить ровно с того места, где вы остановились.",
-      "start": "Начать со строки"
+      "start": "Начать со строки",
+      "startingAt": "Запуск со строки {{line}}",
+      "starting": "Запуск со строки",
+      "setup": "Ось Z поднимается, восстанавливаются состояние шпинделя и модальные режимы, затем станок перемещается в начальную позицию. После подготовки начнётся выполнение задания."
     },
     "atcValidation": {
       "outOfRange": {
@@ -275,7 +317,8 @@
         "loadTool": "Установите нужный инструмент в шпиндель и повторите попытку.",
         "alternative": "Либо обновите постпроцессор, чтобы в файл добавлялась команда смены инструмента."
       }
-    }
+    },
+    "emergencyStop": "Аварийный останов"
   },
   "jogging": {
     "tab": {
@@ -313,7 +356,8 @@
       "customAriaLabel": "Выбрать пользовательскую предустановку"
     },
     "stopAriaLabel": "Остановить перемещение",
-    "wheelArrowsAlt": "Стрелки колеса перемещения"
+    "wheelArrowsAlt": "Стрелки колеса перемещения",
+    "editPreset": "Изменить предустановку перемещения"
   },
   "keyboard": {
     "editArea": {
@@ -732,6 +776,7 @@
     "stitching": "Setting up job queue…",
     "addFiles": "Add Files",
     "clear": "Clear",
-    "load": "Load Queue"
+    "load": "Load Queue",
+    "restoreOrder": "Восстановить порядок gCAM"
   }
 }

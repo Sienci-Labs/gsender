@@ -5,6 +5,7 @@ import {
 } from 'app/components/shadcn/Dialog.tsx';
 import { IMPERIAL_UNITS } from 'app/constants';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
+import { useAppTranslation } from 'app/i18n';
 import cn from 'classnames';
 import { Minus, Plus, Settings } from 'lucide-react';
 import { useState } from 'react';
@@ -126,6 +127,7 @@ function Editor({
     preset: JogPresetId;
     onDone: () => void;
 }) {
+    const { t } = useAppTranslation();
     const { units } = useWorkspaceState();
     const unitKey = units === IMPERIAL_UNITS ? 'in' : 'mm';
     const [texts, setTexts] = useState<Record<FieldKey, string>>(() => {
@@ -187,7 +189,7 @@ function Editor({
                     onClick={onDone}
                     className="flex-1 h-14 rounded-xl border border-outline-subtle bg-surface-raised font-mono text-sm font-bold uppercase tracking-[0.04em] text-content-muted touch-manipulation"
                 >
-                    Cancel
+                    {t('common:actions.cancel')}
                 </button>
                 <button
                     type="button"
@@ -208,7 +210,7 @@ function Editor({
                             : 'bg-surface-disabled text-content-disabled',
                     )}
                 >
-                    Save
+                    {t('common:actions.save')}
                 </button>
             </div>
         </>
@@ -229,13 +231,14 @@ export function JogPresetSettingsButton({
     className?: string;
     iconClassName?: string;
 }) {
+    const { t } = useAppTranslation();
     const [open, setOpen] = useState(false);
 
     return (
         <>
             <button
                 type="button"
-                aria-label="Edit jog preset"
+                aria-label={t('workspace:jogging.editPreset')}
                 onClick={() => setOpen(true)}
                 className={className}
             >

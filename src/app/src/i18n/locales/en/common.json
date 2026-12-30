@@ -13,7 +13,8 @@
     "save": "Save",
     "yes": "Yes",
     "goBack": "Go Back",
-    "copyToClipboard": "Copy to Clipboard"
+    "copyToClipboard": "Copy to Clipboard",
+    "open": "Open"
   },
   "language": {
     "label": "Language",

@@ -1,5 +1,6 @@
 import type { ToolEntry } from 'app/features/ToolsPage/registry';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
+import { useAppTranslation } from 'app/i18n';
 import type { RootState } from 'app/store/redux';
 import cn from 'classnames';
 import { Crosshair, LocateFixed, Scan, Waypoints } from 'lucide-react';
@@ -30,6 +31,7 @@ export default function VizViewTray({
     previewing = false,
     onOpenTool,
 }: Props) {
+    const { t } = useAppTranslation();
     const fileLoaded = useTypedSelector((s: RootState) => s.file.fileLoaded);
     const isConnected = useTypedSelector(
         (s: RootState) => s.connection.isConnected,
@@ -41,7 +43,7 @@ export default function VizViewTray({
                 <button
                     type="button"
                     className={BUTTON}
-                    aria-label="Center on stepped position"
+                    aria-label={t('workspace:gcodeStepper.centerOnPosition')}
                     onClick={() => visualizerRef.current?.focusToBit()}
                 >
                     <LocateFixed className="h-5 w-5" aria-hidden />

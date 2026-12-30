@@ -280,7 +280,12 @@
       "inPerMin": "in/min",
       "mmPerMin": "mm/min",
       "rpm": "RPM"
-    }
+    },
+    "shortTitle": "Step through",
+    "description": "Inspect positions and modals line by line",
+    "workPositionLabel": "Work position",
+    "lineProgress": "Line {{line}} / {{total}}",
+    "centerOnPosition": "Center on stepped position"
   },
   "jobControl": {
     "atcValidation": {
@@ -325,7 +330,10 @@
       "safeHeight": "With Safe Height:",
       "safeHeightHint": "(amount above the max height of the file)",
       "calculates": "Calculates all your CNC movements, attributes, and gSender automations to pick up right where you left off.",
-      "start": "Start from Line"
+      "start": "Start from Line",
+      "startingAt": "Starting from line {{line}}",
+      "starting": "Starting from line",
+      "setup": "Raising Z, restoring spindle and modal state, and moving to the start position. The job begins once setup finishes."
     },
     "outline": "Outline",
     "progress": {
@@ -338,7 +346,13 @@
       "remaining": "remaining",
       "lines": "{{current}} / {{total}} Lines",
       "cutting": "{{time}} cutting",
-      "spinningDrill": "Spinning Drill"
+      "spinningDrill": "Spinning Drill",
+      "lastTool": "Last tool",
+      "paused": "Paused",
+      "elapsed": "Elapsed",
+      "linesSent": "Lines sent",
+      "nextTool_one": "Next: <swatch/> <tool>{{tool}}</tool> in {{lines}} line",
+      "nextTool_other": "Next: <swatch/> <tool>{{tool}}</tool> in {{lines}} lines"
     },
     "start": "Start",
     "pause": "Pause",
@@ -348,7 +362,8 @@
       "laser": "Laser",
       "spindle": "Spindle",
       "power": "Power"
-    }
+    },
+    "emergencyStop": "Emergency stop"
   },
   "visualizer": {
     "loading": "Loading...",
@@ -703,7 +718,8 @@
       "rapidAriaLabel": "Set to Rapid jog preset",
       "custom": "Custom",
       "customAriaLabel": "Set to Custom jog preset"
-    }
+    },
+    "editPreset": "Edit jog preset"
   },
   "jobQueue": {
     "open": "Job Queue",

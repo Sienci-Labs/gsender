@@ -9,6 +9,7 @@ import {
 import { runOutline } from 'app/features/JobControl/OutlineButton';
 import ControlButton from 'app/features/JobControl/ControlButton';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
+import { useAppTranslation } from 'app/i18n';
 import type { RootState } from 'app/store/redux';
 import cx from 'classnames';
 import get from 'lodash/get';
@@ -44,6 +45,7 @@ function HoldToStartButton(props: {
 
 /** One job slot (Start / Pause / Resume) next to a constant Stop. */
 export default function VizJobControls({ mode }: { mode: CarveMode }) {
+    const { t } = useAppTranslation();
     const posthog = usePostHog();
     const workflow = useTypedSelector((s: RootState) =>
         get(s, 'controller.workflow'),
@@ -115,7 +117,7 @@ export default function VizJobControls({ mode }: { mode: CarveMode }) {
                     )}
                 >
                     <ScanLine className="w-[18px] h-[18px]" />
-                    <span>Outline</span>
+                    <span>{t('workspace:jobControl.outline')}</span>
                 </HoldButton>
             )}
         </div>
