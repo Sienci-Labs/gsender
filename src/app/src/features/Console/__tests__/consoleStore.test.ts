@@ -7,7 +7,7 @@ import {
     seedConsole,
     subscribe,
 } from '../consoleStore';
-import { matchesFilter } from '../definitions';
+import { isMessageVisible, matchesFilter } from '../definitions';
 
 describe('consoleStore', () => {
     beforeEach(() => {
@@ -148,6 +148,47 @@ describe('matchesFilter', () => {
         expect(matchesFilter(message('gcode'), 'gcode')).toBe(true);
         expect(matchesFilter(message('response'), 'gcode')).toBe(false);
         expect(matchesFilter(message('system'), 'system')).toBe(true);
+    });
+});
+
+describe('isMessageVisible', () => {
+    const line = (message: string, type: string) =>
+        ({ id: '1', message, type }) as Parameters<typeof isMessageVisible>[0];
+
+    it('keeps ok lines while the toggle is off', () => {
+        expect(isMessageVisible(line('ok', 'response'), 'all', false)).toBe(
+            true,
+        );
+    });
+
+    it.each(['ok', ' ok ', 'ok\r\n'])('hides a bare ok reply: %j', (text) => {
+        expect(isMessageVisible(line(text, 'response'), 'all', true)).toBe(
+            false,
+        );
+    });
+
+    it.each([
+        ['ok then', 'response'],
+        ['[MSG:probe ok]', 'response'],
+        ['okay', 'response'],
+        ['error:20', 'error'],
+        ['error:20', 'response'],
+        ['ok', 'gcode'],
+        ['ok', 'system'],
+    ])('keeps %j of type %s', (text, type) => {
+        expect(isMessageVisible(line(text, type), 'all', true)).toBe(true);
+    });
+
+    it('applies on top of the active filter', () => {
+        const ok = line('ok', 'response');
+        const reply = line('<Idle>', 'response');
+        const error = line('error:20', 'error');
+
+        expect(isMessageVisible(ok, 'response', false)).toBe(true);
+        expect(isMessageVisible(ok, 'response', true)).toBe(false);
+        expect(isMessageVisible(reply, 'response', true)).toBe(true);
+        expect(isMessageVisible(reply, 'faults', true)).toBe(false);
+        expect(isMessageVisible(error, 'faults', true)).toBe(true);
     });
 });
 

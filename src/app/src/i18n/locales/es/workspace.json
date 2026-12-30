@@ -19,6 +19,7 @@
     "noMatchingMessages": "Ningún mensaje coincide con este filtro",
     "noOutput": "Aún no hay salida en la consola",
     "filterLabel": "Filtrar mensajes de la consola",
+    "hideOk": "Ocultar ok",
     "copyLast": "Copiar los últimos {{limit}} mensajes",
     "clear": "Limpiar consola",
     "popOut": "Abrir consola en ventana",

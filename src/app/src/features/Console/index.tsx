@@ -18,7 +18,7 @@ import {
     getMessages,
     seedConsole,
 } from './consoleStore';
-import { type ConsoleFilter, matchesFilter } from './definitions';
+import { type ConsoleFilter, isMessageVisible } from './definitions';
 import { useConsoleMessages } from './useConsoleMessages';
 
 import './styles.css';
@@ -40,6 +40,7 @@ const Console = ({
 }: ConsoleProps) => {
     const [port, setPort] = useState(controller.port);
     const [filter, setFilter] = useState<ConsoleFilter>('all');
+    const [hideOk, setHideOk] = useState(false);
     const posthog = usePostHog();
     const { t } = useAppTranslation();
     const carveVisible = useCarveVisible();
@@ -62,10 +63,12 @@ const Console = ({
 
     const visibleMessages = useMemo(
         () =>
-            filter === 'all'
+            filter === 'all' && !hideOk
                 ? messages
-                : messages.filter((message) => matchesFilter(message, filter)),
-        [messages, filter],
+                : messages.filter((message) =>
+                      isMessageVisible(message, filter, hideOk),
+                  ),
+        [messages, filter, hideOk],
     );
 
     const controllerEvents: {
@@ -265,6 +268,8 @@ const Console = ({
                 <ConsoleToolbar
                     filter={filter}
                     onFilterChange={setFilter}
+                    hideOk={hideOk}
+                    onHideOkChange={setHideOk}
                     onCopy={handleCopy}
                     onClear={handleClear}
                     onPopout={handlePopout}
@@ -274,7 +279,9 @@ const Console = ({
                 <ConsoleList
                     messages={visibleMessages}
                     isActive={isActive && carveVisible}
-                    isFiltered={filter !== 'all' && messages.length > 0}
+                    isFiltered={
+                        (filter !== 'all' || hideOk) && messages.length > 0
+                    }
                 />
                 <ConsoleInput />
             </div>
