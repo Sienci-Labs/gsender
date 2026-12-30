@@ -1444,10 +1444,12 @@ class GcodeViewer extends Component<Props> {
             const outlineMode = store.get('workspace.outlineMode', 'Detailed');
             const outlineSpeed = store.get('workspace.outlineSpeed', null);
 
+            const { content: fileContent, bbox } = reduxStore.getState().file;
+            // No rendered toolpath (lightweight mode, or the geometry never
+            // reached this viewer): outline the parsed file's bbox instead.
+            const hasHull = positionChunks.some((chunk) => chunk.length > 0);
             const isRapidless = outlineMode === OUTLINE_MODE_RAPIDLESS_SQUARE;
-            const content = isRapidless
-                ? reduxStore.getState().file.content
-                : null;
+            const content = isRapidless ? fileContent : null;
 
             maxRuntime = setTimeout(() => {
                 outlineWorker.terminate();
@@ -1473,8 +1475,9 @@ class GcodeViewer extends Component<Props> {
             outlineWorker.onmessageerror = onWorkerError;
             outlineWorker.postMessage({
                 isLaser,
-                parsedData: isRapidless ? [] : positionChunks,
-                mode: outlineMode,
+                parsedData: isRapidless || !hasHull ? [] : positionChunks,
+                mode: isRapidless || hasHull ? outlineMode : 'Square',
+                bbox,
                 zTravel,
                 ...(isRapidless && { content }),
                 outlineSpeed,
