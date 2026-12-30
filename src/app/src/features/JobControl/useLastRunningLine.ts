@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useTypedSelector } from 'app/hooks/useTypedSelector';
+import pubsub from 'pubsub-js';
+import { useEffect, useRef, useState } from 'react';
 
 // How far before the last running line we suggest resuming from.
 export const START_FROM_LINE_OFFSET = 10;
@@ -18,12 +20,21 @@ export const getSuggestedStartLine = (lastLine: number): number =>
  *
  * Once the job has finished (finishTime set) it is reset to 1, as there is
  * nothing to recover.
+ *
+ * Shared by the desktop JobControl and the pendant's File tab. The caller must
+ * stay mounted while a job runs, or there is nothing tracking the line.
  */
-export const useLastRunningLine = (
-    currentLineRunning: number | undefined,
-    finishTime: number,
-) => {
+export const useLastRunningLine = (): number => {
+    const currentLineRunning = useTypedSelector(
+        (state) => state.controller.sender.status?.currentLineRunning ?? 0,
+    );
+    const finishTime = useTypedSelector(
+        (state) => state.controller.sender.status?.finishTime ?? 0,
+    );
     const [lastLine, setLastLine] = useState(1);
+
+    const currentLineRef = useRef(currentLineRunning);
+    currentLineRef.current = currentLineRunning;
 
     useEffect(() => {
         // finishTime is set once every line is acknowledged, but the estimated
@@ -39,5 +50,32 @@ export const useLastRunningLine = (
         }
     }, [finishTime]);
 
-    return [lastLine, setLastLine] as const;
+    useEffect(() => {
+        const tokens = [
+            // Published by ControlButton. finishTime is set when every line is
+            // acknowledged, but the machine can still be working through its
+            // buffer; stopping then leaves a line worth recovering.
+            pubsub.subscribe('job:stopRequested', () => {
+                // Already rewound (0): keep the line tracked so far.
+                if (currentLineRef.current > 0) {
+                    setLastLine(currentLineRef.current);
+                }
+            }),
+            pubsub.subscribe(
+                'disconnect:recovery',
+                (_msg: string, data: { currentLineRunning?: number }) => {
+                    if (data?.currentLineRunning) {
+                        setLastLine(data.currentLineRunning);
+                    }
+                },
+            ),
+        ];
+        return () => {
+            tokens.forEach((token) => {
+                pubsub.unsubscribe(token);
+            });
+        };
+    }, []);
+
+    return lastLine;
 };

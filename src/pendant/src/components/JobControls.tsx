@@ -3,11 +3,9 @@ import ControlButton from 'app/features/JobControl/ControlButton';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import type { RootState } from 'app/store/redux';
 import get from 'lodash/get';
-import { JSX, useState } from 'react';
+import type { JSX } from 'react';
 
 export default function JobControls() {
-    const [lastLine, setLastLine] = useState<number | null>(null);
-
     const workflow = useTypedSelector((s: RootState) =>
         get(s, 'controller.workflow'),
     );
@@ -21,10 +19,6 @@ export default function JobControls() {
         get(s, 'file.fileLoaded', false),
     );
 
-    const onStop = () => {
-        setLastLine(null);
-    };
-
     const validateATC = (): [
         boolean,
         { type: string; title: string; body: JSX.Element },
@@ -34,7 +28,6 @@ export default function JobControls() {
         activeState,
         isConnected,
         fileLoaded,
-        onStop,
         validateATC,
     };
 

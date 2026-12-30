@@ -9,6 +9,7 @@
  * the progress area was showing, not a stale value.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import pubsub from 'pubsub-js';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 
@@ -115,13 +116,13 @@ const setup = () => {
             store.dispatch({ type: 'SET', state });
         });
 
-    render(
+    const { unmount } = render(
         <Provider store={store}>
             <JobControl />
         </Provider>,
     );
 
-    return { push };
+    return { push, unmount };
 };
 
 const openDialogAndReadLine = (): number => {
@@ -181,5 +182,53 @@ describe('Start From Line after the controller aborts a job', () => {
         push(buildState({}, 'idle', 'Idle'));
 
         expect(openDialogAndReadLine()).toBe(0);
+    });
+
+    it('keeps the line when stopped after every line was acknowledged', () => {
+        const { push } = setup();
+
+        push(buildState({ currentLineRunning: 4900 }));
+        // Everything is buffered, but the machine is still cutting line 4950.
+        push(buildState({ currentLineRunning: 4950, finishTime: 1234567890 }));
+        act(() => {
+            pubsub.publishSync('job:stopRequested');
+        });
+        push(buildState({ finishTime: 1234567890 }, 'idle', 'Idle'));
+
+        expect(openDialogAndReadLine()).toBe(4940);
+    });
+
+    it('ignores a stop once the sender has already been rewound', () => {
+        const { push } = setup();
+
+        push(buildState({ currentLineRunning: 700 }));
+        push(buildState({}, 'idle', 'Idle'));
+        act(() => {
+            pubsub.publishSync('job:stopRequested');
+        });
+
+        expect(openDialogAndReadLine()).toBe(690);
+    });
+
+    it('takes the line reported when recovering a lost connection', () => {
+        setup();
+        act(() => {
+            pubsub.publishSync('disconnect:recovery', {
+                currentLineRunning: 1234,
+            });
+        });
+
+        expect(openDialogAndReadLine()).toBe(1224);
+    });
+
+    it('unsubscribes on unmount', () => {
+        const { unmount } = setup();
+        expect(pubsub.countSubscriptions('job:stopRequested')).toBe(1);
+        expect(pubsub.countSubscriptions('disconnect:recovery')).toBe(1);
+
+        unmount();
+
+        expect(pubsub.countSubscriptions('job:stopRequested')).toBe(0);
+        expect(pubsub.countSubscriptions('disconnect:recovery')).toBe(0);
     });
 });

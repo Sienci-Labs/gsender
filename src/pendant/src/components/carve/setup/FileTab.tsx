@@ -1,5 +1,6 @@
 import { GRBL_ACTIVE_STATE_IDLE, WORKFLOW_STATE_IDLE } from 'app/constants';
 import StartFromLine from 'app/features/JobControl/StartFromLine';
+import { useLastRunningLine } from 'app/features/JobControl/useLastRunningLine';
 import { useTypedSelector } from 'app/hooks/useTypedSelector';
 import { useWorkspaceState } from 'app/hooks/useWorkspaceState';
 import type { RootState } from 'app/store/redux';
@@ -275,20 +276,7 @@ function LoadedFile({
     onOpenStepper: () => void;
 }) {
     const file = useTypedSelector((s: RootState) => s.file);
-    const workflowState = useTypedSelector(
-        (s: RootState) => s.controller.workflow.state,
-    );
-    const activeState = useTypedSelector(
-        (s: RootState) => s.controller.state.status?.activeState ?? '',
-    );
     const total = Number(file.total) || 0;
-
-    // The desktop JobControl rule for Start From (Outline lives on the
-    // job-controls row over the visualizer)
-    const jobToolsDisabled =
-        !file.fileLoaded ||
-        workflowState !== WORKFLOW_STATE_IDLE ||
-        activeState !== GRBL_ACTIVE_STATE_IDLE;
 
     const stats = [
         { label: 'Lines', value: total ? total.toLocaleString() : '—' },
@@ -351,27 +339,52 @@ function LoadedFile({
                     Open
                 </button>
             </InfoRow>
-            <InfoRow
-                title="Start from line"
-                sub="Resume without re-running finished passes"
-            >
-                <StartFromLine
-                    disabled={jobToolsDisabled}
-                    lastLine={1}
-                    atcValidator={atcValidator}
-                    renderTrigger={(open) => (
-                        <button
-                            type="button"
-                            className={SMALL_BTN}
-                            disabled={jobToolsDisabled}
-                            onClick={open}
-                        >
-                            Set
-                        </button>
-                    )}
-                />
-            </InfoRow>
         </>
+    );
+}
+
+/** Mounted whether or not a file is loaded, so the last running line survives
+ * a job and an unload like it does on desktop. Its own component so a running
+ * job re-renders only this row, not the whole (hidden) tab. */
+function StartFromLineRow() {
+    const lastLine = useLastRunningLine();
+    const fileLoaded = useTypedSelector((s: RootState) => s.file.fileLoaded);
+    const workflowState = useTypedSelector(
+        (s: RootState) => s.controller.workflow.state,
+    );
+    const activeState = useTypedSelector(
+        (s: RootState) => s.controller.state.status?.activeState ?? '',
+    );
+
+    if (!fileLoaded) return null;
+
+    // The desktop JobControl rule for Start From (Outline lives on the
+    // job-controls row over the visualizer)
+    const disabled =
+        workflowState !== WORKFLOW_STATE_IDLE ||
+        activeState !== GRBL_ACTIVE_STATE_IDLE;
+
+    return (
+        <InfoRow
+            title="Start from line"
+            sub="Resume without re-running finished passes"
+        >
+            <StartFromLine
+                disabled={disabled}
+                lastLine={lastLine}
+                atcValidator={atcValidator}
+                renderTrigger={(open) => (
+                    <button
+                        type="button"
+                        className={SMALL_BTN}
+                        disabled={disabled}
+                        onClick={open}
+                    >
+                        Set
+                    </button>
+                )}
+            />
+        </InfoRow>
     );
 }
 
@@ -397,6 +410,7 @@ export default function FileTab({
             ) : (
                 <NoFile actions={actions} />
             )}
+            <StartFromLineRow />
         </div>
     );
 }

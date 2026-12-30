@@ -15,8 +15,7 @@ import type { SenderStatus } from 'app/lib/definitions/sender_feeder';
 import type { WORKFLOW_STATES_T } from 'app/store/definitions';
 import cx from 'classnames';
 import get from 'lodash/get';
-import pubsub from 'pubsub-js';
-import { type JSX, useEffect, useState } from 'react';
+import type { JSX } from 'react';
 import { connect } from 'react-redux';
 import {
     GRBL_ACTIVE_STATE_IDLE,
@@ -43,7 +42,6 @@ interface JobControlProps {
     feedrate: string;
     spindle: string;
     senderStatus: SenderStatus;
-    fileCompletion: number;
     currentTool: number;
     spindleToolEvents: {
         [key: string]: {
@@ -71,7 +69,6 @@ const JobControl: React.FC<JobControlProps> = ({
     feedrate,
     spindle,
     senderStatus,
-    fileCompletion,
     currentTool,
     spindleToolEvents,
     toolOffsets,
@@ -81,53 +78,13 @@ const JobControl: React.FC<JobControlProps> = ({
     hasToolTable,
 }) => {
     const { t } = useAppTranslation();
-    const [lastLine, setLastLine] = useLastRunningLine(
-        senderStatus?.currentLineRunning,
-        fileCompletion,
-    );
-    const [pubsubTokens, setPubsubTokens] = useState([]);
+    const lastLine = useLastRunningLine();
     //const disabled = !isConnected || !fileLoaded;
     const { state: workflowState } = workflow;
     const disabled =
         !fileLoaded ||
         workflowState !== WORKFLOW_STATE_IDLE ||
         activeState !== GRBL_ACTIVE_STATE_IDLE;
-
-    useEffect(() => {
-        subscribe();
-        return () => {
-            unsubscribe();
-        };
-    }, []);
-
-    const subscribe = () => {
-        const tokens = [
-            pubsub.subscribe(
-                'disconnect:recovery',
-                (_msg: string, { currentLineRunning }) => {
-                    if (currentLineRunning) {
-                        setLastLine(currentLineRunning);
-                    }
-                },
-            ),
-        ];
-        setPubsubTokens(pubsubTokens.concat(tokens));
-    };
-
-    const unsubscribe = () => {
-        pubsubTokens.forEach((token) => {
-            pubsub.unsubscribe(token);
-        });
-        setPubsubTokens([]);
-    };
-
-    const onStop = () => {
-        // The sender may already have been rewound (currentLineRunning 0);
-        // in that case keep the line useLastRunningLine has tracked.
-        if (senderStatus?.currentLineRunning > 0) {
-            setLastLine(senderStatus.currentLineRunning);
-        }
-    };
 
     const validateFileForATC = (): [
         boolean,
@@ -363,7 +320,6 @@ const JobControl: React.FC<JobControlProps> = ({
                         activeState={activeState}
                         isConnected={isConnected}
                         fileLoaded={fileLoaded}
-                        onStop={onStop}
                         validateATC={validateFileForATC}
                     />
                     <ControlButton
@@ -372,7 +328,6 @@ const JobControl: React.FC<JobControlProps> = ({
                         activeState={activeState}
                         isConnected={isConnected}
                         fileLoaded={fileLoaded}
-                        onStop={onStop}
                     />
                     <ControlButton
                         type={STOP}
@@ -380,7 +335,6 @@ const JobControl: React.FC<JobControlProps> = ({
                         activeState={activeState}
                         isConnected={isConnected}
                         fileLoaded={fileLoaded}
-                        onStop={onStop}
                     />
                 </div>
                 <Widget>
@@ -414,7 +368,6 @@ export default connect((store) => {
     const feedrate = get(store, 'controller.state.status.feedrate');
     const spindle = get(store, 'controller.state.status.spindle');
     const senderStatus = get(store, 'controller.sender.status');
-    const fileCompletion = get(store, 'controller.sender.status.finishTime', 0);
 
     const spindleToolEvents = get(store, 'file.spindleToolEvents', {});
     const toolOffsets = get(store, 'controller.settings.toolTable', {});
@@ -441,7 +394,6 @@ export default connect((store) => {
         feedrate,
         spindle,
         senderStatus,
-        fileCompletion,
         spindleToolEvents,
         toolOffsets,
         currentTool,

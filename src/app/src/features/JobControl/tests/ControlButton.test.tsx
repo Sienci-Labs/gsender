@@ -322,6 +322,19 @@ describe('handleStop (lines 235-238, 254-276)', () => {
         expect(onStop).toHaveBeenCalled();
     });
 
+    it('publishes job:stopRequested and stops without an onStop prop', () => {
+        renderButton('STOP', {
+            workflow: runningWorkflow,
+            activeState: 'Run',
+            onStop: undefined,
+        });
+        fireEvent.click(screen.getByRole('button'));
+        expect(pubsub.publish).toHaveBeenCalledWith('job:stopRequested');
+        expect(controller.command).toHaveBeenCalledWith('gcode:stop', {
+            force: true,
+        });
+    });
+
     it('calls gcode:stop with force:true', () => {
         renderButton('STOP', { workflow: runningWorkflow, activeState: 'Run' });
         fireEvent.click(screen.getByRole('button'));

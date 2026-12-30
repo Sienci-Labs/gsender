@@ -57,7 +57,7 @@ interface ControlButtonProps {
             body: JSX.Element;
         },
     ];
-    onStop: () => void;
+    onStop?: () => void;
     /** Pendant carve screen look; the default is the desktop button. */
     variant?: 'default' | 'pendantCompact';
     /** Replaces the Start/Pause/Stop label (e.g. "Resume"). */
@@ -355,7 +355,9 @@ const ControlButton: React.FC<ControlButtonProps> = ({
     };
     const handleStop = (reduxActiveState?: GRBL_ACTIVE_STATES_T): void => {
         const currentActiveState = reduxActiveState || activeState;
-        onStop();
+        // useLastRunningLine records where the job got to for Start From Line
+        pubsub.publish('job:stopRequested');
+        onStop?.();
         controller.command('gcode:stop', { force: true });
         posthog?.capture('job_stopped', { active_state: currentActiveState });
         if (currentActiveState === GRBL_ACTIVE_STATE_CHECK) {

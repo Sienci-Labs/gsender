@@ -23,8 +23,6 @@ const validateATC = (): [
     { type: string; title: string; body: JSX.Element },
 ] => [false, { type: '', title: '', body: <span /> }];
 
-const onStop = () => {};
-
 // Starting a job is hold-to-confirm, like spindle start and file loads
 function HoldToStartButton(props: {
     onActivate: () => void;
@@ -81,7 +79,6 @@ export default function VizJobControls({ mode }: { mode: CarveMode }) {
         activeState,
         isConnected,
         fileLoaded,
-        onStop,
         validateATC,
         variant: 'pendantCompact' as const,
     };
