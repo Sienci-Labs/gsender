@@ -14,6 +14,7 @@ export default function HoldCard() {
                     // Hold branch of the unlock handler sends cyclestart
                     onClick: handleUnlock,
                     disabled: !unlockActionable,
+                    hold: true,
                 },
                 { label: 'Reset', tone: 'secondary', onClick: handleReset },
             ]}

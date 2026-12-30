@@ -39,6 +39,11 @@ export default function TcLeft() {
     }
 
     const isNotIdle = activeState !== GRBL_ACTIVE_STATE_IDLE;
+    const advance = () => {
+        const activeValues = completeSubStep() as ActiveValues;
+        updateSubstepOverlay(activeValues);
+        scrollToActiveStep(activeValues);
+    };
     const isFirst = activeStep === 0 && activeSubstep === 0;
     const isLastSubstep =
         activeStep === steps.length - 1 &&
@@ -126,11 +131,7 @@ export default function TcLeft() {
                 </span>
                 <button
                     type="button"
-                    onClick={() => {
-                        const activeValues = completeSubStep() as ActiveValues;
-                        updateSubstepOverlay(activeValues);
-                        scrollToActiveStep(activeValues);
-                    }}
+                    onClick={advance}
                     disabled={hasIncompleteActions() || isNotIdle}
                     className="font-mono text-[8.5px] font-bold tracking-[0.03em] uppercase px-2.5 py-[5px] rounded-sm bg-state-tool text-white disabled:opacity-35"
                 >

@@ -183,6 +183,8 @@ const defaultState: State = {
         toastDuration: 0,
         enableDarkMode: false,
         usePendantViewAsDefault: false,
+        pendantHoldDuration: 700,
+        pendantQuickTapToggle: false,
         accessibility: {
             statusAnnouncements: false,
             jobProgressAnnouncements: false,

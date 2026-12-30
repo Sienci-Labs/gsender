@@ -482,6 +482,19 @@ export const SettingsMenu: SettingsMenuSection[] = [
                         type: 'boolean',
                     },
                     {
+                        label: tk('config:basics.droZeros.label'),
+                        key: 'workspace.customDecimalPlaces',
+                        description: tk('config:basics.droZeros.description'),
+                        type: 'number',
+                        min: 0,
+                        max: 4,
+                    },
+                ],
+            },
+            {
+                label: tk('config:basics.pendantGroup'),
+                settings: [
+                    {
                         label: tk(
                             'config:basics.usePendantViewAsDefault.label',
                         ),
@@ -523,12 +536,23 @@ export const SettingsMenu: SettingsMenuSection[] = [
                         },
                     },
                     {
-                        label: tk('config:basics.droZeros.label'),
-                        key: 'workspace.customDecimalPlaces',
-                        description: tk('config:basics.droZeros.description'),
+                        label: tk('config:basics.pendantHoldDuration.label'),
+                        key: 'workspace.pendantHoldDuration',
+                        description: tk(
+                            'config:basics.pendantHoldDuration.description',
+                        ),
                         type: 'number',
-                        min: 0,
-                        max: 4,
+                        unit: 'ms',
+                        min: 200,
+                        max: 3000,
+                    },
+                    {
+                        label: tk('config:basics.pendantQuickTapToggle.label'),
+                        key: 'workspace.pendantQuickTapToggle',
+                        description: tk(
+                            'config:basics.pendantQuickTapToggle.description',
+                        ),
+                        type: 'boolean',
                     },
                 ],
             },

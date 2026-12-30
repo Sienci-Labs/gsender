@@ -84,10 +84,10 @@ const entryKey = (r: RecentFile) =>
 export const saveRecentFileEntry = (entry: RecentFile): RecentFile[] => {
     const stored = readRecentFiles();
     const key = entryKey(entry);
-    const updated = [
-        entry,
-        ...stored.filter((r) => entryKey(r) !== key),
-    ].slice(0, 5);
+    const updated = [entry, ...stored.filter((r) => entryKey(r) !== key)].slice(
+        0,
+        5,
+    );
 
     localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
     if (!isElectron()) {
@@ -180,7 +180,10 @@ export function useFileActions() {
             const key = recentCacheKey(f.name, f.size, f.lastModified);
             if (await cacheRecentFile(key, content)) cacheKey = key;
         }
-        applyLoadedFile({ name: f.name, size: f.size, content, path }, cacheKey);
+        applyLoadedFile(
+            { name: f.name, size: f.size, content, path },
+            cacheKey,
+        );
     };
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -244,7 +247,12 @@ export function useFileActions() {
         try {
             const loaded = await readGcodeFile(recentFile.filePath);
             if (loaded) {
-                applyLoadedFile(loaded, '', recentFile.source, recentFile.savedName);
+                applyLoadedFile(
+                    loaded,
+                    '',
+                    recentFile.source,
+                    recentFile.savedName,
+                );
             }
         } catch (_error) {
             // no-op: file missing/unreadable

@@ -37,7 +37,7 @@ import './prepTab.css';
 const RING_R = 15;
 const RING_C = 2 * Math.PI * RING_R;
 
-/** The mode icon doubles as the laser/spindle swap: a full 1 s hold swaps,
+/** The mode icon doubles as the laser/spindle swap: a full hold swaps,
  * with a ring closing around the icon as the hold progresses. */
 function ModeSwapIcon({ api }: { api: SpindleCardApi }) {
     const laser = api.isLaserMode;

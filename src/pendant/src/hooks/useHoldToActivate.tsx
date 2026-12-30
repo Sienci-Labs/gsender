@@ -1,3 +1,4 @@
+import store from 'app/store';
 import {
     type ReactNode,
     useCallback,
@@ -5,15 +6,34 @@ import {
     useLayoutEffect,
     useRef,
     useState,
+    useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { isQuickTap } from './useQuickTap';
 
-/** Standard press-and-hold length for every hold-to-confirm control on the
- * pendant. Change it here to retime them all together. */
+/** Default press-and-hold length for every hold-to-confirm control on the
+ * pendant, used until the user sets workspace.pendantHoldDuration. */
 export const HOLD_MS = 700;
-/** Longer hold for actions that warrant extra deliberation (not yet assigned
- * to any control). */
-export const LONG_HOLD_MS = 1000;
+export const HOLD_MIN_MS = 200;
+export const HOLD_MAX_MS = 3000;
+
+/** The user's hold length, clamped to a sane range. */
+export const getHoldDuration = (): number => {
+    const v = Number(store.get('workspace.pendantHoldDuration', HOLD_MS));
+    if (!Number.isFinite(v)) return HOLD_MS;
+    return Math.min(HOLD_MAX_MS, Math.max(HOLD_MIN_MS, Math.round(v)));
+};
+
+const subscribeToStore = (listener: () => void) => {
+    store.on('change', listener);
+    return () => {
+        store.removeListener('change', listener);
+    };
+};
+
+/** Hold length that follows the Config setting live. */
+export const useHoldDuration = () =>
+    useSyncExternalStore(subscribeToStore, getHoldDuration, getHoldDuration);
 
 /** A release before this counts as a tap, not an attempted hold. */
 export const HOLD_TAP_MAX_MS = 300;
@@ -23,8 +43,16 @@ export const HOLD_HINT_MS = 1500;
 export const HOLD_DRAIN_MS = 200;
 
 interface HoldOptions {
+    /** Overrides the user's hold length (workspace.pendantHoldDuration). */
     durationMs?: number;
     disabled?: boolean;
+    /** Needs a real hold even while quick tap is on. */
+    alwaysHold?: boolean;
+    /** Two-stage control: releasing after one hold length fires onActivate,
+     * and holding on to two hold lengths fires this instead. In quick-tap
+     * mode any earlier release fires onActivate and this fires at one hold
+     * length. */
+    onLongActivate?: () => void;
     /** Bubble text shown when the control is tapped instead of held; false
      * turns the bubble off. */
     hint?: string | false;
@@ -47,12 +75,15 @@ interface HoldOptions {
 export function useHoldToActivate(
     onActivate: () => void,
     {
-        durationMs = HOLD_MS,
+        durationMs,
         disabled = false,
+        alwaysHold = false,
+        onLongActivate,
         hint = 'Hold to confirm',
         onTap,
     }: HoldOptions = {},
 ) {
+    const settingMs = useHoldDuration();
     const [progress, setProgress] = useState(0);
     const [holding, setHolding] = useState(false);
     const [hintVisible, setHintVisible] = useState(false);
@@ -69,6 +100,16 @@ export function useHoldToActivate(
     onTapRef.current = onTap;
     const disabledRef = useRef(disabled);
     disabledRef.current = disabled;
+    const longActivateRef = useRef(onLongActivate);
+    longActivateRef.current = onLongActivate;
+    // Read at press time so a setting change mid-hold can't skip the timing
+    const durationRef = useRef(durationMs ?? settingMs);
+    durationRef.current = durationMs ?? settingMs;
+    const alwaysHoldRef = useRef(alwaysHold);
+    alwaysHoldRef.current = alwaysHold;
+    // Whether the press in progress is a quick tap (fires on release)
+    const quickRef = useRef(false);
+    const baseRef = useRef(0);
 
     const setP = (p: number) => {
         progressRef.current = p;
@@ -114,16 +155,29 @@ export function useHoldToActivate(
         rafRef.current = requestAnimationFrame(step);
     };
 
+    const fire = (cb: () => void) => {
+        if (!disabledRef.current) cb();
+        if (navigator.vibrate) navigator.vibrate(12);
+    };
+
     const tick = (now: number) => {
-        const pct = Math.min((now - startRef.current) / durationMs, 1);
+        const twoStage = !!longActivateRef.current;
+        const total =
+            twoStage && !quickRef.current
+                ? baseRef.current * 2
+                : baseRef.current;
+        const pct = Math.min((now - startRef.current) / total, 1);
         setP(pct);
         if (pct >= 1) {
             rafRef.current = null;
             pressingRef.current = false;
             setHolding(false);
             setP(0);
-            if (!disabledRef.current) activateRef.current();
-            if (navigator.vibrate) navigator.vibrate(12);
+            fire(
+                twoStage
+                    ? () => longActivateRef.current?.()
+                    : () => activateRef.current(),
+            );
             return;
         }
         rafRef.current = requestAnimationFrame(tick);
@@ -137,8 +191,12 @@ export function useHoldToActivate(
         anchorRef.current = (e.currentTarget as HTMLElement) ?? null;
         pressingRef.current = true;
         startRef.current = performance.now();
-        setHolding(true);
+        baseRef.current = durationRef.current;
+        quickRef.current = isQuickTap() && !alwaysHoldRef.current;
         setP(0);
+        // Quick tap fires on release, so only a two-stage control animates
+        if (quickRef.current && !longActivateRef.current) return;
+        setHolding(true);
         rafRef.current = requestAnimationFrame(tick);
     };
 
@@ -147,9 +205,22 @@ export function useHoldToActivate(
         if (!pressingRef.current) return;
         pressingRef.current = false;
         setHolding(false);
+        const elapsed = performance.now() - startRef.current;
+        // Released before the long stage: quick tap fires, and so does a
+        // two-stage control held past its first stage
+        if (
+            released &&
+            (quickRef.current ||
+                (longActivateRef.current && elapsed >= baseRef.current))
+        ) {
+            cancelFrame();
+            setP(0);
+            fire(() => activateRef.current());
+            return;
+        }
         drain();
         if (!released) return;
-        if (performance.now() - startRef.current >= HOLD_TAP_MAX_MS) return;
+        if (elapsed >= HOLD_TAP_MAX_MS) return;
         if (onTapRef.current) {
             onTapRef.current();
         } else if (hint !== false) {
@@ -194,9 +265,7 @@ function HoldHint({
     text: string;
 }): ReactNode {
     const ref = useRef<HTMLDivElement>(null);
-    const [pos, setPos] = useState<{ left: number; top: number } | null>(
-        null,
-    );
+    const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
     useLayoutEffect(() => {
         const el = ref.current;

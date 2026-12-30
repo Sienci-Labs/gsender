@@ -2,10 +2,13 @@ import cn from 'classnames';
 import type { ReactNode } from 'react';
 import { useHoldToActivate } from '../../../hooks/useHoldToActivate';
 
-/** A button that fires only after a full hold (HOLD_MS); a fill sweeps across
- * it as the hold progresses (same feedback as RecentRow). */
+/** A button that fires only after a full hold (the user's hold duration, or a
+ * single tap in quick-tap mode); a fill sweeps across it as the hold
+ * progresses (same feedback as RecentRow). */
 export default function HoldButton({
     onActivate,
+    onLongActivate,
+    alwaysHold,
     disabled,
     className,
     holdingClassName = 'ring-1 ring-blue-400/70',
@@ -14,6 +17,10 @@ export default function HoldButton({
     children,
 }: {
     onActivate: () => void;
+    /** Two-stage hold, see useHoldToActivate. */
+    onLongActivate?: () => void;
+    /** Needs a real hold even in quick-tap mode. */
+    alwaysHold?: boolean;
     disabled?: boolean;
     className?: string;
     /** Extra classes while held. A ring, since a border class would lose to
@@ -25,7 +32,12 @@ export default function HoldButton({
 }) {
     const { progress, holding, hintNode, bind } = useHoldToActivate(
         onActivate,
-        { disabled, hint: ariaLabel ?? 'Hold to confirm' },
+        {
+            disabled,
+            alwaysHold,
+            onLongActivate,
+            hint: ariaLabel ?? 'Hold to confirm',
+        },
     );
 
     return (

@@ -25,17 +25,33 @@ const validateATC = (): [
 
 const onStop = () => {};
 
-// Starting a job is hold-to-confirm, like spindle start and file loads
-function HoldToStartButton(props: {
+type SlotButtonProps = {
     onActivate: () => void;
     disabled?: boolean;
     className?: string;
     children: ReactNode;
-}) {
+};
+
+// Starting a job is hold-to-confirm, like spindle start and file loads. It
+// is the one control that still needs a hold in quick-tap mode.
+function HoldToStartButton(props: SlotButtonProps) {
     return (
         <HoldButton
             {...props}
+            alwaysHold
             aria-label="Hold to start job"
+            holdingClassName="ring-2 ring-white/70"
+            fillClassName="bg-white/30"
+        />
+    );
+}
+
+// Resume restarts the spindle and motion, so it is gated like Start
+function HoldToResumeButton(props: SlotButtonProps) {
+    return (
+        <HoldButton
+            {...props}
+            aria-label="Hold to resume job"
             holdingClassName="ring-2 ring-white/70"
             fillClassName="bg-white/30"
         />
@@ -95,7 +111,11 @@ export default function VizJobControls({ mode }: { mode: CarveMode }) {
                 type={slotType}
                 labelOverride={slotLabel}
                 ButtonComponent={
-                    slotLabel === 'Start' ? HoldToStartButton : undefined
+                    slotLabel === 'Start'
+                        ? HoldToStartButton
+                        : slotLabel === 'Resume'
+                          ? HoldToResumeButton
+                          : undefined
                 }
                 {...sharedProps}
             />

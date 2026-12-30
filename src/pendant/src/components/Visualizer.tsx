@@ -1,4 +1,7 @@
-import type { GCodeViewerHandle, GCodeViewerOptions } from '@sienci/gviewer/viewer';
+import type {
+    GCodeViewerHandle,
+    GCodeViewerOptions,
+} from '@sienci/gviewer/viewer';
 import { GCodeVisualizer } from '@sienci/gviewer/react';
 import { GRBL_ACTIVE_STATE_IDLE, METRIC_UNITS } from 'app/constants';
 import { getSafeXYMoveCode } from 'app/features/DRO/utils/SafeMove';
@@ -25,7 +28,8 @@ import {
     useState,
     type ForwardedRef,
 } from 'react';
-import { HOLD_MS, HOLD_TAP_MAX_MS } from '../hooks/useHoldToActivate';
+import { getHoldDuration, HOLD_TAP_MAX_MS } from '../hooks/useHoldToActivate';
+import { isQuickTap } from '../hooks/useQuickTap';
 
 export interface VisualizerHandle {
     focusToModel: () => void;
@@ -109,7 +113,17 @@ export const PENDANT_RENDER_OPTIONS = {
 // rebuilt only when this key changes, not on every status report.
 export const selectMachineBedKey = (s: RootState): string => {
     const settings = s.controller.settings?.settings ?? {};
-    const keys = ['$22', '$23', '$130', '$131', '$683', '$684', '$685', '$686', '$687'];
+    const keys = [
+        '$22',
+        '$23',
+        '$130',
+        '$131',
+        '$683',
+        '$684',
+        '$685',
+        '$686',
+        '$687',
+    ];
     const wco = s.controller.wco ?? { x: 0, y: 0 };
     return [
         ...keys.map((k) => _get(settings, k)),
@@ -251,7 +265,11 @@ function VisualizerImpl(
             const x = Number(world.x.toFixed(3));
             const y = Number(world.y.toFixed(3));
             const unitModal = unitsRef.current === METRIC_UNITS ? 'G21' : 'G20';
-            controller.command('gcode:safe', getSafeXYMoveCode(x, y), unitModal);
+            controller.command(
+                'gcode:safe',
+                getSafeXYMoveCode(x, y),
+                unitModal,
+            );
             if (navigator.vibrate) navigator.vibrate(12);
             toast.success(`Moving to X${x.toFixed(2)} Y${y.toFixed(2)}`, {
                 position: 'bottom-right',
@@ -270,9 +288,10 @@ function VisualizerImpl(
         const el = containerRef.current;
         if (!el) return;
 
-        // A press only becomes a move once held for HOLD_MS without
-        // drifting; a ring around the finger shows the progress. A short or
-        // dragged press is dropped and leaves the move armed.
+        // A press only becomes a move once held for the user's hold duration
+        // without drifting; a ring around the finger shows the progress. A
+        // short or dragged press is dropped and leaves the move armed. In
+        // quick-tap mode a tap that doesn't drift moves right away.
         let press: {
             id: number;
             clientX: number;
@@ -281,6 +300,7 @@ function VisualizerImpl(
             y: number;
             start: number;
             frame: number;
+            quick: boolean;
         } | null = null;
 
         const endPress = () => {
@@ -290,11 +310,12 @@ function VisualizerImpl(
         };
         cancelHoldRef.current = endPress;
 
+        let holdMs = getHoldDuration();
         const tick = () => {
             if (!press) return;
             const progress = Math.min(
                 1,
-                (performance.now() - press.start) / HOLD_MS,
+                (performance.now() - press.start) / holdMs,
             );
             if (progress < 1) {
                 setMoveHold({ x: press.x, y: press.y, progress });
@@ -318,7 +339,11 @@ function VisualizerImpl(
                 y: e.clientY - rect.top,
                 start: performance.now(),
                 frame: 0,
+                quick: isQuickTap(),
             };
+            holdMs = getHoldDuration();
+            // A quick-tap move commits on release, so there is no ring
+            if (press.quick) return;
             setMoveHold({ x: press.x, y: press.y, progress: 0 });
             press.frame = requestAnimationFrame(tick);
         };
@@ -326,8 +351,10 @@ function VisualizerImpl(
         const move = (e: PointerEvent) => {
             if (!press || e.pointerId !== press.id) return;
             if (
-                Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) >
-                MOVE_SLOP_PX
+                Math.hypot(
+                    e.clientX - press.clientX,
+                    e.clientY - press.clientY,
+                ) > MOVE_SLOP_PX
             ) {
                 endPress();
             }
@@ -335,6 +362,13 @@ function VisualizerImpl(
 
         const end = (e: PointerEvent) => {
             if (!press || e.pointerId !== press.id) return;
+            if (press.quick && e.type === 'pointerup') {
+                const { clientX, clientY } = press;
+                endPress();
+                disarmJog();
+                commitMove(clientX, clientY);
+                return;
+            }
             const wasTap = performance.now() - press.start < HOLD_TAP_MAX_MS;
             endPress();
             if (wasTap && e.type === 'pointerup') {

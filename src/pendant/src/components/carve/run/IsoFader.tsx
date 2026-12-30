@@ -52,7 +52,7 @@ export default function IsoFader({
     const shown = dragValue ?? Math.round(Number(value) || 100);
     const fraction = toFraction(shown);
     const currentSeg = Math.round(fraction * (SEGMENTS - 1));
-    // Reset needs a full 1 s hold so a stray tap can't snap a running job
+    // Reset needs a full hold so a stray tap can't snap a running job
     const reset = useHoldToActivate(() => onCommit(100), {
         disabled,
         hint: 'Hold to reset',

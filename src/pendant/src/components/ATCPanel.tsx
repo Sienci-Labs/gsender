@@ -28,6 +28,7 @@ import get from 'lodash/get';
 import { Download, Table2, Upload } from 'lucide-react';
 import pubsub from 'pubsub-js';
 import { useEffect, useRef, useState } from 'react';
+import HoldButton from './carve/setup/HoldButton';
 
 type DrawerMode = 'closed' | 'minimal' | 'expanded';
 
@@ -273,13 +274,21 @@ function ATCContent({ mode }: { mode: DrawerMode }) {
                             onClick={handleLoad}
                             onLongPress={handleManualLoad}
                         />
-                        <LongPressButton
+                        {/* Hold to unload (M6T0); keep holding to release the
+                            tool from the spindle. In quick-tap mode a tap
+                            unloads. */}
+                        <HoldButton
                             disabled={disabled}
-                            label="Unload"
-                            icon={<Upload className="h-5 w-5" />}
-                            onClick={unloadTool}
-                            onLongPress={releaseToolFromSpindle}
-                        />
+                            aria-label="Hold to unload tool, keep holding to release"
+                            onActivate={unloadTool}
+                            onLongActivate={releaseToolFromSpindle}
+                            fillClassName="bg-white/25"
+                            holdingClassName="ring-2 ring-white/70"
+                            className="w-full min-h-12 gap-2 rounded-lg border border-blue-600 bg-blue-600 px-4 py-3 text-center font-semibold text-white shadow-md disabled:cursor-not-allowed disabled:border-gray-400 disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-dark"
+                        >
+                            <Upload className="h-5 w-5" />
+                            Unload
+                        </HoldButton>
                     </div>
 
                     <div className="border-t border-gray-200 dark:border-outline shrink-0" />

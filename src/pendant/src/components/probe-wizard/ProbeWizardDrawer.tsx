@@ -5,6 +5,7 @@ import { toast } from 'app/lib/toaster';
 import { clsx } from 'clsx';
 import { ChevronLeft, Move3D, Play, Repeat, Ruler } from 'lucide-react';
 import { useState } from 'react';
+import HoldButton from '../carve/setup/HoldButton';
 
 import { ContinuityCheck } from './ContinuityCheck';
 import { ContinuityPhase } from './ContinuityIndicator';
@@ -246,14 +247,16 @@ export default function ProbeWizardDrawer({
                         <div className="flex-1" />
 
                         <div>
-                            <button
-                                type="button"
-                                onClick={handleStartProbe}
+                            <HoldButton
+                                onActivate={handleStartProbe}
+                                aria-label="Hold to start probe"
+                                fillClassName="bg-white/30"
+                                holdingClassName="ring-4 ring-white/70"
                                 className="probe-start-btn w-full h-[104px] rounded-2xl bg-green-500 hover:bg-green-600 text-white font-bold text-2xl flex items-center justify-center gap-3"
                             >
                                 <Play size={26} fill="white" />
                                 Start probe
-                            </button>
+                            </HoldButton>
                         </div>
                     </div>
                 </div>
@@ -265,7 +268,9 @@ export default function ProbeWizardDrawer({
                     <button
                         type="button"
                         onClick={handleBack}
-                        aria-label={step === 0 ? 'Collapse probe wizard' : 'Back'}
+                        aria-label={
+                            step === 0 ? 'Collapse probe wizard' : 'Back'
+                        }
                         className="w-11 h-11 rounded-lg border border-gray-200 dark:border-outline flex items-center justify-center text-gray-600 dark:text-content-muted disabled:opacity-30"
                     >
                         <ChevronLeft size={20} />

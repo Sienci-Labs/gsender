@@ -50,7 +50,12 @@ export default function AlarmHelperCard() {
     // Same handler as the old top-bar Unlock: on the homing alarm it homes
     const actions: UnlockAction[] = [
         isHomingAlarm
-            ? { label: 'Home ($H)', tone: 'home', onClick: handleUnlock }
+            ? {
+                  label: 'Home ($H)',
+                  tone: 'home',
+                  onClick: handleUnlock,
+                  hold: true,
+              }
             : { label: 'Unlock ($X)', tone: 'unlock', onClick: handleUnlock },
         { label: 'Reset', tone: 'secondary', onClick: handleReset },
     ];

@@ -69,6 +69,7 @@
       "description": "This info is collected anonymously to help us improve gSender by seeing how people use it."
     },
     "uiOptionsGroup": "UI Options",
+    "pendantGroup": "Pendant",
     "darkMode": {
       "label": "Dark mode",
       "description": "Change the app colours for reduced eye strain, better contrast, or just for fun!"
@@ -81,6 +82,14 @@
       "restartToDesktop": "gSender needs to restart to switch back to the desktop view.",
       "restartNow": "Restart Now",
       "restartLater": "Later"
+    },
+    "pendantHoldDuration": {
+      "label": "Pendant hold duration (ms)",
+      "description": "How long to press and hold pendant buttons before the action runs. Between 200 and 3000 ms."
+    },
+    "pendantQuickTapToggle": {
+      "label": "Show quick tap button",
+      "description": "Adds a button beside E-STOP on the pendant. Holding it switches most hold-to-confirm buttons to run on a single tap. Start job still needs a hold."
     },
     "droZeros": {
       "label": "DRO zeros",

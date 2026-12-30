@@ -26,6 +26,7 @@ import controller from 'app/lib/controller';
 import type { TOOL } from 'app/lib/definitions/gcode_virtualization';
 import { toast } from 'app/lib/toaster';
 import { determineFixedSensorInstructions } from 'app/lib/toolChangeUtils';
+import { setQuickTap } from './hooks/useQuickTap';
 import store from 'app/store';
 import type { AlarmsData, PortInfo, SDCardFile } from 'app/store/definitions';
 import { store as reduxStore } from 'app/store/redux';
@@ -224,6 +225,8 @@ export function* initialize() {
                 false,
             );
             reduxStore.dispatch(clearSpindles());
+            // every connection starts in hold mode, even if a close was missed
+            setQuickTap(false);
 
             if (machineProfile) {
                 controller.command('machineprofile:load', machineProfile);
@@ -249,6 +252,7 @@ export function* initialize() {
     );
 
     controller.addListener('serialport:close', () => {
+        setQuickTap(false);
         reduxStore.dispatch(clearSpindles());
         reduxStore.dispatch(resetHoming());
         reduxStore.dispatch(closeConnection());
@@ -258,6 +262,7 @@ export function* initialize() {
     });
 
     controller.addListener('serialport:closeController', () => {
+        setQuickTap(false);
         reduxStore.dispatch(closeConnection());
     });
 

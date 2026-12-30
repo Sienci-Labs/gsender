@@ -112,6 +112,8 @@ export interface Workspace {
     toastDuration: number;
     enableDarkMode: boolean;
     usePendantViewAsDefault: boolean;
+    pendantHoldDuration: number;
+    pendantQuickTapToggle: boolean;
     accessibility: {
         statusAnnouncements: boolean;
         jobProgressAnnouncements: boolean;
