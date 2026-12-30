@@ -30,6 +30,7 @@ import Overrides from './FeedOverride';
 import OutlineButton from './OutlineButton';
 import ProgressArea from './ProgressArea';
 import StartFromLine from './StartFromLine';
+import { useLastRunningLine } from './useLastRunningLine';
 
 interface JobControlProps {
     workflow: { state: WORKFLOW_STATES_T };
@@ -80,7 +81,10 @@ const JobControl: React.FC<JobControlProps> = ({
     hasToolTable,
 }) => {
     const { t } = useAppTranslation();
-    const [lastLine, setLastLine] = useState(1);
+    const [lastLine, setLastLine] = useLastRunningLine(
+        senderStatus?.currentLineRunning,
+        fileCompletion,
+    );
     const [pubsubTokens, setPubsubTokens] = useState([]);
     //const disabled = !isConnected || !fileLoaded;
     const { state: workflowState } = workflow;
@@ -95,13 +99,6 @@ const JobControl: React.FC<JobControlProps> = ({
             unsubscribe();
         };
     }, []);
-
-    useEffect(() => {
-        // if finish time on job exists, then reset the start from line value to 1
-        if (fileCompletion !== 0) {
-            setLastLine(1);
-        }
-    }, [fileCompletion]);
 
     const subscribe = () => {
         const tokens = [
@@ -125,7 +122,11 @@ const JobControl: React.FC<JobControlProps> = ({
     };
 
     const onStop = () => {
-        setLastLine(senderStatus?.currentLineRunning);
+        // The sender may already have been rewound (currentLineRunning 0);
+        // in that case keep the line useLastRunningLine has tracked.
+        if (senderStatus?.currentLineRunning > 0) {
+            setLastLine(senderStatus.currentLineRunning);
+        }
     };
 
     const validateFileForATC = (): [

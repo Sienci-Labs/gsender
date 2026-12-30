@@ -25,6 +25,7 @@ import { type JSX, type ReactNode, useEffect, useState } from 'react';
 import { FaPlay } from 'react-icons/fa';
 import { MdFormatListNumbered } from 'react-icons/md';
 import { useSelector } from 'react-redux';
+import { getSuggestedStartLine } from './useLastRunningLine';
 
 type StartFromLineProps = {
     disabled: boolean;
@@ -71,21 +72,29 @@ const StartFromLine = ({
         showModal: false,
         needsRecovery: false,
         value: lastLine,
-        startFromLine:
-            initialStartLine ?? (lastLine - 10 >= 0 ? lastLine - 10 : 0),
+        startFromLine: initialStartLine ?? getSuggestedStartLine(lastLine),
         waitForHoming: false,
         useDefaultSafe: safeRetractHeight === 0,
         safeHeight: calculateSafeHeight(),
         defaultSafeHeight: units === METRIC_UNITS ? 10 : 0.4,
     });
 
+    // useState only reads lastLine on mount; keep the suggestion in step with it
+    useEffect(() => {
+        setState((prev) => ({
+            ...prev,
+            value: lastLine,
+            startFromLine: initialStartLine ?? getSuggestedStartLine(lastLine),
+        }));
+    }, [lastLine, initialStartLine]);
+
     // update units for safe height
     useEffect(() => {
-        setState({
-            ...state,
+        setState((prev) => ({
+            ...prev,
             safeHeight: calculateSafeHeight(),
             defaultSafeHeight: units === METRIC_UNITS ? 10 : 0.4,
-        });
+        }));
     }, [units, safeRetractHeight]);
 
     const handleStartFromLine = () => {
@@ -194,10 +203,9 @@ const StartFromLine = ({
                                     <TransKey
                                         i18nKey="workspace:jobControl.startFromLine.recommendation"
                                         values={{
-                                            line:
-                                                lastLine - 10 >= 0
-                                                    ? lastLine - 10
-                                                    : 0,
+                                            line: getSuggestedStartLine(
+                                                lastLine,
+                                            ),
                                         }}
                                         components={{ bold: <strong /> }}
                                     />

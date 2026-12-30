@@ -83,6 +83,7 @@ gSender is available for the systems below and does not yet support headless Pi 
     - BobsCNC
     - CNC4Newbie
     - MillRight
+    - NymoLabs
     - Onefinity (running grbl-based controller), and more...
 
 ## 🎓 Documentation
