@@ -9,11 +9,7 @@ export default defineConfig({
     build: {
         outDir: 'ui',
         emptyOutDir: true,
-        rollupOptions: {
-            external: [
-                '@sienci/gsender-plugin-sdk',
-                '@sienci/gsender-plugin-sdk/react',
-            ],
-        },
+        // The SDK plugin handles both React and SDK externals. Vite merges
+        // an explicit list here with its predicate, bundling a second React.
     },
 });

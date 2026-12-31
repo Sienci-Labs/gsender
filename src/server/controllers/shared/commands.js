@@ -29,7 +29,7 @@ import {
 	FILE_UNLOAD,
 	MACRO_RUN,
 	SLEEP,
-} from "../../../app/src/constants";
+} from "../../../shared/machine-constants";
 import delay from "../../lib/delay";
 import ensurePositiveNumber from "../../lib/ensure-positive-number";
 import { WORKFLOW_STATE_RUNNING } from "../../lib/Workflow";

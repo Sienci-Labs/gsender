@@ -159,7 +159,9 @@ class Connection extends EventEmitter {
 		this.connection.on("close", this.connectionEventListener.close);
 		this.connection.on("error", this.connectionEventListener.error);
 
-		this.connection.open((err) => {
+		const serial = this.connection;
+		serial.open((err) => {
+			if (this.connection !== serial) return;
 			if (err) {
 				// Remove listeners so the async 'close' from port.destroy()
 				// doesn't re-enter Connection.close() and double-fire the callback
@@ -199,6 +201,7 @@ class Connection extends EventEmitter {
 			log,
 		});
 		detector.on("detected", (result) => {
+			if (this.detector !== detector) return;
 			this.detector = null;
 			this.detection = result;
 			this.controllerType = result.type;
@@ -308,6 +311,22 @@ class Connection extends EventEmitter {
 		};
 		this.controllerType = type;
 		this.emit("firmwareFound", type, this.options, this.callback);
+	}
+
+	// Server shutdown also covers a transport whose open has not completed.
+	// Detach before awaiting it so late events cannot reach the next session.
+	async shutdown(error) {
+		const serial = this.connection;
+		this.destroy();
+		this.removeAllListeners();
+		if (serial) {
+			serial.removeListener("data", this.connectionEventListener.data);
+			serial.removeListener("close", this.connectionEventListener.close);
+			serial.removeListener("error", this.connectionEventListener.error);
+			serial.on("error", (err) => log.warn(err));
+		}
+		this.callback(error);
+		await serial?.shutdown();
 	}
 
 	close(err) {

@@ -53,15 +53,11 @@ import settings from "./config/settings";
 import { ERR_FORBIDDEN } from "./constants";
 import logger from "./lib/logger";
 import urljoin from "./lib/urljoin";
-// import errclient from './lib/middleware/errclient';
-// import errlog from './lib/middleware/errlog';
-// import errnotfound from './lib/middleware/errnotfound';
-// import errserver from './lib/middleware/errserver';
 import config from "./services/configstore";
 
 const log = logger("app");
 
-const appMain = () => {
+const appMain = async (defer) => {
 	const app = express();
 
 	{
@@ -134,6 +130,11 @@ const appMain = () => {
 		fs.mkdirSync(path);
 
 		const FileStore = sessionFileStore(session);
+		const store = new FileStore({
+			path,
+			logFn: (...args) => log.debug(...args),
+		});
+		defer(() => clearInterval(store.options.reapIntervalObject));
 		app.use(
 			session({
 				// https://github.com/expressjs/session#secret
@@ -145,12 +146,7 @@ const appMain = () => {
 				// https://github.com/expressjs/session#saveuninitialized
 				saveUninitialized: true,
 
-				store: new FileStore({
-					path: path,
-					logFn: (...args) => {
-						log.debug.apply(log, args);
-					},
-				}),
+				store,
 			}),
 		);
 	} catch (err) {
@@ -574,10 +570,7 @@ const appMain = () => {
 	}
 
 	const { viteServer } = require("./vite-server");
-	viteServer(app).catch((err) => {
-		log.error("Failed to initialize vite server:", err);
-	});
-
+	await viteServer(app, defer);
 	return app;
 };
 

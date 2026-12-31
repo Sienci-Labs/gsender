@@ -161,5 +161,20 @@ function getUsbBridgeClient() {
 	return singleton;
 }
 
-export { getUsbBridgeClient };
+// Listing ports alone can open a shared control socket, even when there
+// is no machine connection for the CNC engine to close.
+async function closeUsbBridgeClient() {
+	const client = singleton;
+	singleton = null;
+	if (!client) return;
+	await client.connecting?.catch(() => {});
+	const socket = client.socket;
+	if (!socket) return;
+	await new Promise((resolve) => {
+		socket.once("close", resolve);
+		socket.destroy();
+	});
+}
+
+export { getUsbBridgeClient, closeUsbBridgeClient };
 export default UsbBridgeClient;

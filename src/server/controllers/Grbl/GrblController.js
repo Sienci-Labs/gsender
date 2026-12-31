@@ -38,7 +38,7 @@ import {
 	PROGRAM_PAUSE,
 	PROGRAM_RESUME,
 	PROGRAM_START,
-} from "../../../app/src/constants";
+} from "../../../shared/machine-constants";
 import delay from "../../lib/delay";
 import EventTrigger from "../../lib/EventTrigger";
 import ensurePositiveNumber from "../../lib/ensure-positive-number";
@@ -1554,6 +1554,7 @@ class GrblController {
 	}
 
 	destroy() {
+		clearTimeout(this.timeout);
 		this.jogStreamer?.abort("destroy");
 		clearTimeout(this.programEndTimeout);
 		this.programEndTimeout = null;

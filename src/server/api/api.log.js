@@ -21,11 +21,11 @@
  *
  */
 
-// import logger from '../lib/logger';
-import log from "electron-log";
+import logger from "../lib/logger";
+import { electronLog } from "../platform";
 import { ERR_BAD_REQUEST } from "../constants";
 
-// const log = logger('api:print');
+const log = electronLog || logger("api:print");
 const levels = [
 	"error", // 0
 	"warn", // 1

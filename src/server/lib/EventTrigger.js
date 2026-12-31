@@ -21,7 +21,7 @@
  *
  */
 
-import { PROGRAM_EVENTS } from "../../app/src/constants";
+import { PROGRAM_EVENTS } from "../../shared/machine-constants";
 import config from "../services/configstore";
 
 const noop = () => {};

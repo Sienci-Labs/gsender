@@ -270,9 +270,10 @@ class SerialConnection extends EventEmitter {
 			this.port.connect(ethernetPort, path);
 		} else if (isUsbBridgePath(path)) {
 			this.connected = false;
-			getUsbBridgeClient()
+			this.opening = getUsbBridgeClient()
 				.open(path, { baudRate, ...rest })
 				.then(({ bridgePort }) => {
+					if (!this.callback) return getUsbBridgeClient().close(path);
 					this.port = new net.Socket();
 					this.port.setTimeout(2000, () => {
 						this.port.destroy();
@@ -311,7 +312,12 @@ class SerialConnection extends EventEmitter {
 			});
 			this.addPortListeners();
 			traceEvent(path, `opening serial port baud=${baudRate}`);
+			// Keep the actual open call outside the Promise executor so
+			// synchronous driver errors still reach the caller.
+			let opened;
+			this.opening = new Promise((resolve) => { opened = resolve; });
 			this.port.open((err) => {
+				opened();
 				if (err) {
 					traceEvent(path, `open failed: ${err.message || err}`);
 				} else {
@@ -321,6 +327,17 @@ class SerialConnection extends EventEmitter {
 				callback(err);
 			});
 		}
+	}
+
+	// A native port may still be opening when the host shuts down. Wait for
+	// the handle to exist before closing it. TCP connects can be cancelled.
+	async shutdown() {
+		this.callback = null;
+		await this.opening;
+		if (!this.port || (this.usesSocket ? this.port.closed : !this.isOpen)) return;
+		await new Promise((resolve, reject) => {
+			this.close((err) => err ? reject(err) : resolve());
+		});
 	}
 
 	addPortListeners() {
@@ -359,9 +376,11 @@ class SerialConnection extends EventEmitter {
 		this.parser.removeListener("data", this.eventListener.data);
 
 		if (this.usesSocket) {
-			this.port.on("close", () => {
-				callback();
-			});
+			this.port.setTimeout(0);
+			this.port.removeAllListeners("connect");
+			// A cancelled connect may still report a queued transport error.
+			this.port.once("error", () => {});
+			if (callback) this.port.once("close", () => callback());
 			this.port.destroy();
 		} else {
 			this.port.close(callback);

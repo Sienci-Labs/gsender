@@ -58,7 +58,7 @@ const srcResolverPlugin = {
     },
 };
 
-function createHexFilePlugin(target) {
+function createHexFilePlugin(target, serverOutput) {
     const isDev = target === 'development';
     const baseOutDir = isDev ? 'output' : 'dist/gsender';
 
@@ -88,12 +88,9 @@ function createHexFilePlugin(target) {
 
                 const serverDir = path.join(__dirname, 'src/server');
                 const relativePath = path.relative(serverDir, args.path);
-                const outputPath = path.join(
-                    __dirname,
-                    baseOutDir,
-                    'server',
-                    relativePath,
-                );
+                const outputDir =
+                    serverOutput || path.join(__dirname, baseOutDir, 'server');
+                const outputPath = path.join(outputDir, relativePath);
 
                 // Ensure output directory exists
                 await fs.promises.mkdir(path.dirname(outputPath), {
@@ -101,13 +98,10 @@ function createHexFilePlugin(target) {
                 });
                 await fs.promises.writeFile(outputPath, contents);
 
-                const relativeToOutput = path.relative(
-                    path.join(__dirname, baseOutDir, 'server'),
-                    outputPath,
-                );
-
                 return {
-                    contents: `module.exports = ${JSON.stringify('./' + relativeToOutput.replace(/\\/g, '/'))}`,
+                    contents: serverOutput
+                        ? `module.exports = require('node:path').join(__dirname, ${JSON.stringify(relativePath)})`
+                        : `module.exports = ${JSON.stringify('./' + relativePath.replace(/\\/g, '/'))}`,
                     loader: 'js',
                 };
             });
@@ -670,6 +664,8 @@ module.exports = {
     buildPendantServerCli,
     watchAll,
     createConfig,
+    srcResolverPlugin,
+    createHexFilePlugin,
 };
 
 // Run if called directly

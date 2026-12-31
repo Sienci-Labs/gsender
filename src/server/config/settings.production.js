@@ -34,7 +34,7 @@ const maxAge = 365 * 24 * 60 * 60 * 1000; // one year
 const getAppPath = () => {
 	// __dirname will be the bundled output location (dist/gsender)
 	// We need to go from dist/gsender/server-cli.js to dist/gsender/app
-	return path.resolve(__dirname, "app");
+	return process.env.GSENDER_APP_PATH || path.resolve(__dirname, "app");
 };
 
 // Pendant assets, present when the desktop build was made with pendant

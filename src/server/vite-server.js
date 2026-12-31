@@ -1,34 +1,13 @@
 import fs from "fs";
 import path from "path";
 
-export const viteServer = async (app) => {
-	const isProduction = process.env.NODE_ENV === "production";
+export const viteServer = async (app, defer) => {
 	const base = process.env.BASE || "/";
-	const bundleRoot = path.resolve(__dirname, "..");
-	const projectRoot = process.cwd();
-
-	const devDir = path.resolve(projectRoot, "src/app");
-	const prodDirCandidates = [
-		path.resolve(bundleRoot, "app"),
-		path.resolve(projectRoot, "dist/gsender/app"),
-	];
-	const prodDir =
-		prodDirCandidates.find((dir) => fs.existsSync(dir)) || prodDirCandidates[0];
-
-	if (!isProduction && !fs.existsSync(devDir)) {
-		throw new Error(`Vite dev directory not found: ${devDir}`);
-	}
-
-	// Cached production index.html (optional — graceful if missing)
-	let templateHtml = "";
-	if (isProduction) {
-		const indexPath = path.resolve(prodDir, "index.html");
-		if (fs.existsSync(indexPath)) {
-			templateHtml = await fs.promises.readFile(indexPath, "utf-8");
+	if (process.env.NODE_ENV === "development") {
+		const devDir = path.resolve(process.cwd(), "src/app");
+		if (!fs.existsSync(devDir)) {
+			throw new Error(`Vite dev directory not found: ${devDir}`);
 		}
-	}
-
-	if (!isProduction) {
 		const { createServer } = await import("vite");
 		const vite = await createServer({
 			server: { middlewareMode: true },
@@ -41,20 +20,43 @@ export const viteServer = async (app) => {
 			// Optimize Dep".
 			cacheDir: path.resolve(devDir, "node_modules/.vite-middleware"),
 		});
+		defer(() => vite.close());
 		app.use(vite.middlewares);
-	} else {
-		const compression = (await import("compression")).default;
-		const sirv = (await import("sirv")).default;
-		app.use(compression());
-		app.use(base, sirv(path.resolve(prodDir), { extensions: [] }));
-
-		// SPA fallback for prod: serve index.html for all unmatched routes
-		app.use("*", (req, res) => {
-			if (templateHtml) {
-				res.status(200).set({ "Content-Type": "text/html" }).send(templateHtml);
-			} else {
-				res.status(404).end("Not found");
-			}
-		});
+		return;
 	}
+
+	const bundleRoot = path.resolve(__dirname, "..");
+
+	const prodDirCandidates = [
+		process.env.GSENDER_APP_PATH,
+		path.resolve(__dirname, "app"),
+		path.resolve(bundleRoot, "app"),
+		path.resolve(process.cwd(), "dist/gsender/app"),
+	];
+	const prodDir =
+		prodDirCandidates.find((dir) => dir && fs.existsSync(dir)) ||
+		path.resolve(__dirname, "app");
+
+	const indexPath = path.resolve(prodDir, "index.html");
+	const templateHtml = fs.existsSync(indexPath)
+		? await fs.promises.readFile(indexPath, "utf-8")
+		: "";
+
+	const compression = (await import("compression")).default;
+	const sirv = (await import("sirv")).default;
+	app.use(compression());
+	// The standalone pendant ships only /pendant. sirv scans the
+	// directory eagerly and would reject startup without a desktop UI.
+	if (fs.existsSync(prodDir)) {
+		app.use(base, sirv(path.resolve(prodDir), { extensions: [] }));
+	}
+
+	// SPA fallback for prod: serve index.html for all unmatched routes
+	app.use("*", (req, res) => {
+		if (templateHtml) {
+			res.status(200).set({ "Content-Type": "text/html" }).send(templateHtml);
+		} else {
+			res.status(404).end("Not found");
+		}
+	});
 };

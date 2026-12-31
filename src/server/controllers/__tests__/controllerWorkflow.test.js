@@ -7,7 +7,7 @@ import {
 	PROGRAM_PAUSE,
 	PROGRAM_RESUME,
 	PROGRAM_END,
-} from "../../../app/src/constants";
+} from "../../../shared/machine-constants";
 
 // These tests describe current behavior, including unresolved firmware differences.
 describe.each(FIRMWARES)(

@@ -365,10 +365,12 @@ class RemoteFileReceive {
 			res.status(err.status || 400).send({ msg: message });
 		});
 
-		this.server = app.listen(port, "0.0.0.0", () => {
+		const server = app.listen(port, "0.0.0.0", () => {
 			log.info(`Remote file receive listening on 0.0.0.0:${port}`);
 		});
-		this.server.on("error", (err) => {
+		this.server = server;
+		server.on("error", (err) => {
+			if (this.server !== server) return;
 			// An unhandled 'error' event on an http.Server throws and takes the
 			// whole process down with it (e.g. EADDRINUSE from a stale listener
 			// that hasn't released the port yet) - log and fall back to
@@ -378,7 +380,8 @@ class RemoteFileReceive {
 			this.port = null;
 			config.set(`${CONFIG_KEY}.enabled`, false);
 		});
-		this.server.on("listening", () => {
+		server.on("listening", () => {
+			if (this.server !== server) return;
 			advertiser.publish({
 				port,
 				id: this.getDeviceId(),
@@ -393,14 +396,25 @@ class RemoteFileReceive {
 		return { port, token: this.token };
 	}
 
+	// Shutting down the host must preserve the operator's preference.
+	shutdown() {
+		const server = this.server;
+		if (!server) return;
+		this.server = null;
+		this.port = null;
+		return Promise.all([
+			advertiser.unpublish(),
+			new Promise((resolve) => {
+				server.close(resolve);
+				server.closeIdleConnections?.();
+			}),
+		]);
+	}
+
 	stop() {
-		advertiser.unpublish();
-		if (this.server) {
-			this.server.close();
-			this.server = null;
-			this.port = null;
-		}
+		const closing = this.shutdown();
 		config.set(`${CONFIG_KEY}.enabled`, false);
+		return closing;
 	}
 }
 

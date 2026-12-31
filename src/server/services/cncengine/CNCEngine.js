@@ -26,7 +26,7 @@ import noop from "lodash/noop";
 import partition from "lodash/partition";
 import { SerialPort } from "serialport";
 import socketIO from "socket.io";
-import { VISUALIZER_SECONDARY } from "../../../app/src/constants";
+import { VISUALIZER_SECONDARY } from "../../../shared/machine-constants";
 import { authorizeIPAddress } from "../../access-control";
 import { GrblController, GrblHalController } from "../../controllers";
 import { GRBL } from "../../controllers/Grbl/constants";
@@ -164,6 +164,8 @@ class CNCEngine {
 	// @param {object} server The HTTP server instance.
 	// @param {string} controller Specify CNC controller.
 	start(server, controller = "") {
+		if (this.io) throw new Error("CNC engine already started");
+		this.controllerClass = {};
 		// Fallback to an empty string if the controller is not valid
 		log.debug(controller);
 		if (!isValidController(controller)) {
@@ -184,8 +186,6 @@ class CNCEngine {
 
 		const loadedControllers = Object.keys(this.controllerClass);
 		log.debug(`Loaded controllers: ${loadedControllers}`);
-
-		this.stop();
 
 		taskRunner.on("start", this.listener.taskStart);
 		taskRunner.on("finish", this.listener.taskFinish);
@@ -351,12 +351,16 @@ class CNCEngine {
 
 					this.connection.addController(controller, { announce: !refresh });
 
-					const detection = this.connection.detection;
+					const opening = this.connection;
+					const detection = opening.detection;
 					controller.open(
 						port,
 						baudrate,
 						refresh,
 						(err = null) => {
+							if (this.connection !== opening || opening.controller !== controller) {
+								return;
+							}
 							if (err) {
 								callback(err);
 								if (!refresh) {
@@ -468,13 +472,9 @@ class CNCEngine {
 					}
 				});
 
-				if (!this.connection) {
-					return;
-				}
-				this.connection.removeConnection(socket);
-
-				// Remove from socket pool
-				this.sockets.splice(this.sockets.indexOf(socket), 1);
+				this.connection?.removeConnection(socket);
+				const index = this.sockets.indexOf(socket);
+				if (index !== -1) this.sockets.splice(index, 1);
 			});
 
 			socket.on("reconnect", (port) => {
@@ -642,6 +642,7 @@ class CNCEngine {
 
 			// Open serial port
 			socket.on("open", (port, options, callback) => {
+				if (typeof callback !== "function") callback = noop;
 				const engine = this;
 
 				log.debug(
@@ -731,11 +732,15 @@ class CNCEngine {
 					return;
 				}
 
-				this.connection.open((err = null) => {
+				const opening = this.connection;
+				opening.open((err = null) => {
+					if (this.connection !== opening && !err) return;
 					if (err) {
-						callback(err);
-						this.connection = null;
-						this.settlePendingOpen(err);
+						opening.callback(err);
+						if (this.connection === opening) {
+							this.connection = null;
+							this.settlePendingOpen(err);
+						}
 						return;
 					}
 
@@ -1125,18 +1130,52 @@ class CNCEngine {
 		});
 	}
 
-	stop() {
-		if (this.io) {
-			this.io.close();
-			this.io = null;
-		}
-		this.sockets = [];
+	isBusy() {
+		const controller = this.connection?.controller;
+		if (!controller) return false;
+		return (
+			!controller.workflow?.isIdle?.() ||
+			!controller.runner?.isIdle?.() ||
+			controller.jogStreamer?.isActive() ||
+			controller.feeder?.hasOutstanding()
+		);
+	}
+
+	async stop() {
+		const io = this.io;
+		this.io = null;
 		this.server = null;
+		const connection = this.connection;
+		this.connection = null;
+		const error = new Error("Server shutting down");
+		this.settlePendingOpen(error);
+		const closing = io?.close();
+		this.sockets = [];
+		this.networkDevices = [];
+		this.gcode = null;
+		this.meta = null;
 
 		taskRunner.removeListener("start", this.listener.taskStart);
 		taskRunner.removeListener("finish", this.listener.taskFinish);
 		taskRunner.removeListener("error", this.listener.taskError);
 		config.removeListener("change", this.listener.configChange);
+
+		try {
+			if (connection) {
+				const controller = connection.controller;
+				try {
+					if (controller) {
+						store.unset(`controllers[${JSON.stringify(connection.options.port)}]`);
+						controller.close(noop);
+						controller.destroy();
+					}
+				} finally {
+					await connection.shutdown(error);
+				}
+			}
+		} finally {
+			await closing;
+		}
 	}
 
 	// Emit message across all sockets

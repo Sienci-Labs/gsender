@@ -11,7 +11,7 @@ import {
 	MACRO_RUN,
 	METRIC_UNITS,
 	SLEEP,
-} from "../../../app/src/constants";
+} from "../../../shared/machine-constants";
 
 // Contract coverage through public dispatch, with real Feeder/Sender state.
 describe.each(FIRMWARES)("%s command dispatch", (firmware, Controller) => {
