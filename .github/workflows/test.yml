@@ -2,25 +2,43 @@ name: Unit Tests
 
 on:
   pull_request:
-    branches: ["test/ci-validation"]
+    branches: [master, dev]
+  workflow_dispatch:
+
+# A newer push to the same PR cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   test:
     name: Run Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The unit tests need neither binary, so skip the downloads.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      CYPRESS_INSTALL_BINARY: '0'
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '24'
           cache: 'yarn'
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile --non-interactive
+
+      # install.realplugin.test.js reads the built plugins (plugins/*/ui).
+      - name: Build plugins
+        run: npm run prepare-dev-plugins
 
       - name: Run tests
-        run: yarn test
+        run: yarn test --ci
